@@ -1,0 +1,108 @@
+using FireDemo.Core;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace FireDemo.Player
+{
+    /// <summary>
+    /// Тонкий адаптер <see cref="PlayerMotor"/> над <see cref="CharacterController"/>.
+    /// Виконується лише на власнику: рух owner-authoritative, позицію й yaw
+    /// іншим розсилає <c>NetworkTransform</c> (AuthorityMode = Owner).
+    /// </summary>
+    [RequireComponent(typeof(CharacterController))]
+    public sealed class PlayerController : NetworkBehaviour
+    {
+        [SerializeField] PlayerMovementConfig _config;
+        [SerializeField] PlayerInputReader _input;
+        [Tooltip("Точка очей: сюди кріпиться камера, тут застосовується pitch.")]
+        [SerializeField] Transform _head;
+        [Tooltip("Візуальне тіло (капсула), масштабується під зріст.")]
+        [SerializeField] Transform _body;
+
+        CharacterController _characterController;
+        PlayerMotor _motor;
+        float _yaw;
+        float _pitch;
+
+        public Transform Head => _head;
+
+        void Awake()
+        {
+            _characterController = GetComponent<CharacterController>();
+            _motor = new PlayerMotor(_config);
+            ApplyHeight(_motor.CurrentHeight);
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            if (!IsOwner) return;
+            _input.Enable();
+            _yaw = transform.eulerAngles.y;
+            _pitch = 0f;
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            if (IsOwner) _input.Disable();
+        }
+
+        void Update()
+        {
+            // Лише власник симулює свого гравця.
+            if (!IsSpawned || !IsOwner) return;
+
+            float dt = Time.deltaTime;
+            bool controlsActive = CursorLock.IsLocked;
+
+            if (controlsActive)
+            {
+                (_yaw, _pitch) = LookMath.Apply(_yaw, _pitch, _input.Look, _config.MouseSensitivity, _config.MaxPitch);
+                transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
+                _head.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+            }
+
+            // Меню відкрите — ввід ігноруємо, але гравітація працює далі.
+            var motorInput = controlsActive
+                ? new MotorInput
+                {
+                    Move = _input.Move,
+                    Sprint = _input.Sprint,
+                    Crouch = _input.Crouch,
+                    JumpPressed = _input.JumpPressed,
+                }
+                : default;
+
+            Vector3 localVelocity = _motor.Step(motorInput, _characterController.isGrounded, CanStandUp(), dt);
+            ApplyHeight(_motor.CurrentHeight);
+
+            var flags = _characterController.Move(transform.TransformDirection(localVelocity) * dt);
+            if ((flags & CollisionFlags.Above) != 0) _motor.CancelUpwardVelocity();
+        }
+
+        bool CanStandUp()
+        {
+            float missing = _config.StandingHeight - _motor.CurrentHeight;
+            if (missing <= 0.001f) return true;
+
+            float radius = _characterController.radius * 0.95f;
+            Vector3 origin = transform.position + Vector3.up * (_motor.CurrentHeight - _characterController.radius);
+            // Каст стартує всередині власного колайдера, тому сам себе не знаходить.
+            return !Physics.SphereCast(origin, radius, Vector3.up, out _, missing,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        }
+
+        void ApplyHeight(float height)
+        {
+            // Pivot гравця — на рівні ніг.
+            _characterController.height = height;
+            _characterController.center = new Vector3(0f, height * 0.5f, 0f);
+            _head.localPosition = new Vector3(0f, _motor.EyeHeight, 0f);
+            if (_body != null)
+            {
+                // Стандартна капсула Unity має висоту 2 m.
+                _body.localScale = new Vector3(_body.localScale.x, height * 0.5f, _body.localScale.z);
+                _body.localPosition = new Vector3(0f, height * 0.5f, 0f);
+            }
+        }
+    }
+}
