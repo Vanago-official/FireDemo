@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 458f787fee676d89fbd23f351a093005, type: 3}
+  m_Name: GreyboxConfig
+  m_EditorClassIdentifier: FireDemo.Editor::FireDemo.EditorTools.GreyboxConfig
+  WallHeight: 2.8
+  WallThickness: 0.2
+  RoofThickness: 0.2
+  DoorWidth: 1
+  DoorHeight: 2.1
+  WindowWidth: 1.2
+  WindowSill: 0.9
+  WindowHeight: 1.2
+  YardSize: 30
+  FenceHeight: 1.2
+  FenceThickness: 0.1
+  GateWidth: 3

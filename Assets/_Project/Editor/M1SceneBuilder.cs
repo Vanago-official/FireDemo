@@ -19,9 +19,10 @@ using Object = UnityEngine.Object;
 namespace FireDemo.EditorTools
 {
     /// <summary>
-    /// Збирає сцену M1: конфіги, матеріали, префаб гравця, NetworkManager, точки спавну,
-    /// сіру підлогу, меню підключення. Ідемпотентний: перезбирає свої об'єкти, не чіпаючи
-    /// камеру і світло. Запуск: меню FireDemo/Setup/Build M1 Scene (або через MCP).
+    /// Збирає сцену Main: конфіги, матеріали, префаб гравця, NetworkManager, точки спавну,
+    /// сіру локацію (<see cref="GreyboxLevelBuilder"/>), меню підключення, лічильник FPS.
+    /// Ідемпотентний: перезбирає свої об'єкти, камеру і світло лише налаштовує.
+    /// Запуск: меню FireDemo/Setup/Build Main Scene (або через MCP).
     /// </summary>
     public static class M1SceneBuilder
     {
@@ -34,7 +35,7 @@ namespace FireDemo.EditorTools
         // Кореневі об'єкти, які створює цей білдер і перезбирає при повторному запуску.
         static readonly string[] BuiltRoots = { "[Network]", "Level", "SpawnPoints", "UI", "EventSystem" };
 
-        [MenuItem("FireDemo/Setup/Build M1 Scene")]
+        [MenuItem("FireDemo/Setup/Build Main Scene")]
         public static void Build()
         {
             var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputPath);
@@ -48,8 +49,6 @@ namespace FireDemo.EditorTools
             var lanConfig = LoadOrCreateAsset<LanConfig>(Root + "/Settings/LanConfig.asset");
             var playerMaterial = LoadOrCreateMaterial(Root + "/Materials/Player.mat", Color.white);
             var visorMaterial = LoadOrCreateMaterial(Root + "/Materials/PlayerVisor.mat", new Color(0.1f, 0.1f, 0.12f));
-            var floorMaterial = LoadOrCreateMaterial(Root + "/Materials/Floor.mat", new Color(0.55f, 0.55f, 0.55f));
-            var propMaterial = LoadOrCreateMaterial(Root + "/Materials/Prop.mat", new Color(0.75f, 0.6f, 0.45f));
 
             var playerPrefab = BuildPlayerPrefab(movementConfig, actions, playerMaterial, visorMaterial);
             var prefabsList = RegisterNetworkPrefab(playerPrefab);
@@ -76,12 +75,13 @@ namespace FireDemo.EditorTools
                 Debug.LogError("[Setup] Main Camera not found in scene");
                 return;
             }
-            // Камера меню: огляд майданчика, поки гравця ще немає.
-            camera.transform.SetPositionAndRotation(new Vector3(0f, 7f, -11f), Quaternion.Euler(28f, 0f, 0f));
+            // Камера меню: огляд двору й будинку, поки гравця ще немає.
+            camera.transform.SetPositionAndRotation(new Vector3(-2f, 9f, -20f), Quaternion.Euler(25f, 15f, 0f));
             camera.nearClipPlane = 0.05f;
+            ConfigureSun(scene);
 
-            BuildLevel(floorMaterial, propMaterial);
-            var spawnPoints = BuildSpawnPoints();
+            GreyboxLevelBuilder.BuildLevel();
+            var spawnPoints = GreyboxLevelBuilder.BuildSpawnPoints();
             var bootstrap = BuildNetwork(playerPrefab, prefabsList, lanConfig, camera, spawnPoints);
             BuildUi(bootstrap);
 
@@ -185,67 +185,16 @@ namespace FireDemo.EditorTools
 
         // ---------- Сцена ----------
 
-        static void BuildLevel(Material floorMaterial, Material propMaterial)
+        // Жорсткі тіні дешевші за м'які на Intel HD 5500.
+        static void ConfigureSun(UnityEngine.SceneManagement.Scene scene)
         {
-            var level = new GameObject("Level").transform;
-
-            // Масштаб: 1 unit = 1 m. Верх підлоги — на y = 0.
-            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            floor.name = "Floor";
-            floor.transform.SetParent(level, false);
-            floor.transform.localPosition = new Vector3(0f, -0.1f, 0f);
-            floor.transform.localScale = new Vector3(30f, 0.2f, 30f);
-            floor.GetComponent<MeshRenderer>().sharedMaterial = floorMaterial;
-            floor.isStatic = true;
-
-            // Ящик 1×1×1 m — орієнтир масштабу і для стрибка.
-            var crate = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            crate.name = "Crate";
-            crate.transform.SetParent(level, false);
-            crate.transform.localPosition = new Vector3(4f, 0.5f, 4f);
-            crate.GetComponent<MeshRenderer>().sharedMaterial = propMaterial;
-            crate.isStatic = true;
-
-            // Низька балка: прохід 1.3 m — стоячи не пройти, присівши — можна.
-            var beam = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            beam.name = "LowBeam";
-            beam.transform.SetParent(level, false);
-            beam.transform.localPosition = new Vector3(-5f, 1.45f, 0f);
-            beam.transform.localScale = new Vector3(1f, 0.3f, 3f);
-            beam.GetComponent<MeshRenderer>().sharedMaterial = propMaterial;
-            beam.isStatic = true;
-
-            foreach (float z in new[] { -1.5f, 1.5f })
+            foreach (var go in scene.GetRootGameObjects())
             {
-                foreach (float x in new[] { -5.45f, -4.55f })
-                {
-                    var post = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    post.name = "BeamPost";
-                    post.transform.SetParent(level, false);
-                    post.transform.localPosition = new Vector3(x, 0.65f, z);
-                    post.transform.localScale = new Vector3(0.1f, 1.3f, 0.1f);
-                    post.GetComponent<MeshRenderer>().sharedMaterial = propMaterial;
-                    post.isStatic = true;
-                }
+                var light = go.GetComponent<Light>();
+                if (light == null || light.type != LightType.Directional) continue;
+                light.shadows = LightShadows.Hard;
+                EditorUtility.SetDirty(light);
             }
-        }
-
-        static Transform[] BuildSpawnPoints()
-        {
-            var parent = new GameObject("SpawnPoints").transform;
-            var points = new Transform[4];
-            for (int i = 0; i < points.Length; i++)
-            {
-                // Коло радіусом 3 m, обличчям до центру.
-                float angle = i * 90f;
-                var dir = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
-                var point = new GameObject($"SpawnPoint{i}").transform;
-                point.SetParent(parent, false);
-                point.position = dir * 3f + Vector3.up * 0.05f;
-                point.rotation = Quaternion.LookRotation(-dir, Vector3.up);
-                points[i] = point;
-            }
-            return points;
         }
 
         static NetworkBootstrap BuildNetwork(GameObject playerPrefab, NetworkPrefabsList prefabsList,
@@ -302,6 +251,15 @@ namespace FireDemo.EditorTools
             var resumeButton = CreateButton(pausePanel, "ResumeButton", "Resume", font, resources);
             var leaveButton = CreateButton(pausePanel, "LeaveButton", "Leave", font, resources);
             pausePanel.gameObject.SetActive(false);
+
+            var fpsLabel = CreateLabel(canvasGo.transform, "FpsCounter", "FPS --", 22, font);
+            fpsLabel.alignment = TextAnchor.UpperLeft;
+            var fpsRect = fpsLabel.rectTransform;
+            fpsRect.anchorMin = fpsRect.anchorMax = fpsRect.pivot = new Vector2(0f, 1f);
+            fpsRect.anchoredPosition = new Vector2(12f, -8f);
+            fpsRect.sizeDelta = new Vector2(400f, 32f);
+            var fpsCounter = fpsLabel.gameObject.AddComponent<FpsCounter>();
+            SetRef(fpsCounter, "_label", fpsLabel);
 
             var menu = canvasGo.AddComponent<ConnectionMenu>();
             SetRef(menu, "_bootstrap", bootstrap);
