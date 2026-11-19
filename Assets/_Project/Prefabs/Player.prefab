@@ -227,6 +227,8 @@ GameObject:
   - component: {fileID: 531916560314167862}
   - component: {fileID: 676823175367143991}
   - component: {fileID: 365881649651920957}
+  - component: {fileID: 1208991602807631523}
+  - component: {fileID: 6707417045265322557}
   - component: {fileID: 5793604630918072198}
   m_Layer: 0
   m_Name: Player
@@ -289,7 +291,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 1313918461
+  GlobalObjectIdHash: 187845356
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -395,6 +397,39 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _controller: {fileID: 676823175367143991}
   _input: {fileID: 531916560314167862}
+--- !u!114 &1208991602807631523
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8484746706450496093}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7ba56d160320f15aabdfaa1431cdd76, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Tools.ToolHolder
+  ShowTopMostFoldoutHeaderGroup: 1
+  _input: {fileID: 531916560314167862}
+  _eyes: {fileID: 3325948277882792270}
+  _aimSendInterval: 0.05
+--- !u!114 &6707417045265322557
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8484746706450496093}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad0de776540451679ad8db66a6e823ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Interaction.PlayerInteractor
+  ShowTopMostFoldoutHeaderGroup: 1
+  _config: {fileID: 11400000, guid: 5728235b5908a5d1aa1ada22b2f8df28, type: 2}
+  _input: {fileID: 531916560314167862}
+  _toolHolder: {fileID: 1208991602807631523}
+  _eyes: {fileID: 3325948277882792270}
 --- !u!114 &5793604630918072198
 MonoBehaviour:
   m_ObjectHideFlags: 0

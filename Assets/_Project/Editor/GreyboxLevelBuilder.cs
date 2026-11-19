@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using FireDemo.Interaction;
+using Unity.Netcode;
 using UnityEditor;
 using UnityEngine;
 
@@ -6,20 +8,26 @@ namespace FireDemo.EditorTools
 {
     /// <summary>
     /// Сіра тестова локація з примітивів (1 unit = 1 m): двір з парканом, одноповерховий
-    /// будинок (коридор + 3 кімнати), заглушка пожежної машини, тестовий куток контролера.
+    /// будинок (коридор + 3 кімнати) з дверима, вікнами, шафками й вимикачами, заглушка
+    /// пожежної машини, тестовий куток контролера, точки спавну предметів (PropPoints).
     /// Викликається з <see cref="M1SceneBuilder"/>; сама сцену не зберігає.
     /// </summary>
     public sealed class GreyboxLevelBuilder
     {
         const string Root = "Assets/_Project";
         const string ConfigPath = Root + "/Settings/GreyboxConfig.asset";
+        const string OpenableConfigPath = Root + "/Settings/OpenableConfig.asset";
+
+        /// <summary>Назва групи з точками спавну предметів. Ім'я точки: "&lt;Prefab&gt;_&lt;n&gt;".</summary>
+        public const string PropPointsName = "PropPoints";
 
         // Будинок: x -6..6, z 2..11 (вхід з півдня, з боку спавну).
         const float HouseMinX = -6f, HouseMaxX = 6f, HouseMinZ = 2f, HouseMaxZ = 11f;
         const float CorridorHalfWidth = 1f;
 
-        Material _ground, _floor, _wall, _accent, _roof;
+        Material _ground, _floor, _wall, _accent, _roof, _leaf, _window;
         GreyboxConfig _config;
+        OpenableConfig _openableConfig;
         Transform _root;
 
         public static GreyboxConfig LoadOrCreateConfig()
@@ -69,11 +77,20 @@ namespace FireDemo.EditorTools
             _wall = LoadOrCreateMaterial("Greybox_Wall", new Color(0.78f, 0.78f, 0.78f));
             _accent = LoadOrCreateMaterial("Greybox_Accent", new Color(0.50f, 0.53f, 0.58f));
             _roof = LoadOrCreateMaterial("Greybox_Roof", new Color(0.32f, 0.32f, 0.34f));
+            _leaf = LoadOrCreateMaterial("Greybox_Door", new Color(0.55f, 0.45f, 0.38f));
+            _window = LoadOrCreateMaterial("Greybox_Window", new Color(0.62f, 0.72f, 0.82f));
+            _openableConfig = AssetDatabase.LoadAssetAtPath<OpenableConfig>(OpenableConfigPath);
+            if (_openableConfig == null)
+            {
+                _openableConfig = ScriptableObject.CreateInstance<OpenableConfig>();
+                AssetDatabase.CreateAsset(_openableConfig, OpenableConfigPath);
+            }
 
             _root = new GameObject("Level").transform;
             BuildYard();
             BuildHouse();
             BuildTestCorner();
+            BuildPropPoints();
             return _root;
         }
 
@@ -114,22 +131,200 @@ namespace FireDemo.EditorTools
                 new Vector3(width + t, _config.RoofThickness, depth + t), _roof);
 
             // Зовнішні стіни. Позиції прорізів — від початку стіни (мінімальна x або z).
-            Wall(house, "WallFront", new Vector2(HouseMinX, HouseMinZ), new Vector2(HouseMaxX, HouseMinZ), h, t, _wall, true,
-                Window(2.5f), Door(width * 0.5f), Window(width - 2.5f));
-            Wall(house, "WallBack", new Vector2(HouseMinX, HouseMaxZ), new Vector2(HouseMaxX, HouseMaxZ), h, t, _wall, true,
-                Window(2.5f), Door(width * 0.5f), Window(width - 2.5f));
-            Wall(house, "WallWest", new Vector2(HouseMinX, HouseMinZ), new Vector2(HouseMinX, HouseMaxZ), h, t, _wall, true,
-                Window(2f), Window(7f));
-            Wall(house, "WallEast", new Vector2(HouseMaxX, HouseMinZ), new Vector2(HouseMaxX, HouseMaxZ), h, t, _wall, true,
-                Window(3f), Window(6f));
+            // Кут стулки: для вікон знак задає бік (назовні); двері відчиняються від гравця.
+            WallWithLeaves(house, "WallFront", new Vector2(HouseMinX, HouseMinZ), new Vector2(HouseMaxX, HouseMinZ), true,
+                (Window(2.5f), 80f), (Door(width * 0.5f), -95f), (Window(width - 2.5f), 80f));
+            WallWithLeaves(house, "WallBack", new Vector2(HouseMinX, HouseMaxZ), new Vector2(HouseMaxX, HouseMaxZ), true,
+                (Window(2.5f), -80f), (Door(width * 0.5f), 95f), (Window(width - 2.5f), -80f));
+            WallWithLeaves(house, "WallWest", new Vector2(HouseMinX, HouseMinZ), new Vector2(HouseMinX, HouseMaxZ), true,
+                (Window(2f), -80f), (Window(7f), -80f));
+            WallWithLeaves(house, "WallEast", new Vector2(HouseMaxX, HouseMinZ), new Vector2(HouseMaxX, HouseMaxZ), true,
+                (Window(3f), 80f), (Window(6f), 80f));
 
             // Коридор x -1..1 від переднього до заднього входу; ліворуч 2 кімнати, праворуч 1 велика.
             float midZ = center.z;
-            Wall(house, "CorridorWest", new Vector2(-CorridorHalfWidth, HouseMinZ), new Vector2(-CorridorHalfWidth, HouseMaxZ), h, t, _wall, false,
-                Door(2f), Door(7f));
-            Wall(house, "CorridorEast", new Vector2(CorridorHalfWidth, HouseMinZ), new Vector2(CorridorHalfWidth, HouseMaxZ), h, t, _wall, false,
-                Door(depth * 0.5f));
+            WallWithLeaves(house, "CorridorWest", new Vector2(-CorridorHalfWidth, HouseMinZ), new Vector2(-CorridorHalfWidth, HouseMaxZ), false,
+                (Door(2f), -95f), (Door(7f), -95f));
+            WallWithLeaves(house, "CorridorEast", new Vector2(CorridorHalfWidth, HouseMinZ), new Vector2(CorridorHalfWidth, HouseMaxZ), false,
+                (Door(depth * 0.5f), 95f));
             Wall(house, "WestDivider", new Vector2(HouseMinX, midZ), new Vector2(-CorridorHalfWidth, midZ), h, t, _wall, false);
+
+            // Шафки (дверцята відчиняються) — по одній у західній південній і східній кімнатах.
+            Cabinet(house, "CabinetWest", new Vector3(HouseMinX + t * 0.5f + 0.27f, 0f, 5.5f), 90f);
+            Cabinet(house, "CabinetEast", new Vector3(HouseMaxX - t * 0.5f - 0.27f, 0f, 10f), -90f);
+
+            // Світло в кімнатах + вимикачі біля дверей з боку кімнати.
+            float wallFace = CorridorHalfWidth + t * 0.5f + 0.01f;
+            Room(house, "RoomSouthWest", new Vector3(-3.5f, 2.5f, (HouseMinZ + midZ) * 0.5f),
+                new Vector3(-wallFace, 1.2f, 4.8f), Vector3.left);
+            Room(house, "RoomNorthWest", new Vector3(-3.5f, 2.5f, (midZ + HouseMaxZ) * 0.5f),
+                new Vector3(-wallFace, 1.2f, 9.8f), Vector3.left);
+            Room(house, "RoomEast", new Vector3(3.5f, 2.5f, midZ),
+                new Vector3(wallFace, 1.2f, midZ + 0.8f), Vector3.right);
+        }
+
+        /// <summary>Стіна з прорізами, у кожному з яких — стулка, що відчиняється.</summary>
+        void WallWithLeaves(Transform parent, string name, Vector2 from, Vector2 to, bool extendEnds,
+            params (WallOpening opening, float openAngle)[] openings)
+        {
+            var list = new WallOpening[openings.Length];
+            for (int i = 0; i < openings.Length; i++) list[i] = openings[i].opening;
+            Wall(parent, name, from, to, _config.WallHeight, _config.WallThickness, _wall, extendEnds, list);
+
+            for (int i = 0; i < openings.Length; i++)
+            {
+                var o = openings[i].opening;
+                bool isDoor = o.Bottom <= 0.001f;
+                Leaf(parent, $"{(isDoor ? "Door" : "Window")}_{name}_{i}", from, to, o, openings[i].openAngle,
+                    isDoor ? "door" : "window", isDoor ? _leaf : _window, pushAway: isDoor);
+            }
+        }
+
+        /// <summary>
+        /// Стулка в прорізі: мережевий об'єкт <see cref="Openable"/>, шарнір на початку прорізу.
+        /// </summary>
+        void Leaf(Transform parent, string name, Vector2 from, Vector2 to, WallOpening o, float openAngle,
+            string displayName, Material material, bool pushAway)
+        {
+            var dir2 = (to - from).normalized;
+            var dir = new Vector3(dir2.x, 0f, dir2.y);
+            var rotation = Quaternion.Euler(0f, -Mathf.Atan2(dir.z, dir.x) * Mathf.Rad2Deg, 0f);
+            var hingePosition = new Vector3(from.x, 0f, from.y) + dir * o.Start + Vector3.up * o.Bottom;
+
+            float gap = 0.02f;
+            var size = new Vector3(o.Width - gap * 2f, (o.Top - o.Bottom) - gap * 2f, 0.05f);
+            CreateOpenable(parent, name, hingePosition, rotation, new Vector3(gap, gap, 0f), size,
+                openAngle, displayName, material, pushAway);
+        }
+
+        /// <summary>
+        /// Створює мережевий об'єкт: корінь (NetworkObject + Openable) → Hinge → Leaf (куб).
+        /// Стулка простягається від шарніра вздовж локальної осі X.
+        /// </summary>
+        GameObject CreateOpenable(Transform parent, string name, Vector3 hingePosition, Quaternion rotation,
+            Vector3 leafOffset, Vector3 leafSize, float openAngle, string displayName, Material material,
+            bool pushAway = false)
+        {
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.SetPositionAndRotation(hingePosition, rotation);
+            root.AddComponent<NetworkObject>();
+
+            var hinge = new GameObject("Hinge").transform;
+            hinge.SetParent(root.transform, false);
+
+            var leaf = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            leaf.name = "Leaf";
+            leaf.transform.SetParent(hinge, false);
+            leaf.transform.localPosition = leafOffset + new Vector3(leafSize.x * 0.5f, leafSize.y * 0.5f, 0f);
+            leaf.transform.localScale = leafSize;
+            leaf.GetComponent<MeshRenderer>().sharedMaterial = material;
+
+            var openable = root.AddComponent<Openable>();
+            var so = new SerializedObject(openable);
+            so.FindProperty("_config").objectReferenceValue = _openableConfig;
+            so.FindProperty("_hinge").objectReferenceValue = hinge;
+            so.FindProperty("_openAngle").floatValue = openAngle;
+            so.FindProperty("_displayName").stringValue = displayName;
+            so.FindProperty("_pushAway").boolValue = pushAway;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return root;
+        }
+
+        /// <summary>
+        /// Шафка 0.8 × 1.8 × 0.5 m з полицею; дверцята — <see cref="Openable"/>.
+        /// position — центр основи, yaw — куди дивиться фасад.
+        /// </summary>
+        void Cabinet(Transform parent, string name, Vector3 position, float yaw)
+        {
+            const float w = 0.8f, h = 1.8f, d = 0.5f, t = 0.03f;
+            var rotation = Quaternion.Euler(0f, yaw, 0f);
+            var body = new GameObject(name).transform;
+            body.SetParent(parent, false);
+            body.SetPositionAndRotation(position, rotation);
+
+            void Panel(string n, Vector3 local, Vector3 size) =>
+                Box(body, n, body.TransformPoint(local), size, _accent, rotation);
+
+            Panel("Back", new Vector3(0f, h * 0.5f, -d * 0.5f + t * 0.5f), new Vector3(w, h, t));
+            Panel("Left", new Vector3(-w * 0.5f + t * 0.5f, h * 0.5f, 0f), new Vector3(t, h, d));
+            Panel("Right", new Vector3(w * 0.5f - t * 0.5f, h * 0.5f, 0f), new Vector3(t, h, d));
+            Panel("Top", new Vector3(0f, h - t * 0.5f, 0f), new Vector3(w, t, d));
+            Panel("Bottom", new Vector3(0f, t * 0.5f, 0f), new Vector3(w, t, d));
+            Panel("Shelf", new Vector3(0f, h * 0.5f, 0f), new Vector3(w - t * 2f, t, d - t));
+
+            // Шарнір — лівий передній край; дверцята відчиняються назовні (−кут).
+            var hingePosition = body.TransformPoint(new Vector3(-w * 0.5f, 0f, d * 0.5f + t * 0.5f));
+            CreateOpenable(body, "CabinetDoor", hingePosition, rotation, Vector3.zero,
+                new Vector3(w, h, t), -100f, "cabinet", _leaf);
+        }
+
+        /// <summary>Точкове світло кімнати + вимикач на стіні.</summary>
+        void Room(Transform parent, string name, Vector3 lightPosition, Vector3 switchPosition, Vector3 switchNormal)
+        {
+            var lightGo = new GameObject($"{name}_Light");
+            lightGo.transform.SetParent(parent, false);
+            lightGo.transform.position = lightPosition;
+            var light = lightGo.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.range = 7f;
+            light.intensity = 3f;
+            light.color = new Color(1f, 0.92f, 0.8f);
+            light.shadows = LightShadows.None;
+
+            var root = new GameObject($"{name}_Switch");
+            root.transform.SetParent(parent, false);
+            root.transform.SetPositionAndRotation(switchPosition, Quaternion.LookRotation(switchNormal, Vector3.up));
+            root.AddComponent<NetworkObject>();
+
+            var plate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            plate.name = "Plate";
+            plate.transform.SetParent(root.transform, false);
+            plate.transform.localScale = new Vector3(0.12f, 0.18f, 0.02f);
+            plate.GetComponent<MeshRenderer>().sharedMaterial = _wall;
+
+            var rocker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            rocker.name = "Rocker";
+            Object.DestroyImmediate(rocker.GetComponent<Collider>());
+            rocker.transform.SetParent(root.transform, false);
+            rocker.transform.localPosition = new Vector3(0f, 0f, 0.015f);
+            rocker.transform.localScale = new Vector3(0.05f, 0.08f, 0.02f);
+            rocker.GetComponent<MeshRenderer>().sharedMaterial = _leaf;
+
+            var lightSwitch = root.AddComponent<LightSwitch>();
+            var so = new SerializedObject(lightSwitch);
+            so.FindProperty("_initialState").boolValue = true;
+            so.FindProperty("_rocker").objectReferenceValue = rocker.transform;
+            var lights = so.FindProperty("_lights");
+            lights.arraySize = 1;
+            lights.GetArrayElementAtIndex(0).objectReferenceValue = light;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // ---------- Точки спавну предметів ----------
+
+        void BuildPropPoints()
+        {
+            var group = Group(PropPointsName);
+            void Point(string prefab, int index, Vector3 position, float yaw = 0f)
+            {
+                var p = new GameObject($"{prefab}_{index}").transform;
+                p.SetParent(group, false);
+                p.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            }
+
+            // Біля спавну гравців.
+            Point("Rock", 0, new Vector3(-2f, 0.3f, -9f));
+            Point("Rock", 1, new Vector3(-1f, 0.3f, -9.5f));
+            Point("Rock", 2, new Vector3(0f, 0.3f, -9f));
+            Point("TestTool", 0, new Vector3(-3f, 0.3f, -11.5f), 90f);
+            Point("TestTool", 1, new Vector3(-2f, 0.3f, -11.5f), 90f);
+            // Ящики у дворі і в кімнаті.
+            Point("Crate", 0, new Vector3(3f, 0.45f, -6f));
+            Point("Crate", 1, new Vector3(4.5f, 0.45f, -6f), 20f);
+            Point("Crate", 2, new Vector3(-3.5f, 0.45f, 3.5f), -10f);
+            // Камінь на полиці західної шафки.
+            Point("Rock", 3, new Vector3(HouseMinX + _config.WallThickness * 0.5f + 0.27f, 1.05f, 5.5f));
         }
 
         WallOpening Door(float center) =>

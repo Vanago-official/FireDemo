@@ -3,7 +3,7 @@ using UnityEngine;
 namespace FireDemo.Core
 {
     /// <summary>
-    /// Посилання на об'єкти сцени, потрібні системам (камера, точки спавну).
+    /// Посилання на об'єкти сцени, потрібні системам (камера, точки спавну, стан гри).
     /// Не синглтон: лежить на одному GameObject з NetworkManager, тож мережеві об'єкти
     /// отримують його як <c>NetworkManager.GetComponent&lt;GameContext&gt;()</c>,
     /// а сценні — через серіалізоване поле.
@@ -16,7 +16,14 @@ namespace FireDemo.Core
         [Tooltip("Точки спавну гравців. Позиція і поворот беруться з Transform.")]
         [SerializeField] Transform[] _spawnPoints = new Transform[0];
 
+        [Tooltip("Ігровий цикл (мережевий об'єкт у сцені).")]
+        [SerializeField] GameStateController _gameState;
+
         public Camera MainCamera => _mainCamera;
         public Transform[] SpawnPoints => _spawnPoints;
+        public GameStateController GameState => _gameState;
+
+        /// <summary>Локальний гравець (лише на його машині). null, поки не заспавнився.</summary>
+        public ILocalPlayerInfo LocalPlayer { get; set; }
     }
 }

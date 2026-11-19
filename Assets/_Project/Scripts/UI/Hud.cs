@@ -1,0 +1,89 @@
+using FireDemo.Core;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace FireDemo.UI
+{
+    /// <summary>
+    /// HUD: приціл, підказки взаємодії, заряд кидка, таймер, стан гри, результати.
+    /// Лише показує дані з <see cref="GameContext"/>; нічого не змінює.
+    /// </summary>
+    public sealed class Hud : MonoBehaviour
+    {
+        [SerializeField] GameContext _context;
+        [Tooltip("Корінь HUD — ховається, поки немає сесії.")]
+        [SerializeField] GameObject _root;
+        [SerializeField] GameObject _crosshair;
+        [SerializeField] Text _targetPrompt;
+        [SerializeField] Text _heldPrompt;
+        [SerializeField] Text _timer;
+        [SerializeField] Text _status;
+        [Tooltip("Смужка заряду кидка: масштаб по X = заряд.")]
+        [SerializeField] RectTransform _chargeFill;
+        [SerializeField] GameObject _chargeRoot;
+        [SerializeField] GameObject _resultsPanel;
+        [SerializeField] Text _resultsText;
+
+        void Update()
+        {
+            var gameState = _context.GameState;
+            bool online = gameState != null && gameState.IsSpawned;
+            _root.SetActive(online);
+            if (!online) return;
+
+            var player = _context.LocalPlayer;
+            bool playing = CursorLock.IsLocked && player != null;
+            _crosshair.SetActive(playing);
+            _targetPrompt.text = playing ? player.TargetPrompt : string.Empty;
+            _heldPrompt.text = playing ? player.HeldPrompt : string.Empty;
+
+            float charge = player?.ThrowCharge ?? 0f;
+            _chargeRoot.SetActive(playing && charge > 0f);
+            _chargeFill.localScale = new Vector3(charge, 1f, 1f);
+
+            UpdateGameState(gameState);
+        }
+
+        void UpdateGameState(GameStateController gameState)
+        {
+            double remaining = gameState.Remaining;
+            switch (gameState.State)
+            {
+                case GameState.Lobby:
+                    _timer.text = string.Empty;
+                    bool isHost = gameState.NetworkManager != null && gameState.NetworkManager.IsHost;
+                    _status.text = isHost ? "Lobby — press Enter to start the round" : "Lobby — waiting for host to start";
+                    _resultsPanel.SetActive(false);
+                    break;
+
+                case GameState.Playing:
+                    _timer.text = FormatTime(remaining);
+                    _status.text = string.Empty;
+                    _resultsPanel.SetActive(false);
+                    break;
+
+                case GameState.Results:
+                    _timer.text = string.Empty;
+                    _status.text = string.Empty;
+                    _resultsPanel.SetActive(true);
+                    _resultsText.text = $"{OutcomeText(gameState.Outcome)}\n\nBack to lobby in {Mathf.CeilToInt((float)remaining)}";
+                    break;
+            }
+        }
+
+        static string OutcomeText(RoundOutcome outcome) => outcome switch
+        {
+            RoundOutcome.Victory => "Victory!",
+            RoundOutcome.Defeat => "Defeat",
+            RoundOutcome.TimeUp => "Time's up",
+            _ => "Round over",
+        };
+
+        static string FormatTime(double seconds)
+        {
+            int total = Mathf.Max(0, Mathf.CeilToInt((float)seconds));
+            return $"{total / 60}:{total % 60:00}";
+        }
+    }
+}

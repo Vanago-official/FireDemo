@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using FireDemo.Core;
+using FireDemo.Interaction;
 using FireDemo.Net;
 using FireDemo.Player;
+using FireDemo.Tools;
 using FireDemo.UI;
 using Unity.Netcode;
 using Unity.Netcode.Components;
@@ -33,7 +35,7 @@ namespace FireDemo.EditorTools
         const string NetworkPrefabsPath = "Assets/DefaultNetworkPrefabs.asset";
 
         // Кореневі об'єкти, які створює цей білдер і перезбирає при повторному запуску.
-        static readonly string[] BuiltRoots = { "[Network]", "Level", "SpawnPoints", "UI", "EventSystem" };
+        static readonly string[] BuiltRoots = { "[Network]", "[Game]", "Level", "SpawnPoints", "UI", "EventSystem" };
 
         [MenuItem("FireDemo/Setup/Build Main Scene")]
         public static void Build()
@@ -47,11 +49,15 @@ namespace FireDemo.EditorTools
 
             var movementConfig = LoadOrCreateAsset<PlayerMovementConfig>(Root + "/Settings/PlayerMovementConfig.asset");
             var lanConfig = LoadOrCreateAsset<LanConfig>(Root + "/Settings/LanConfig.asset");
+            var interactionConfig = LoadOrCreateAsset<InteractionConfig>(Root + "/Settings/InteractionConfig.asset");
+            var gameLoopConfig = LoadOrCreateAsset<GameLoopConfig>(Root + "/Settings/GameLoopConfig.asset");
             var playerMaterial = LoadOrCreateMaterial(Root + "/Materials/Player.mat", Color.white);
             var visorMaterial = LoadOrCreateMaterial(Root + "/Materials/PlayerVisor.mat", new Color(0.1f, 0.1f, 0.12f));
 
-            var playerPrefab = BuildPlayerPrefab(movementConfig, actions, playerMaterial, visorMaterial);
+            var playerPrefab = BuildPlayerPrefab(movementConfig, interactionConfig, actions, playerMaterial, visorMaterial);
             var prefabsList = RegisterNetworkPrefab(playerPrefab);
+            var propPrefabs = PropPrefabBuilder.BuildAll(interactionConfig);
+            foreach (var prefab in propPrefabs.Values) RegisterNetworkPrefab(prefab);
 
             var scene = EditorSceneManager.GetActiveScene();
             if (scene.path != ScenePath)
@@ -80,21 +86,22 @@ namespace FireDemo.EditorTools
             camera.nearClipPlane = 0.05f;
             ConfigureSun(scene);
 
-            GreyboxLevelBuilder.BuildLevel();
+            var level = GreyboxLevelBuilder.BuildLevel();
             var spawnPoints = GreyboxLevelBuilder.BuildSpawnPoints();
-            var bootstrap = BuildNetwork(playerPrefab, prefabsList, lanConfig, camera, spawnPoints);
-            BuildUi(bootstrap);
+            var gameState = BuildGame(gameLoopConfig, propPrefabs, level.Find(GreyboxLevelBuilder.PropPointsName));
+            var (bootstrap, context) = BuildNetwork(playerPrefab, prefabsList, lanConfig, camera, spawnPoints, gameState);
+            BuildUi(bootstrap, context);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
-            Debug.Log("[Setup] M1 scene built");
+            Debug.Log("[Setup] Main scene built");
         }
 
         // ---------- Префаб гравця ----------
 
-        static GameObject BuildPlayerPrefab(PlayerMovementConfig config, InputActionAsset actions,
-            Material bodyMaterial, Material visorMaterial)
+        static GameObject BuildPlayerPrefab(PlayerMovementConfig config, InteractionConfig interactionConfig,
+            InputActionAsset actions, Material bodyMaterial, Material visorMaterial)
         {
             var root = new GameObject("Player");
             try
@@ -155,6 +162,16 @@ namespace FireDemo.EditorTools
                 SetRef(playerCamera, "_controller", controller);
                 SetRef(playerCamera, "_input", input);
 
+                var toolHolder = root.AddComponent<ToolHolder>();
+                SetRef(toolHolder, "_input", input);
+                SetRef(toolHolder, "_eyes", head);
+
+                var interactor = root.AddComponent<PlayerInteractor>();
+                SetRef(interactor, "_config", interactionConfig);
+                SetRef(interactor, "_input", input);
+                SetRef(interactor, "_toolHolder", toolHolder);
+                SetRef(interactor, "_eyes", head);
+
                 var appearance = root.AddComponent<PlayerAppearance>();
                 SetRefs(appearance, "_coloredRenderers", bodyRenderer);
                 SetRefs(appearance, "_hiddenForOwner", bodyRenderer, visorRenderer);
@@ -185,6 +202,41 @@ namespace FireDemo.EditorTools
 
         // ---------- Сцена ----------
 
+        /// <summary>
+        /// Мережевий об'єкт гри в сцені: ігровий цикл + спавнер предметів у точках PropPoints.
+        /// Точка "Rock_2" → префаб "Rock".
+        /// </summary>
+        static GameStateController BuildGame(GameLoopConfig config, Dictionary<string, GameObject> prefabs, Transform propPoints)
+        {
+            var go = new GameObject("[Game]");
+            go.AddComponent<NetworkObject>();
+            var gameState = go.AddComponent<GameStateController>();
+            SetRef(gameState, "_config", config);
+
+            var spawner = go.AddComponent<PropSpawner>();
+            var so = new SerializedObject(spawner);
+            var entries = so.FindProperty("_entries");
+            entries.arraySize = 0;
+            if (propPoints != null)
+            {
+                foreach (Transform point in propPoints)
+                {
+                    string key = point.name.Split('_')[0];
+                    if (!prefabs.TryGetValue(key, out var prefab))
+                    {
+                        Debug.LogWarning($"[Setup] No prefab for prop point {point.name}");
+                        continue;
+                    }
+                    int i = entries.arraySize++;
+                    var entry = entries.GetArrayElementAtIndex(i);
+                    entry.FindPropertyRelative("Prefab").objectReferenceValue = prefab.GetComponent<NetworkObject>();
+                    entry.FindPropertyRelative("Point").objectReferenceValue = point;
+                }
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return gameState;
+        }
+
         // Жорсткі тіні дешевші за м'які на Intel HD 5500.
         static void ConfigureSun(UnityEngine.SceneManagement.Scene scene)
         {
@@ -197,8 +249,8 @@ namespace FireDemo.EditorTools
             }
         }
 
-        static NetworkBootstrap BuildNetwork(GameObject playerPrefab, NetworkPrefabsList prefabsList,
-            LanConfig lanConfig, Camera camera, Transform[] spawnPoints)
+        static (NetworkBootstrap, GameContext) BuildNetwork(GameObject playerPrefab, NetworkPrefabsList prefabsList,
+            LanConfig lanConfig, Camera camera, Transform[] spawnPoints, GameStateController gameState)
         {
             var go = new GameObject("[Network]");
             var networkManager = go.AddComponent<NetworkManager>();
@@ -214,14 +266,15 @@ namespace FireDemo.EditorTools
             var context = go.AddComponent<GameContext>();
             SetRef(context, "_mainCamera", camera);
             SetRefs(context, "_spawnPoints", spawnPoints);
+            SetRef(context, "_gameState", gameState);
 
             var bootstrap = go.AddComponent<NetworkBootstrap>();
             SetRef(bootstrap, "_config", lanConfig);
             SetRef(bootstrap, "_context", context);
-            return bootstrap;
+            return (bootstrap, context);
         }
 
-        static void BuildUi(NetworkBootstrap bootstrap)
+        static void BuildUi(NetworkBootstrap bootstrap, GameContext context)
         {
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
@@ -235,6 +288,9 @@ namespace FireDemo.EditorTools
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
             var resources = new DefaultControls.Resources();
+
+            // HUD першим — меню малюються поверх нього.
+            BuildHud(canvasGo.transform, context, font);
 
             var connectPanel = CreatePanel(canvasGo.transform, "ConnectPanel", new Vector2(460f, 360f));
             CreateLabel(connectPanel, "Title", "FireDemo", 44, font);
@@ -271,6 +327,80 @@ namespace FireDemo.EditorTools
             SetRef(menu, "_pausePanel", pausePanel.gameObject);
             SetRef(menu, "_resumeButton", resumeButton);
             SetRef(menu, "_leaveButton", leaveButton);
+        }
+
+        static void BuildHud(Transform canvas, GameContext context, Font font)
+        {
+            var root = new GameObject("HUD", typeof(RectTransform)).GetComponent<RectTransform>();
+            root.SetParent(canvas, false);
+            root.anchorMin = Vector2.zero;
+            root.anchorMax = Vector2.one;
+            root.offsetMin = root.offsetMax = Vector2.zero;
+
+            var crosshair = new GameObject("Crosshair", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+            crosshair.SetParent(root, false);
+            crosshair.sizeDelta = new Vector2(6f, 6f);
+            crosshair.GetComponent<Image>().raycastTarget = false;
+
+            var targetPrompt = HudText(root, "TargetPrompt", 26, font, new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), new Vector2(900f, 80f), TextAnchor.UpperCenter);
+            var heldPrompt = HudText(root, "HeldPrompt", 22, font, new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(900f, 70f), TextAnchor.LowerCenter);
+            var timer = HudText(root, "Timer", 40, font, new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(300f, 50f), TextAnchor.MiddleCenter);
+            var status = HudText(root, "Status", 24, font, new Vector2(0.5f, 1f), new Vector2(0f, -90f), new Vector2(900f, 40f), TextAnchor.MiddleCenter);
+
+            // Смужка заряду кидка під прицілом.
+            var chargeRoot = new GameObject("ThrowCharge", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+            chargeRoot.SetParent(root, false);
+            chargeRoot.anchoredPosition = new Vector2(0f, -40f);
+            chargeRoot.sizeDelta = new Vector2(160f, 8f);
+            var chargeBg = chargeRoot.GetComponent<Image>();
+            chargeBg.color = new Color(0f, 0f, 0f, 0.5f);
+            chargeBg.raycastTarget = false;
+            var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+            fill.SetParent(chargeRoot, false);
+            fill.anchorMin = Vector2.zero;
+            fill.anchorMax = Vector2.one;
+            fill.pivot = new Vector2(0f, 0.5f);
+            fill.offsetMin = fill.offsetMax = Vector2.zero;
+            var fillImage = fill.GetComponent<Image>();
+            fillImage.color = new Color(1f, 0.55f, 0.15f);
+            fillImage.raycastTarget = false;
+
+            var resultsPanel = CreatePanel(root, "ResultsPanel", new Vector2(520f, 240f));
+            var resultsText = CreateLabel(resultsPanel, "ResultsText", "", 34, font);
+            resultsText.GetComponent<LayoutElement>().preferredHeight = 200f;
+            resultsPanel.gameObject.SetActive(false);
+
+            var hud = canvas.gameObject.AddComponent<Hud>();
+            SetRef(hud, "_context", context);
+            SetRef(hud, "_root", root.gameObject);
+            SetRef(hud, "_crosshair", crosshair.gameObject);
+            SetRef(hud, "_targetPrompt", targetPrompt);
+            SetRef(hud, "_heldPrompt", heldPrompt);
+            SetRef(hud, "_timer", timer);
+            SetRef(hud, "_status", status);
+            SetRef(hud, "_chargeFill", fill);
+            SetRef(hud, "_chargeRoot", chargeRoot.gameObject);
+            SetRef(hud, "_resultsPanel", resultsPanel.gameObject);
+            SetRef(hud, "_resultsText", resultsText);
+        }
+
+        static Text HudText(Transform parent, string name, int size, Font font, Vector2 anchor, Vector2 position,
+            Vector2 box, TextAnchor alignment)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Text), typeof(Outline));
+            var rect = go.GetComponent<RectTransform>();
+            rect.SetParent(parent, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = anchor;
+            rect.anchoredPosition = position;
+            rect.sizeDelta = box;
+            var text = go.GetComponent<Text>();
+            text.font = font;
+            text.fontSize = size;
+            text.alignment = alignment;
+            text.color = Color.white;
+            text.raycastTarget = false;
+            go.GetComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.8f);
+            return text;
         }
 
         static RectTransform CreatePanel(Transform parent, string name, Vector2 size)

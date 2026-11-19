@@ -35,6 +35,7 @@ namespace FireDemo.Player
 
         public override void OnNetworkSpawn()
         {
+            if (IsServer) GameEvents.RoundReset += ReturnToSpawn;
             if (!IsOwner) return;
             _input.Enable();
             _yaw = transform.eulerAngles.y;
@@ -43,13 +44,53 @@ namespace FireDemo.Player
 
         public override void OnNetworkDespawn()
         {
+            if (IsServer) GameEvents.RoundReset -= ReturnToSpawn;
             if (IsOwner) _input.Disable();
+        }
+
+        // [Server] Новий раунд — гравця на його точку спавну. Рух owner-authoritative,
+        // тому переміщує сам власник за командою сервера.
+        void ReturnToSpawn()
+        {
+            var context = NetworkManager.GetComponent<GameContext>();
+            if (context == null) return;
+            var points = context.SpawnPoints;
+            int index = Net.SpawnPointSelector.Select(IndexOf(NetworkManager.ConnectedClientsIds, OwnerClientId), points.Length);
+            if (index < 0 || points[index] == null) return;
+            TeleportRpc(points[index].position, points[index].eulerAngles.y);
+        }
+
+        static int IndexOf(System.Collections.Generic.IReadOnlyList<ulong> ids, ulong id)
+        {
+            for (int i = 0; i < ids.Count; i++)
+            {
+                if (ids[i] == id) return i;
+            }
+            return 0;
+        }
+
+        [Rpc(SendTo.Owner)]
+        void TeleportRpc(Vector3 position, float yaw)
+        {
+            _characterController.enabled = false;
+            transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            _characterController.enabled = true;
+            _yaw = yaw;
+            _pitch = 0f;
         }
 
         void Update()
         {
             // Лише власник симулює свого гравця.
             if (!IsSpawned || !IsOwner) return;
+
+            // Хост починає раунд з лобі (Enter).
+            if (IsHost && _input.StartRoundPressed && CursorLock.IsLocked)
+            {
+                var context = NetworkManager.GetComponent<GameContext>();
+                if (context != null && context.GameState != null && context.GameState.State == GameState.Lobby)
+                    context.GameState.RequestStartRoundRpc();
+            }
 
             float dt = Time.deltaTime;
             bool controlsActive = CursorLock.IsLocked;

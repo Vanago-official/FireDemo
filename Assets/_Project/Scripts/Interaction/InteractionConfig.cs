@@ -1,0 +1,51 @@
+using UnityEngine;
+
+namespace FireDemo.Interaction
+{
+    /// <summary>Числа взаємодії: дальність, кидок, перенесення перед прицілом.</summary>
+    [CreateAssetMenu(fileName = "InteractionConfig", menuName = "FireDemo/Interaction Config")]
+    public sealed class InteractionConfig : ScriptableObject
+    {
+        [Header("Дальність")]
+        [Tooltip("Дальність прицілу для взаємодії, м.")]
+        [Min(0.5f)] public float Reach = 3f;
+        [Tooltip("«Магніт» прицілу: якщо промінь влучив поруч із предметом (ближче за цей радіус), береться предмет, м.")]
+        [Min(0f)] public float AimAssistRadius = 0.35f;
+        [Tooltip("Запас дальності на сервері (затримка мережі), м.")]
+        [Min(0f)] public float ServerReachTolerance = 0.75f;
+
+        [Header("Предмет у руках")]
+        [Tooltip("Де висить предмет у руках, відносно ніг гравця (x — вправо, z — вперед).")]
+        public Vector3 HoldOffset = new Vector3(0.3f, 1.2f, 0.55f);
+
+        [Header("Скинути / кинути (Q)")]
+        [Tooltip("Коротше за це — просто скинути, довше — заряджати кидок, с.")]
+        [Min(0.05f)] public float TapThreshold = 0.2f;
+        [Tooltip("Час повного заряду кидка після порогу, с.")]
+        [Min(0.1f)] public float MaxChargeTime = 1f;
+        [Tooltip("Швидкість, з якою предмет скидається вперед, м/с.")]
+        [Min(0f)] public float DropSpeed = 1f;
+        [Min(0f)] public float ThrowSpeedMin = 6f;
+        [Min(0f)] public float ThrowSpeedMax = 16f;
+        [Tooltip("Предмети, важчі за цю масу, летять повільніше, кг.")]
+        [Min(0.1f)] public float ThrowReferenceMass = 2f;
+
+        [Header("Перенесення перед прицілом (ЛКМ)")]
+        [Tooltip("Найменша відстань від очей до предмета, м.")]
+        [Min(0.5f)] public float CarryMinDistance = 1.2f;
+        [Tooltip("Наскільки швидко предмет догоняє точку прицілу, 1/с.")]
+        [Min(0.1f)] public float CarryGain = 8f;
+        [Tooltip("Найбільша швидкість легкого предмета, м/с.")]
+        [Min(0.1f)] public float CarryMaxSpeed = 6f;
+        [Tooltip("Предмети, важчі за цю масу, тягнуться повільніше, кг.")]
+        [Min(0.1f)] public float CarryReferenceMass = 4f;
+        [Tooltip("Якщо предмет застряг далі за це від точки прицілу — відпустити, м.")]
+        [Min(0.5f)] public float CarryBreakDistance = 3f;
+        [Tooltip("Без оновлень прицілу довше за це — відпустити, с.")]
+        [Min(0.1f)] public float CarryTimeout = 0.5f;
+
+        [Header("Мережа")]
+        [Tooltip("Як часто власник шле напрямок прицілу, поки щось тягне чи використовує, с.")]
+        [Min(0.02f)] public float AimSendInterval = 0.05f;
+    }
+}
