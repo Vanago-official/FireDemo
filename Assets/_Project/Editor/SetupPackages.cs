@@ -13,6 +13,7 @@ namespace FireDemo.EditorTools
             var req = Client.AddAndRemove(new[]
             {
                 "com.unity.render-pipelines.universal",
+                "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#v10.3.0",
                 "com.unity.inputsystem",
                 "com.unity.test-framework",
                 "com.unity.ugui",

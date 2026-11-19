@@ -1,0 +1,14 @@
+{
+  "name": "FireDemo.Tests.PlayMode",
+  "rootNamespace": "FireDemo.Tests",
+  "references": [
+    "FireDemo",
+    "Unity.Netcode.Runtime",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+  "autoReferenced": false
+}

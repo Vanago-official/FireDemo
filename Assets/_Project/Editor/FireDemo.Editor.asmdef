@@ -1,0 +1,11 @@
+{
+  "name": "FireDemo.Editor",
+  "rootNamespace": "FireDemo.EditorTools",
+  "references": [
+    "FireDemo",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}

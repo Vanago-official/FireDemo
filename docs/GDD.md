@@ -1,28 +1,44 @@
-# FireDemo — one-page GDD
+# FireDemo — дизайн-документ
 
-## Pitch
-You are a hopeless firefighter. The hose fights back harder than the fire.
+> Живий документ. Зараз описує **базу**. Фічі додаються в розділ «Беклог ідей».
 
-## Core loop
-Fire spreads through flammable objects -> grab the hose -> aim the stream ->
-fight recoil -> extinguish everything before the timer ends.
+## Пітч
+Ви — найгірша пожежна бригада міста. Вогонь — не найбільша проблема: найбільша проблема — ви самі.
+Кооператив від першої особи для 1–4 гравців у локальній мережі.
 
-## Controls (draft)
-- WASD move, mouse look, Space jump
-- LMB spray water (hold), RMB brace (less recoil, slower movement)
-- E grab / drop hose
+## Платформа і рамки
+- ПК (Linux, бажано Windows), клавіатура + миша.
+- 1–4 гравці, LAN: один хостить, інші підключаються за IP.
+- Одна локація, сесія 3–5 хвилин.
+- Стиль: low-poly, яскраві кольори, комедійна фізика.
 
-## Fire rules (draft)
-- Each flammable object: Fuel -> Burning -> BurntOut.
-- Burning objects heat neighbours within radius; at threshold they ignite.
-- Water lowers heat; heat below threshold -> extinguished (steam VFX).
+## База (що має бути до будь-яких фіч)
+1. **Мережева сесія**: меню Host / Join (IP), спавн гравців, відключення.
+2. **Гравець від першої особи**: ходьба, біг, стрибок, присідання, огляд мишею; інших гравців видно (проста модель).
+3. **Взаємодія**: наведення + `E` — підібрати / кинути / використати предмет; фізичні предмети синхронізуються.
+4. **Інструменти**: гравець тримає один інструмент (`ITool`), ЛКМ/ПКМ — основна/додаткова дія.
+5. **Ігровий цикл**: стани Lobby → Playing → Results, таймер, умова перемоги/поразки (задається фічею).
+6. **HUD**: приціл, підказка взаємодії, таймер, статус.
+7. **Тестова локація**: сіра коробка + кілька фізичних предметів.
 
-## Hose rules (draft)
-- Chain of rigidbody segments with joints; nozzle has recoil force while spraying.
-- Recoil above player grip strength -> hose escapes and flails until regrabbed.
+## Керування (чернетка)
+| Дія | Клавіша |
+|---|---|
+| Рух | WASD |
+| Огляд | Миша |
+| Біг / присід / стрибок | Shift / Ctrl / Space |
+| Взаємодія (підібрати, кинути) | E |
+| Інструмент: основна / додаткова дія | ЛКМ / ПКМ |
+| Пауза / меню | Esc |
 
-## Win / lose
-- Win: all fires out. Lose: timer ends or house burnt over X%.
+## Беклог ідей (після бази)
+- Система вогню: горючі матеріали, поширення, вигоряння.
+- Пожежний шланг на фізиці з віддачею; два гравці тримають один шланг.
+- Вогнегасник, сокира (ламати двері), драбина.
+- Небезпеки: оголені дроти, газ, вибухи; ragdoll.
+- Порятунок (котик на дереві, люди в будинку).
+- Рейтинг бригади в кінці: хто що зламав.
 
-## Open questions
-- Co-op needed? Deadline?
+## Відкриті питання
+- Яку фічу робимо першою після бази?
+- Скільки гравців реально тестуємо (є лише один ПК)?

@@ -1,39 +1,84 @@
-# FireDemo — AI working rules
+# FireDemo — правила для AI
 
-## Goal
-Playable 2–3 minute demo of one mechanic inspired by *Flame and Blame* (RetroStyle Games):
-an unruly physics-driven fire hose plus spreading fire, first-person view, one small level.
-Original art, names and audio only. Copy the mechanic, never the game's look or assets.
+Ти працюєш над Unity-демо для конкурсу. Читай цей файл повністю перед кожною задачею.
+Деталі: `docs/GDD.md` (що робимо), `docs/ARCHITECTURE.md` (як влаштовано),
+`docs/ROADMAP.md` (план і дати), `docs/AI_WORKFLOW.md` (як працюємо), `docs/decisions.md` (журнал рішень).
 
-## Out of scope
-Online/local co-op, menus, progression, save system.
+## Мета
+Кооперативна (LAN) гра від першої особи про незграбних пожежників, натхненна механіками
+*Flame and Blame* (RetroStyle Games). Спершу будуємо **розширювану базу**, потім користувач
+додає фічі. Дедлайн: **2026-11-27**. Здаємо: білд + git-репозиторій.
 
-## Tech
-- Unity 6000.3.29f1 (6.3 LTS) — do not upgrade without asking.
-- URP, new Input System, C# only.
-- Project lives on NTFS (`/mnt/data/UnityProjects/FireDemo`); Linux editor.
+Беремо лише механіки. Жодних назв, артів, звуків, логотипів чи рівнів оригінальної гри.
 
-## Folder layout
-- `Assets/_Project/Scripts/{Player,Hose,Fire,Water,Core}` — namespace `FireDemo.<Folder>`
-- `Assets/_Project/{Prefabs,Scenes,Materials,VFX,Audio,Settings}`
-- `Assets/_Project/Tests/{EditMode,PlayMode}`
-- `docs/` — GDD, decisions log
+## Технології
+- Unity **6000.3.29f1** (6.3 LTS). Не оновлювати без дозволу.
+- URP 17.3, Input System 1.20 (лише новий input), Netcode for GameObjects 2.14 + Unity Transport 2.7.
+- Мережа: host + clients у локальній мережі, підключення за IP. Без Relay/Lobby/облака.
+- Ціль білду: Linux x86_64 (Windows — бажано, якщо встигнемо).
 
-## Code rules
-- Tunable numbers live in `ScriptableObject` configs, never hard-coded.
-- No singletons; pass references via inspector or a small `GameContext`.
-- Fire/water logic must be testable without physics (pure C# classes + EditMode tests).
-- Edit scenes/prefabs only through Unity MCP or editor scripts, never by hand-editing YAML.
+## Залізо (обмеження!)
+i5-5200U, 4 ядра, 7.7 GB RAM, Intel HD 5500 (Vulkan). Отже:
+- low-poly асети, мінімум real-time тіней, без post-processing за замовчуванням;
+- частинки — пулом і з лімітом; фізичних тіл у сцені — десятки, не тисячі;
+- Multiplayer Play Mode не використовуємо (бракує RAM). Кооп тестуємо: білд + редактор.
 
-## Workflow
-- One milestone = one task = one commit. Plan first, wait for approval, then code.
-- After a change: no compile errors in Console, EditMode tests pass.
-- Record non-obvious choices in `docs/decisions.md`.
+## Мова
+- Ідентифікатори (класи, методи, змінні, файли) — **англійською**.
+- Коментарі в коді, XML-doc, README, docs, повідомлення комітів — **українською**.
+- Повідомлення в Console (`Debug.Log`) — англійською з префіксом системи: `[Fire]`, `[Net]`.
 
-## Milestones
-- M1 First-person controller, greybox scene
-- M2 Fire system: Fuel/Burning/BurntOut, spread, VFX
-- M3 Water stream: hit detection, extinguish, steam
-- M4 Hose physics: jointed segments, recoil, can be ripped from hands
-- M5 Level: house, timer, win condition
-- M6 Polish: audio, ragdoll, camera shake, build
+## Структура
+```
+Assets/_Project/
+  Scripts/           FireDemo.asmdef        namespace FireDemo.<Папка>
+    Core/            GameContext, сервіси, події, стан гри
+    Net/             NetworkBootstrap, LAN-підключення, мережеві утиліти
+    Player/          контролер FP, камера, ввід
+    Interaction/     IInteractable, підбір/тримання предметів
+    Tools/           інструменти гравця (шланг, вогнегасник, сокира…)
+    Fire/            система вогню (горючість, поширення)
+    Water/           вода, гасіння
+    UI/              HUD, меню підключення
+  Editor/            FireDemo.Editor.asmdef — editor-скрипти і батч-утиліти
+  Tests/EditMode     FireDemo.Tests.EditMode.asmdef
+  Tests/PlayMode     FireDemo.Tests.PlayMode.asmdef
+  Prefabs/ Scenes/ Materials/ VFX/ Audio/ Settings/ Art/
+```
+Сторонні асети — лише в `Assets/ThirdParty/<Автор>/` з файлом ліцензії поруч.
+
+## Правила коду
+- Кожна система: чиста C#-логіка (тестується в EditMode) + тонкий `MonoBehaviour`/`NetworkBehaviour`-адаптер.
+- Числа для налаштування — у `ScriptableObject`-конфігах (`Settings/`), не в коді.
+- Без синглтонів і `FindObjectOfType`. Залежності — через `GameContext` або серіалізовані поля.
+- Мережа **server-authoritative**: стан гри змінює лише сервер; клієнт шле `Rpc` з наміром.
+  Позначай у коді, де код виконується: `if (!IsServer) return;`.
+- `NetworkVariable` — для стану, `Rpc` — для подій. Не синхронізуй те, що можна порахувати локально (VFX, звук).
+- Нова фіча = новий модуль у своїй папці; ядро (`Core`, `Net`, `Player`, `Interaction`) не ламати.
+- Інструменти гравця реалізують `ITool` (див. `docs/ARCHITECTURE.md`) — так фічі додаються без правок гравця.
+
+## Робота з Unity
+- Редактор зазвичай відкритий → батч-режим (`-batchmode`) недоступний. Сцени, префаби,
+  компоненти — **через Unity MCP** (інструменти `UnityMCP`). YAML `.unity`/`.prefab` руками не редагувати.
+- MCP працює через HTTP (`http://127.0.0.1:8080/mcp`). Якщо `No Unity Editor instances found` —
+  попроси користувача натиснути **Start Session** у вікні MCP for Unity.
+- Unity не помічає змін файлів сам → після змін у C#/manifest виклич `refresh_unity`
+  (`mode: force`, `compile: request`), дочекайся `isCompiling == false` і перевір Console (`read_console`).
+- Не запускай Play Mode без потреби — він повільний на цьому залізі.
+- Якщо редактор зависає на заставці: у буфері обміну картинка — `wl-copy -t text/plain ' '`.
+
+## Процес (обов'язково)
+1. Прочитай задачу і відповідні docs. Неясно — спитай, не вигадуй.
+2. Дай **короткий план** (файли, класи, мережеві ролі) і чекай «ок».
+3. Реалізуй маленькими кроками. Компіляція без помилок після кожного кроку.
+4. Перевір: Console чиста, EditMode-тести проходять, що треба — перевір у сцені.
+5. Звіт: що зроблено, як перевірити руками, що не перевірено.
+6. Коміт лише після підтвердження користувача. Одна фіча — один коміт.
+7. Неочевидне рішення — запиши в `docs/decisions.md`.
+
+Команди: `/feature <опис>` — почати задачу, `/check` — перевірка, `/done <етап>` — завершити етап і коміт.
+
+## Чого не робити
+- Не додавати пакети, не змінювати Project Settings, не видаляти файли без дозволу.
+- Не робити рефакторинг «заодно».
+- Не казати «працює», якщо не перевірено в Unity — пиши «не перевірено».
