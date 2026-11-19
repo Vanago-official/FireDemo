@@ -71,6 +71,7 @@ namespace FireDemo.Core
             Debug.Log($"[Game] State -> {_machine.State} ({_machine.Outcome})");
             // Повернення в лобі — світ у початковий стан.
             if (_machine.State == GameState.Lobby) GameEvents.RaiseRoundReset();
+            else if (_machine.State == GameState.Playing) GameEvents.RaiseRoundStarted();
         }
 
         void Publish()

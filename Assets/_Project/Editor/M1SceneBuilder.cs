@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FireDemo.Core;
+using FireDemo.Fire;
 using FireDemo.Interaction;
 using FireDemo.Net;
 using FireDemo.Player;
@@ -90,7 +91,8 @@ namespace FireDemo.EditorTools
             var spawnPoints = GreyboxLevelBuilder.BuildSpawnPoints();
             var gameState = BuildGame(gameLoopConfig, propPrefabs, level.Find(GreyboxLevelBuilder.PropPointsName));
             var (bootstrap, context) = BuildNetwork(playerPrefab, prefabsList, lanConfig, camera, spawnPoints, gameState);
-            BuildUi(bootstrap, context);
+            var fire = BuildFire(gameState.gameObject, level.Find(GreyboxLevelBuilder.FireNodesName), context);
+            BuildUi(bootstrap, context, fire);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -274,7 +276,28 @@ namespace FireDemo.EditorTools
             return (bootstrap, context);
         }
 
-        static void BuildUi(NetworkBootstrap bootstrap, GameContext context)
+        /// <summary>
+        /// Система вогню на мережевому об'єкті гри + локальний візуал. Вузли — з групи FireNodes рівня.
+        /// </summary>
+        static FireSystem BuildFire(GameObject game, Transform fireNodes, GameContext context)
+        {
+            var config = LoadOrCreateAsset<FireConfig>(Root + "/Settings/FireConfig.asset");
+            var (flame, scorch) = FireVfxBuilder.BuildAll();
+
+            var fire = game.AddComponent<FireSystem>();
+            SetRef(fire, "_config", config);
+            var nodes = fireNodes != null ? fireNodes.GetComponentsInChildren<FireNode>() : new FireNode[0];
+            SetRefs(fire, "_nodes", nodes);
+
+            var vfx = game.AddComponent<FireVfx>();
+            SetRef(vfx, "_fire", fire);
+            SetRef(vfx, "_context", context);
+            SetRef(vfx, "_flamePrefab", flame);
+            SetRef(vfx, "_scorchPrefab", scorch);
+            return fire;
+        }
+
+        static void BuildUi(NetworkBootstrap bootstrap, GameContext context, FireSystem fire)
         {
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
@@ -290,7 +313,7 @@ namespace FireDemo.EditorTools
             var resources = new DefaultControls.Resources();
 
             // HUD першим — меню малюються поверх нього.
-            BuildHud(canvasGo.transform, context, font);
+            BuildHud(canvasGo.transform, context, fire, font);
 
             var connectPanel = CreatePanel(canvasGo.transform, "ConnectPanel", new Vector2(460f, 360f));
             CreateLabel(connectPanel, "Title", "FireDemo", 44, font);
@@ -329,7 +352,7 @@ namespace FireDemo.EditorTools
             SetRef(menu, "_leaveButton", leaveButton);
         }
 
-        static void BuildHud(Transform canvas, GameContext context, Font font)
+        static void BuildHud(Transform canvas, GameContext context, FireSystem fire, Font font)
         {
             var root = new GameObject("HUD", typeof(RectTransform)).GetComponent<RectTransform>();
             root.SetParent(canvas, false);
@@ -382,6 +405,7 @@ namespace FireDemo.EditorTools
             SetRef(hud, "_chargeRoot", chargeRoot.gameObject);
             SetRef(hud, "_resultsPanel", resultsPanel.gameObject);
             SetRef(hud, "_resultsText", resultsText);
+            SetRef(hud, "_fire", fire);
         }
 
         static Text HudText(Transform parent, string name, int size, Font font, Vector2 anchor, Vector2 position,

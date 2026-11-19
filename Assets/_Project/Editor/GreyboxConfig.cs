@@ -28,5 +28,11 @@ namespace FireDemo.EditorTools
         [Min(0.3f)] public float FenceHeight = 1.2f;
         [Min(0.05f)] public float FenceThickness = 0.1f;
         [Min(1f)] public float GateWidth = 3f;
+
+        [Header("Вогонь")]
+        [Tooltip("Крок сітки вузлів вогню на підлозі кімнат, м.")]
+        [Min(0.5f)] public float FireNodeSpacing = 1.5f;
+        [Tooltip("Відступ вузлів від стін, м.")]
+        [Min(0f)] public float FireNodeInset = 0.6f;
     }
 }

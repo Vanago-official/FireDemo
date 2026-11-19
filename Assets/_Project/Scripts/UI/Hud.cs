@@ -1,4 +1,5 @@
 using FireDemo.Core;
+using FireDemo.Fire;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UI;
@@ -24,6 +25,8 @@ namespace FireDemo.UI
         [SerializeField] GameObject _chargeRoot;
         [SerializeField] GameObject _resultsPanel;
         [SerializeField] Text _resultsText;
+        [Tooltip("Система вогню — для рядка «скільки горить». Може бути порожнім.")]
+        [SerializeField] FireSystem _fire;
 
         void Update()
         {
@@ -59,7 +62,7 @@ namespace FireDemo.UI
 
                 case GameState.Playing:
                     _timer.text = FormatTime(remaining);
-                    _status.text = string.Empty;
+                    _status.text = _fire != null ? $"Fires: {_fire.BurningCount}" : string.Empty;
                     _resultsPanel.SetActive(false);
                     break;
 

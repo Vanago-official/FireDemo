@@ -14,6 +14,10 @@ namespace FireDemo.Core
         /// </summary>
         public static event Action RoundReset;
 
+        /// <summary>[Server] Раунд почався (Lobby → Playing): фічі ставлять стартові умови (вогонь тощо).</summary>
+        public static event Action RoundStarted;
+
         public static void RaiseRoundReset() => RoundReset?.Invoke();
+        public static void RaiseRoundStarted() => RoundStarted?.Invoke();
     }
 }
