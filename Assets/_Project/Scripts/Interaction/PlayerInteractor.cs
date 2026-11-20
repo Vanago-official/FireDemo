@@ -35,8 +35,8 @@ namespace FireDemo.Interaction
         IInteractable _interactable;
         NetworkBehaviour _interactableBehaviour;
         PickupItem _targetPickup;
-        CarryableBody _targetCarryable;
-        CarryableBody _carrying;
+        IGrabbable _targetCarryable;
+        IGrabbable _carrying;
         float _nextAimSend;
         GameContext _context;
         readonly Collider[] _assistBuffer = new Collider[16];
@@ -184,7 +184,7 @@ namespace FireDemo.Interaction
                 InteractionRules.ResolvePrimary(_targetKind, handsFull, holdingTool) == PrimaryAction.Carry)
             {
                 _carrying = _targetCarryable;
-                BeginCarryRpc(new NetworkBehaviourReference(_carrying), _eyes.position, _eyes.forward);
+                BeginCarryRpc(new NetworkBehaviourReference((NetworkBehaviour)_carrying), _eyes.position, _eyes.forward);
             }
             if (_carrying != null)
             {
@@ -284,7 +284,7 @@ namespace FireDemo.Interaction
         // (гравець — IInteractable, але лише коли збитий).
         static bool IsInteractiveCollider(Collider c) =>
             c.GetComponentInParent<PickupItem>() != null ||
-            c.GetComponentInParent<CarryableBody>() != null ||
+            c.GetComponentInParent<IGrabbable>() != null ||
             c.GetComponentInParent<IInteractable>() is { CanInteract: true };
 
         void ClearTarget()
@@ -312,10 +312,10 @@ namespace FireDemo.Interaction
                     _targetPickup = pickup;
                     _targetKind |= TargetKind.Pickup;
                 }
-                else if (_targetCarryable == null && nb is CarryableBody carryable &&
-                         (!carryable.IsCarried || carryable.Carrier == OwnerClientId))
+                // Окремо від E-взаємодії: двері й відчиняються на E, і хапаються на ЛКМ.
+                if (_targetCarryable == null && nb is IGrabbable grabbable && grabbable.CanGrab(OwnerClientId))
                 {
-                    _targetCarryable = carryable;
+                    _targetCarryable = grabbable;
                     _targetKind |= TargetKind.Carryable;
                 }
             }
@@ -342,7 +342,7 @@ namespace FireDemo.Interaction
             if (_carrying == null &&
                 InteractionRules.ResolvePrimary(_targetKind, handsFull, holdingTool) == PrimaryAction.Carry)
             {
-                string carry = "Hold LMB — Carry " + _targetCarryable.DisplayName;
+                string carry = "Hold LMB — Grab " + _targetCarryable.DisplayName;
                 target = string.IsNullOrEmpty(target) ? carry : target + "\n" + carry;
             }
             WantsPrimary = held != null || _carrying != null ||
@@ -392,7 +392,7 @@ namespace FireDemo.Interaction
             // Несене на ЛКМ — відпускаємо (руки знадобляться).
             if (plan.Kind != PickupKind.StoreHidden && _serverCarrying != null)
             {
-                _serverCarrying.EndCarry(OwnerClientId);
+                _serverCarrying.EndGrab(OwnerClientId);
                 _serverCarrying = null;
             }
             if (!item.TryAttach(NetworkObject, _config.HoldOffset)) return;
@@ -437,7 +437,7 @@ namespace FireDemo.Interaction
             var next = ItemById(state[index]);
             if (next != null && _serverCarrying != null)
             {
-                _serverCarrying.EndCarry(OwnerClientId);
+                _serverCarrying.EndGrab(OwnerClientId);
                 _serverCarrying = null;
             }
 
@@ -528,7 +528,7 @@ namespace FireDemo.Interaction
             }
             else
             {
-                carryable.EndCarry(OwnerClientId);
+                carryable.EndGrab(OwnerClientId);
             }
         }
 
@@ -536,10 +536,10 @@ namespace FireDemo.Interaction
         void BeginCarryRpc(NetworkBehaviourReference target, Vector3 origin, Vector3 direction)
         {
             if (HeldItem != null || HandsBlocked || !CanActOnServer()) return;
-            if (!target.TryGet(out CarryableBody carryable, NetworkManager)) return;
-            if (!InReach(carryable.gameObject)) return;
-            carryable.TryBeginCarry(OwnerClientId, origin, direction);
-            _serverCarrying = carryable;
+            if (!target.TryGet(out NetworkBehaviour behaviour, NetworkManager)) return;
+            if (behaviour is not IGrabbable grabbable || !InReach(behaviour.gameObject)) return;
+            if (_serverCarrying != null && _serverCarrying != grabbable) _serverCarrying.EndGrab(OwnerClientId);
+            if (grabbable.TryBeginGrab(OwnerClientId, origin, direction)) _serverCarrying = grabbable;
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner, Delivery = RpcDelivery.Unreliable)]
@@ -551,11 +551,11 @@ namespace FireDemo.Interaction
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         void EndCarryRpc()
         {
-            if (_serverCarrying != null) _serverCarrying.EndCarry(OwnerClientId);
+            if (_serverCarrying != null) _serverCarrying.EndGrab(OwnerClientId);
             _serverCarrying = null;
         }
 
-        CarryableBody _serverCarrying;
+        IGrabbable _serverCarrying;
 
         /// <summary>[Server] Випустити все з рук (гравець упав без сил).</summary>
         public void ForceDropAll()

@@ -47,6 +47,12 @@ namespace FireDemo.Interaction
         /// <summary>[Server] Перед зміною стану — напр. двері вибирають, у який бік відчинитись.</summary>
         protected virtual void OnBeforeToggle(InteractionContext context, bool willBeOn) { }
 
+        /// <summary>[Server] Задати стан напряму (двері, які дотягли рукою за половину ходу).</summary>
+        protected void SetState(bool isOn)
+        {
+            if (IsServer && _isOn.Value != isOn) _isOn.Value = isOn;
+        }
+
         void ResetState() => _isOn.Value = _initialState;
 
         void HandleChanged(bool previous, bool current) => OnStateChanged(current, instant: false);

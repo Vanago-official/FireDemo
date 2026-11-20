@@ -70,13 +70,17 @@ namespace FireDemo.Interaction
             Mathf.Lerp(minSpeed, maxSpeed, Mathf.Clamp01(charge01)) * MassFactor(mass, referenceMass, 0.25f);
 
         /// <summary>
-        /// Швидкість, з якою предмет летить до точки прицілу: пропорційна відстані,
-        /// обмежена максимумом з урахуванням маси.
+        /// Сила пружини, на якій висить схоплене тіло (прикладається в точці захоплення):
+        /// маса × (жорсткість × зсув − згасання × відносна швидкість − гравітація), але не більше <paramref name="maxForce"/>.
+        /// Легке — тримається біля руки й гойдається; важке — сили не вистачає, відстає і волочиться.
         /// </summary>
-        public static Vector3 CarryVelocity(Vector3 position, Vector3 target, float gain, float maxSpeed, float mass, float referenceMass)
+        /// <param name="offset">Ціль − точка захоплення, м.</param>
+        /// <param name="relativeVelocity">Швидкість точки − швидкість цілі, м/с.</param>
+        public static Vector3 GrabForce(Vector3 offset, Vector3 relativeVelocity, Vector3 gravity, float mass,
+            float stiffness, float damping, float maxForce)
         {
-            var desired = (target - position) * gain;
-            return Vector3.ClampMagnitude(desired, maxSpeed * MassFactor(mass, referenceMass));
+            var acceleration = offset * stiffness - relativeVelocity * damping - gravity;
+            return Vector3.ClampMagnitude(acceleration * Mathf.Max(0f, mass), maxForce);
         }
     }
 

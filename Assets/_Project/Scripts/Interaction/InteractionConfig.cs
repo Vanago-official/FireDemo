@@ -30,16 +30,18 @@ namespace FireDemo.Interaction
         [Tooltip("Предмети, важчі за цю масу, летять повільніше, кг.")]
         [Min(0.1f)] public float ThrowReferenceMass = 2f;
 
-        [Header("Перенесення перед прицілом (ЛКМ)")]
-        [Tooltip("Найменша відстань від очей до предмета, м.")]
+        [Header("Схопити тіло (ЛКМ): пружина від руки до точки захоплення")]
+        [Tooltip("Найменша відстань від очей до точки захоплення, м.")]
         [Min(0.5f)] public float CarryMinDistance = 1.2f;
-        [Tooltip("Наскільки швидко предмет догоняє точку прицілу, 1/с.")]
-        [Min(0.1f)] public float CarryGain = 8f;
-        [Tooltip("Найбільша швидкість легкого предмета, м/с.")]
-        [Min(0.1f)] public float CarryMaxSpeed = 6f;
-        [Tooltip("Предмети, важчі за цю масу, тягнуться повільніше, кг.")]
-        [Min(0.1f)] public float CarryReferenceMass = 4f;
-        [Tooltip("Якщо предмет застряг далі за це від точки прицілу — відпустити, м.")]
+        [Tooltip("Жорсткість пружини, 1/с². Більше — тугіше тримається біля руки.")]
+        [Min(1f)] public float GrabStiffness = 150f;
+        [Tooltip("Згасання пружини, 1/с. Менше — більше гойдається.")]
+        [Min(0f)] public float GrabDamping = 12f;
+        [Tooltip("Найбільша сила руки, Н. Тіло, важче за сила/9.8 кг, не піднімеш — лише волочиш.")]
+        [Min(1f)] public float GrabMaxForce = 300f;
+        [Tooltip("Гасіння обертання схопленого тіла, 1/с (щоб не крутилося, як дзиґа).")]
+        [Min(0f)] public float GrabAngularDamping = 3f;
+        [Tooltip("Якщо точка захоплення застрягла далі за це від руки — відпустити, м.")]
         [Min(0.5f)] public float CarryBreakDistance = 3f;
         [Tooltip("Без оновлень прицілу довше за це — відпустити, с.")]
         [Min(0.1f)] public float CarryTimeout = 0.5f;

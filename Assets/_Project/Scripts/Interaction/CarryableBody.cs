@@ -4,12 +4,13 @@ using UnityEngine;
 namespace FireDemo.Interaction
 {
     /// <summary>
-    /// Фізичний предмет, який можна нести перед прицілом (ЛКМ з порожніми руками):
-    /// ящики, а також предмети з руки — так їх можна піднести другу.
-    /// Сервер тягне тіло до точки прицілу; важчі тягнуться повільніше.
+    /// Фізичне тіло, яке можна схопити ЛКМ з порожніми руками (ящики, уламки, предмети з руки — щоб піднести другу).
+    /// Хапається в точці, куди дивишся, і висить на пружині від руки (<see cref="InteractionRules.GrabForce"/>):
+    /// сила прикладається в точці захоплення, тож тіло гойдається, а важке відстає й волочиться.
+    /// Усе рахує сервер.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
-    public sealed class CarryableBody : NetworkBehaviour
+    public sealed class CarryableBody : NetworkBehaviour, IGrabbable
     {
         public const ulong NoCarrier = ulong.MaxValue;
 
@@ -21,6 +22,9 @@ namespace FireDemo.Interaction
 
         Rigidbody _body;
         Vector3 _aimOrigin, _aimDirection;
+        Vector3 _localGrabPoint;
+        Vector3 _lastTarget, _targetVelocity;
+        bool _hasLastTarget;
         float _holdDistance;
         double _lastAimTime;
 
@@ -29,6 +33,8 @@ namespace FireDemo.Interaction
         public ulong Carrier => _carrier.Value;
         public float Mass => _body.mass;
 
+        public bool CanGrab(ulong clientId) => !IsCarried || Carrier == clientId;
+
         void Awake() => _body = GetComponent<Rigidbody>();
 
         public override void OnNetworkDespawn()
@@ -36,21 +42,53 @@ namespace FireDemo.Interaction
             if (IsServer) _carrier.Value = NoCarrier;
         }
 
-        /// <summary>[Server] Почати нести. Відстань фіксується на момент захоплення.</summary>
-        public bool TryBeginCarry(ulong clientId, Vector3 aimOrigin, Vector3 aimDirection)
+        /// <summary>[Server] Схопити в точці прицілу. Відстань від очей фіксується на момент захоплення.</summary>
+        public bool TryBeginGrab(ulong clientId, Vector3 aimOrigin, Vector3 aimDirection)
         {
-            if (!IsServer) return false;
-            if (IsCarried && Carrier != clientId) return false;
+            if (!IsServer || !CanGrab(clientId)) return false;
 
+            var direction = aimDirection.sqrMagnitude > 1e-6f ? aimDirection.normalized : Vector3.forward;
+            var point = GrabPoint(aimOrigin, direction);
+            _localGrabPoint = transform.InverseTransformPoint(point);
+            _holdDistance = Mathf.Clamp(Vector3.Distance(aimOrigin, point), _config.CarryMinDistance, _config.Reach);
             _carrier.Value = clientId;
-            _holdDistance = Mathf.Clamp(Vector3.Distance(aimOrigin, _body.worldCenterOfMass),
-                _config.CarryMinDistance, _config.Reach);
-            UpdateAim(clientId, aimOrigin, aimDirection);
+            _hasLastTarget = false;
+            UpdateAim(clientId, aimOrigin, direction);
             _body.WakeUp();
             return true;
         }
 
-        /// <summary>[Server] Новий напрямок прицілу від того, хто несе.</summary>
+        // Куди влучає приціл на цьому тілі; промах (aim assist) — найближча точка до променя, далі — центр мас.
+        Vector3 GrabPoint(Vector3 origin, Vector3 direction)
+        {
+            var ray = new Ray(origin, direction);
+            float best = float.MaxValue;
+            var point = _body.worldCenterOfMass;
+            foreach (var c in GetComponentsInChildren<Collider>())
+            {
+                if (c.isTrigger || !c.enabled) continue;
+                if (c.Raycast(ray, out var hit, _config.Reach + _config.ServerReachTolerance) && hit.distance < best)
+                {
+                    best = hit.distance;
+                    point = hit.point;
+                }
+            }
+            if (best < float.MaxValue) return point;
+
+            // Не влучили: точка поверхні, найближча до точки променя навпроти центру мас.
+            var along = origin + direction * Mathf.Max(0f, Vector3.Dot(point - origin, direction));
+            float closest = float.MaxValue;
+            foreach (var c in GetComponentsInChildren<Collider>())
+            {
+                if (c.isTrigger || !c.enabled) continue;
+                var p = c.ClosestPoint(along);
+                float d = (p - along).sqrMagnitude;
+                if (d < closest) { closest = d; point = p; }
+            }
+            return point;
+        }
+
+        /// <summary>[Server] Новий приціл від того, хто тримає.</summary>
         public void UpdateAim(ulong clientId, Vector3 aimOrigin, Vector3 aimDirection)
         {
             if (!IsServer || Carrier != clientId) return;
@@ -59,24 +97,25 @@ namespace FireDemo.Interaction
             _lastAimTime = NetworkManager.ServerTime.Time;
         }
 
-        /// <summary>[Server] Перестати нести (лише той, хто несе).</summary>
-        public void EndCarry(ulong clientId)
+        /// <summary>[Server] Відпустити (лише той, хто тримає).</summary>
+        public void EndGrab(ulong clientId)
         {
             if (!IsServer || Carrier != clientId) return;
             ForceRelease();
         }
 
-        /// <summary>[Server] Кинути те, що несеш (Q з утриманням), — відпустити з початковою швидкістю.</summary>
+        /// <summary>[Server] Кинути (Q з утриманням): відпустити з додатковою швидкістю — інерція руки зберігається.</summary>
         public void Throw(ulong clientId, Vector3 velocity)
         {
             if (!IsServer || Carrier != clientId) return;
             ForceRelease();
             if (_body.isKinematic) return;
-            _body.linearVelocity = velocity;
+            // Розмах руки теж іде в кидок.
+            _body.linearVelocity = velocity + _body.linearVelocity * 0.5f;
             _body.WakeUp();
         }
 
-        /// <summary>[Server] Відпустити незалежно від того, хто несе.</summary>
+        /// <summary>[Server] Відпустити незалежно від того, хто тримає.</summary>
         public void ForceRelease()
         {
             if (!IsServer) return;
@@ -96,19 +135,28 @@ namespace FireDemo.Interaction
 
             if (_body.isKinematic) return;
 
+            float dt = Time.fixedDeltaTime;
             var target = _aimOrigin + _aimDirection * _holdDistance;
-            var center = _body.worldCenterOfMass;
-            if ((target - center).sqrMagnitude > _config.CarryBreakDistance * _config.CarryBreakDistance)
+            // Швидкість руки (приціл приходить ривками ~20 Гц — згладжуємо), щоб згасання не гальмувало на бігу.
+            if (_hasLastTarget) _targetVelocity = Vector3.Lerp(_targetVelocity, (target - _lastTarget) / dt, 0.25f);
+            else _targetVelocity = Vector3.zero;
+            _lastTarget = target;
+            _hasLastTarget = true;
+
+            var point = transform.TransformPoint(_localGrabPoint);
+            var offset = target - point;
+            if (offset.sqrMagnitude > _config.CarryBreakDistance * _config.CarryBreakDistance)
             {
-                // Застряг за стіною чи впав — відпускаємо, щоб не тягнути крізь світ.
+                // Застрягло за стіною чи зачепилося — вислизає з рук.
                 ForceRelease();
                 return;
             }
 
-            _body.linearVelocity = InteractionRules.CarryVelocity(center, target, _config.CarryGain,
-                _config.CarryMaxSpeed, _body.mass, _config.CarryReferenceMass);
-            // Гасимо обертання, щоб предмет не крутився в «руках».
-            _body.angularVelocity *= 0.8f;
+            var force = InteractionRules.GrabForce(offset, _body.GetPointVelocity(point) - _targetVelocity,
+                Physics.gravity, _body.mass, _config.GrabStiffness, _config.GrabDamping, _config.GrabMaxForce);
+            _body.AddForceAtPosition(force, point, ForceMode.Force);
+            // Трохи гасимо обертання: тіло гойдається на руці, але не крутиться дзиґою.
+            _body.angularVelocity *= Mathf.Clamp01(1f - _config.GrabAngularDamping * dt);
         }
     }
 }

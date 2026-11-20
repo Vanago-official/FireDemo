@@ -265,9 +265,20 @@ namespace FireDemo.EditorTools
             leaf.GetComponent<MeshRenderer>().sharedMaterial = material;
 
             var openable = root.AddComponent<Openable>();
+            // Шарнір — кінематичне тіло: стулка штовхає предмети, удари тіл розгойдують її (OpenableContact),
+            // а для вогню вона лишається перешкодою (FireSystem пропускає лише некінематичні тіла).
+            var hingeBody = hinge.gameObject.AddComponent<Rigidbody>();
+            hingeBody.isKinematic = true;
+            hingeBody.interpolation = RigidbodyInterpolation.Interpolate;
+            var contact = hinge.gameObject.AddComponent<OpenableContact>();
+            var contactSo = new SerializedObject(contact);
+            contactSo.FindProperty("_openable").objectReferenceValue = openable;
+            contactSo.ApplyModifiedPropertiesWithoutUndo();
+
             var so = new SerializedObject(openable);
             so.FindProperty("_config").objectReferenceValue = _openableConfig;
             so.FindProperty("_hinge").objectReferenceValue = hinge;
+            so.FindProperty("_hingeBody").objectReferenceValue = hingeBody;
             so.FindProperty("_openAngle").floatValue = openAngle;
             so.FindProperty("_displayName").stringValue = displayName;
             so.FindProperty("_pushAway").boolValue = pushAway;

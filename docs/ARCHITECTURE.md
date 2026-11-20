@@ -46,6 +46,8 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 | `IInteractable` | Interaction | `Prompt`, `CanInteract`, `Interact(InteractionContext)` (на сервері) |
 | `ToggleInteractable` | Interaction | База для двостанових об'єктів: двері, вимикачі, щитки, комп'ютер |
 | `PickupItem` / `CarryableBody` | Interaction | Предмет у руки (або схований у слоті — `IsStowed`; `CanStow`) / нести перед прицілом |
+| `IGrabbable` | Interaction | Схопити ЛКМ з порожніми руками: `CarryableBody` (тіло на пружині від руки), `Openable` (стулка на пружинному шарнірі) |
+| `IPromptProvider` | Interaction | Підказка компонента гравця під прицілом (напр. `RopeGrabber`) |
 | `InventoryState` / `InventoryRules` | Interaction | Інвентар 3 слоти: стан у `PlayerInteractor` (`NetworkVariable`), правила підбору й перемикання — чиста логіка |
 | `ITool` / `ToolHolder` | Tools | Інструмент у руках: `UsageHint`, `Equip/Unequip`, `Primary/Secondary Start/Stop`, `AimUpdated` |
 | `FireSystem` (+ `FireSimulation`, `FireVfx`) | Fire | Вузли вогню, поширення, гасіння `ApplyCooling`; стан — `NetworkList<byte>` |
