@@ -2,46 +2,78 @@
 
 ## Шари
 ```
-UI ──────────► Core (події, стан гри) ◄────────── Фічі (Fire, Water, Tools/*)
-                  ▲                                   │
-Player ──► Interaction ──► ITool ◄────────────────────┘
-   │
-   └──► Net (NetworkManager, LAN-підключення)
+UI ─────────────► Core (стан гри, події, GameContext, інтерфейси для HUD)
+                   ▲
+Net ───────────────┤
+Player ──► Interaction ──► Tools (ITool, ToolHolder)
+   ▲            ▲
+   │            │
+Фічі: Fire ◄── Health ◄── Electric ──► Water
+       ▲                     │           │
+       └─────────────────────┴───────────┘
 ```
 - **Core** не залежить ні від чого в проєкті.
-- **Фічі** залежать від Core/Interaction, але Core не знає про фічі.
-- Зв'язок між системами — через події в Core (`GameEvents`) або інтерфейси, а не прямі посилання.
+- **Ядро** (`Core`, `Net`, `Player`, `Interaction`, `Tools`) не знає про фічі. Фічі підключаються
+  до ядра через інтерфейси (`IInteractable`, `ITool`, `IHandsBlocker`, `IMovementModifier`,
+  `ILocalPlayerStatus`) і події `GameEvents`.
+- **Фічі** можуть залежати від ядра і від інших фіч, але без циклів:
+  `Health → Fire`, `Water → Fire`, `Electric → Fire, Water, Health`.
+- `UI` читає дані через `GameContext` та інтерфейси; посилання на системи фіч (напр. `FireSystem`) — серіалізовані поля.
 
-## Мережа (Netcode for GameObjects)
-- Топологія: **host** (сервер + гравець) і до 3 **клієнтів**. Транспорт — Unity Transport, UDP, порт `7777`.
-- Підключення: IP хоста вводиться в меню. (Опція пізніше: LAN-discovery через broadcast.)
-- Авторитет: **сервер**. Клієнт надсилає намір (`InteractServerRpc`, `UseToolServerRpc`), сервер перевіряє і змінює стан.
-- Рух гравця: owner-authoritative (`NetworkTransform` з авторитетом власника) — щоб не було затримки керування.
-- Фізичні предмети: симулюються на сервері (`NetworkRigidbody`); коли гравець тримає предмет — сервер рухає його до «рук».
-- Стан систем (вогонь тощо): `NetworkVariable` / `NetworkList` на сервері; VFX і звук — локально з цього стану.
+## Мережа (Netcode for GameObjects 2.x)
+- Топологія: **host** (сервер + гравець) і до 3 **клієнтів**. Unity Transport, UDP, порт `7777`. Підключення за IP.
+- Авторитет: **сервер**. Клієнт надсилає намір через `[Rpc(SendTo.Server, InvokePermission = Owner)]`
+  (`InteractRpc`, `PickupRpc`, `PrimaryRpc`…), сервер перевіряє (дальність, стан гравця) і змінює стан.
+- Стан — `NetworkVariable` / `NetworkList` на сервері; події — `Rpc`. VFX і звук кожна машина рахує сама зі стану.
+- **Рух гравця** — owner-authoritative (`NetworkTransform`, AuthorityMode = Owner, повний поворот).
+  Фізичний стан (нокдаун) теж симулює власник (`PlayerPhysicsBody`); сервер лише задає стан і шле імпульс RPC.
+- **Предмети** симулює сервер (`NetworkRigidbody`). Предмет у руках — NetworkObject-дитина гравця,
+  позу в руках кожна машина ставить сама в `LateUpdate`. Так само збитого товариша «на плечі» ставить кожна машина.
+- RPC може прийти раніше за зміну `NetworkVariable` — код, що залежить від обох, чекає потрібного стану
+  (імпульс нокдауну, телепорт біля швидкої).
 
-## Ключові типи бази
+## Ключові типи
 | Тип | Де | Роль |
 |---|---|---|
-| `GameContext` | Core | Доступ до сервісів сцени (конфіги, менеджери) без синглтонів |
-| `GameEvents` | Core | Статичні C#-події (`FireStarted`, `ToolUsed`…) для слабкого зв'язку |
-| `GameStateMachine` | Core | Lobby → Playing → Results; сервер керує, клієнти отримують через `NetworkVariable` |
-| `NetworkBootstrap` | Net | Host/Join/Leave, налаштування транспорту, спавн гравців |
-| `PlayerController` | Player | Рух FP на `CharacterController`, ввід через Input System |
-| `PlayerInteractor` | Interaction | Raycast від камери, пошук `IInteractable`, підбір/кидок |
-| `IInteractable` | Interaction | `CanInteract(player)`, `Interact(player)` |
-| `ITool` | Tools | `Equip`, `Unequip`, `PrimaryStart/Stop`, `SecondaryStart/Stop` |
-| `ToolHolder` | Tools | Тримає активний `ITool` гравця, передає йому ввід |
+| `GameContext` | Core | Камера, точки спавну, стан гри, `LocalPlayer` / `LocalStatus` для HUD. Лежить на `[Network]` разом з `NetworkManager` |
+| `GameEvents` | Core | `RoundStarted` (Lobby → Playing), `RoundReset` (повернення в лобі — світ у початковий стан). Лише на сервері |
+| `GameStateMachine` / `GameStateController` | Core | Lobby → Playing → Results → Lobby; таймер за серверним часом; `EndRound(outcome)` для фіч |
+| `PropSpawner` | Core | Сервер спавнить предмети в точках `PropPoints` і перестворює їх щораунду |
+| `NetworkBootstrap` | Net | Host / Join / Leave, транспорт, спавн гравців |
+| `PlayerController` / `PlayerMotor` | Player | FP-рух на `CharacterController` (чиста логіка + адаптер); множники швидкості з `IMovementModifier` |
+| `PlayerPhysicsBody` | Player | Режими тіла: Walking / Ragdoll / Attached |
+| `PlayerInteractor` | Interaction | Промінь з очей, E — взаємодія/підбір, ЛКМ — нести, Q — скинути/кинути; поважає `IHandsBlocker` |
+| `IInteractable` | Interaction | `Prompt`, `CanInteract`, `Interact(InteractionContext)` (на сервері) |
+| `ToggleInteractable` | Interaction | База для двостанових об'єктів: двері, вимикачі, щитки, комп'ютер |
+| `PickupItem` / `CarryableBody` | Interaction | Предмет у руки / нести перед прицілом |
+| `ITool` / `ToolHolder` | Tools | Інструмент у руках: `UsageHint`, `Equip/Unequip`, `Primary/Secondary Start/Stop`, `AimUpdated` |
+| `FireSystem` (+ `FireSimulation`, `FireVfx`) | Fire | Вузли вогню, поширення, гасіння `ApplyCooling`; стан — `NetworkList<byte>` |
+| `PlayerHealth`, `PlayerCarrier`, `HealthSystem` | Health | Здоров'я, нокдаун, захист костюма, перенесення до швидкої, поразка |
+| `PuddleSystem` (+ `PuddleSimulation`, `PuddleVfx`) | Water | Калюжі: розтікання, гасіння вогню; `NetworkList<PuddleState>` |
+| `ElectricSystem` | Electric | Живі джерела → наелектризовані калюжі, електричний вогонь, удари струмом |
+
+Системи фіч (`FireSystem`, `HealthSystem`, `PuddleSystem`, `ElectricSystem`) лежать на мережевому об'єкті `[Game]`
+разом з `GameStateController`.
+
+## Сцена і префаби
+Сцену `Main` і префаби збирають editor-білдери (YAML руками не правимо):
+- `M1SceneBuilder` — меню **FireDemo/Setup/Build Main Scene**: конфіги, префаб гравця, `[Network]`, `[Game]`, UI;
+- `GreyboxLevelBuilder` — сіра локація, вузли вогню, електрика, точки спавну предметів (розміри — `GreyboxConfig`);
+- `PropPrefabBuilder` — префаби предметів; `FireVfxBuilder`, `ElectricVfxBuilder` — матеріали й ефекти.
+
+Після перезбирання змінюється `GlobalObjectIdHash` префабів — білд і редактор для кооп-тесту мають бути з однієї версії.
 
 ## Розширення: як додати фічу
-1. Нова папка `Scripts/<Фіча>/`, namespace `FireDemo.<Фіча>`.
-2. Конфіг — `ScriptableObject` у `Settings/`.
-3. Якщо це інструмент — реалізуй `ITool` + префаб з `NetworkObject`, зареєструй префаб у `NetworkPrefabsList`.
-4. Мережевий стан — на сервері; клієнтам — `NetworkVariable`/`Rpc`.
-5. EditMode-тести на чисту логіку в `Tests/EditMode/<Фіча>/`.
-6. Запис у `docs/decisions.md`, оновлення `docs/GDD.md`.
+1. Нова папка `Scripts/<Фіча>/`, namespace `FireDemo.<Фіча>`. Інструменти гравця — у `Scripts/Tools/`.
+2. Чиста C#-логіка + тонкий `NetworkBehaviour`/`MonoBehaviour`-адаптер. Конфіг — `ScriptableObject` у `Settings/`.
+3. Інструмент — реалізуй `ITool` на префабі з `PickupItem` і `NetworkObject`; префаб — у `PropPrefabBuilder`
+   (реєструється в `NetworkPrefabsList` автоматично), точка спавну — у `GreyboxLevelBuilder.BuildPropPoints`.
+4. Системі сцени — компонент на `[Game]` (додати в `M1SceneBuilder`). Стан на сервері, клієнтам — `NetworkVariable`/`NetworkList`/`Rpc`.
+5. Скидання раунду — підписка на `GameEvents.RoundReset` (і `RoundStarted` для стартових умов).
+6. EditMode-тести на чисту логіку в `Tests/EditMode/<Фіча>/`.
+7. Запис у `docs/decisions.md`, оновлення `docs/GDD.md`.
 
 ## Збірки (asmdef)
 - `FireDemo` — увесь runtime-код.
-- `FireDemo.Editor` — editor-утиліти (тільки Editor).
+- `FireDemo.Editor` — editor-утиліти й білдери (тільки Editor).
 - `FireDemo.Tests.EditMode`, `FireDemo.Tests.PlayMode` — тести.
