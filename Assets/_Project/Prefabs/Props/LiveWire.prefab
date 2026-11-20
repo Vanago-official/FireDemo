@@ -146,7 +146,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 4262158274
+  GlobalObjectIdHash: 57441690
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -321,6 +321,7 @@ MonoBehaviour:
   _line: {fileID: 1051274101937945132}
   _sparks: {fileID: 7730821710903234804}
   _tail: {fileID: 2548119655412736046}
+  _rope: {fileID: 11400000, guid: 1c35a1ccf63456205a1021270d916465, type: 2}
 --- !u!1 &3879883236721160271
 GameObject:
   m_ObjectHideFlags: 0
@@ -407,7 +408,7 @@ LineRenderer:
   - {x: 0, y: 0, z: 1}
   m_Parameters:
     serializedVersion: 3
-    widthMultiplier: 0.03
+    widthMultiplier: 0.05
     widthCurve:
       serializedVersion: 2
       m_Curve:

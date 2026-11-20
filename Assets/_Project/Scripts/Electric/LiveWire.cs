@@ -1,4 +1,5 @@
 using FireDemo.Interaction;
+using FireDemo.Rope;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -7,7 +8,8 @@ namespace FireDemo.Electric
     /// <summary>
     /// Кінець дроту від опори — фізичний предмет на прив'язі (лежить разом з <c>PickupItem</c>).
     /// Живий, поки щиток опори зі струмом (задає <see cref="ElectricSystem"/>): іскрить.
-    /// Далі за довжину дроту — вириває з рук і тягне назад до опори.
+    /// Далі за довжину дроту — вириває з рук і тягне назад до опори. Дріт — фізична мотузка
+    /// (<see cref="RopeRunner"/>, кожна машина симулює сама): чіпляється за кути й предмети, зачеплений «коротшає».
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     public sealed class LiveWire : NetworkBehaviour
@@ -19,6 +21,7 @@ namespace FireDemo.Electric
         [SerializeField] ParticleSystem _sparks;
         [Tooltip("Звідки дріт виходить з кінця.")]
         [SerializeField] Transform _tail;
+        [SerializeField] RopeConfig _rope;
 
         readonly NetworkVariable<Vector3> _anchor = new();
         readonly NetworkVariable<bool> _configured = new();
@@ -27,6 +30,7 @@ namespace FireDemo.Electric
 
         Rigidbody _body;
         PickupItem _pickup;
+        RopeRunner _wire;
 
         public bool IsConfigured => _configured.Value;
         public bool IsLive => _live.Value;
@@ -36,6 +40,18 @@ namespace FireDemo.Electric
         {
             _body = GetComponent<Rigidbody>();
             _pickup = GetComponent<PickupItem>();
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            _wire = new RopeRunner(_rope, _line != null ? _line.widthMultiplier * 0.5f : 0.025f);
+            _wire.SetIgnore(transform);
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _wire?.Dispose();
+            _wire = null;
         }
 
         /// <summary>[Server] Прив'язати до опори.</summary>
@@ -54,10 +70,18 @@ namespace FireDemo.Electric
 
         void FixedUpdate()
         {
-            if (!IsSpawned || !IsServer || !_configured.Value) return;
+            if (!IsSpawned || !_configured.Value) return;
             var anchor = _anchor.Value;
-            var toAnchor = anchor - transform.position;
-            float over = toAnchor.magnitude - _config.WireLength;
+            // Дріт симулює кожна машина.
+            if (_wire != null) _wire.Step(anchor, TailPosition, _config.WireLength, Time.fixedDeltaTime);
+            if (!IsServer) return;
+
+            // Натягнутий — від останнього зачепу (кут, стовп, ящик) лишилось менше дроту.
+            var pivot = anchor;
+            float remaining = _config.WireLength;
+            if (_wire != null) _wire.GetLeash(anchor, _config.WireLength, out pivot, out remaining);
+            var toAnchor = pivot - transform.position;
+            float over = toAnchor.magnitude - remaining;
             if (over <= 0f) return;
 
             if (_pickup != null && _pickup.IsHeld)
@@ -72,6 +96,8 @@ namespace FireDemo.Electric
                 _body.AddForce(toAnchor.normalized * _config.WirePullAcceleration * Mathf.Min(1f + over, 3f), ForceMode.Acceleration);
         }
 
+        Vector3 TailPosition => _tail != null ? _tail.position : transform.position;
+
         void LateUpdate()
         {
             bool show = IsSpawned && _configured.Value;
@@ -80,10 +106,12 @@ namespace FireDemo.Electric
                 if (_line.enabled != show) _line.enabled = show;
                 if (show)
                 {
-                    var tail = _tail != null ? _tail.position : transform.position;
-                    CableMath.Fill(_anchor.Value, tail, _config.WireLength, _points);
-                    _line.positionCount = LinePoints;
-                    _line.SetPositions(_points);
+                    var tail = TailPosition;
+                    if (_wire == null || !_wire.Draw(_line, _anchor.Value, tail))
+                    {
+                        CableMath.Fill(_anchor.Value, tail, _config.WireLength, _points);
+                        _wire?.DrawPoints(_line, _points, LinePoints);
+                    }
                 }
             }
 

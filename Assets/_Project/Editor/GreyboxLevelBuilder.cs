@@ -504,7 +504,7 @@ namespace FireDemo.EditorTools
             plug.localPosition = new Vector3(0f, 0f, 0.035f);
             var cordGo = new GameObject("Cord");
             cordGo.transform.SetParent(root.transform, false);
-            var cord = ElectricVfxBuilder.AddCable(cordGo, 0.015f);
+            var cord = ElectricVfxBuilder.AddCable(cordGo, 0.03f);
 
             var socket = root.AddComponent<PowerSocket>();
             var so = new SerializedObject(socket);
@@ -512,6 +512,7 @@ namespace FireDemo.EditorTools
             so.FindProperty("_panel").objectReferenceValue = panel;
             so.FindProperty("_plugPoint").objectReferenceValue = plug;
             so.FindProperty("_cord").objectReferenceValue = cord;
+            so.FindProperty("_rope").objectReferenceValue = PropPrefabBuilder.LoadOrCreateRopeConfig();
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

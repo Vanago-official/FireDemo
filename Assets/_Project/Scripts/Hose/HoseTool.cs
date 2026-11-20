@@ -3,6 +3,7 @@ using FireDemo.Electric;
 using FireDemo.Fire;
 using FireDemo.Health;
 using FireDemo.Interaction;
+using FireDemo.Rope;
 using FireDemo.Tools;
 using FireDemo.Water;
 using Unity.Netcode;
@@ -17,6 +18,8 @@ namespace FireDemo.Hose
     /// наконечник не можна, лише відпустити (Q). Товариш (<see cref="HoseUser"/>) не дає напору рости.
     /// Відпущений відкритий шланг сервер «смикає» силами в межах рукава, доки вентиль не закриють.
     /// Струмінь, напір, кидки, політ — сервер; рукав і частинки кожна машина малює сама.
+    /// Рукав — фізична мотузка (<see cref="RopeRunner"/>), кожна машина симулює сама: чіпляється за кути,
+    /// стовпи, ящики; зачеплений — «коротшає» (<see cref="TryGetLeash"/>).
     /// </summary>
     public sealed class HoseTool : NetworkBehaviour, ITool, IToolGauge, IContinuousAimTool
     {
@@ -32,6 +35,7 @@ namespace FireDemo.Hose
         [Tooltip("Частинки струменя — дитина наконечника (World simulation space).")]
         [SerializeField] ParticleSystem _particles;
         [SerializeField] PickupItem _pickup;
+        [SerializeField] RopeConfig _rope;
 
         readonly NetworkVariable<NetworkBehaviourReference> _connector = new();
         readonly NetworkVariable<bool> _nozzleOpen = new();
@@ -56,9 +60,13 @@ namespace FireDemo.Hose
         // Клієнт
         Camera _camera;
 
+        // Усі машини: рукав.
+        RopeRunner _hose;
+        HoseConnector _ropeConnector;
+
         /// <summary>Куди підключений (на будь-якій машині), або null.</summary>
         public HoseConnector Connector =>
-            _connector.Value.TryGet(out HoseConnector connector, NetworkManager) ? connector : null;
+            NetworkManager != null && _connector.Value.TryGet(out HoseConnector connector, NetworkManager) ? connector : null;
 
         public bool IsConnected => Connector != null;
         public bool IsOverpowered => _overpowered.Value;
@@ -72,6 +80,7 @@ namespace FireDemo.Hose
         {
             var context = NetworkManager.GetComponent<GameContext>();
             _camera = context != null ? context.MainCamera : null;
+            _hose = new RopeRunner(_rope, _line != null ? _line.widthMultiplier * 0.5f : 0.06f);
 
             if (IsServer)
             {
@@ -92,6 +101,26 @@ namespace FireDemo.Hose
             if (IsServer) GameEvents.RoundReset -= HandleRoundReset;
             if (_particles != null) _particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (_line != null) _line.enabled = false;
+            _hose?.Dispose();
+            _hose = null;
+        }
+
+        /// <summary>
+        /// Рукав як повідець (будь-яка машина): від точки <paramref name="pivot"/> лишилось <paramref name="remaining"/> м.
+        /// Без зачепів — від гідранта / машини на всю довжину. false — не підключений.
+        /// </summary>
+        public bool TryGetLeash(out Vector3 pivot, out float remaining)
+        {
+            var connector = Connector;
+            pivot = connector != null ? connector.Anchor : transform.position;
+            remaining = _config.HoseLength;
+            if (connector == null) return false;
+            if (_hose != null && _hose.GetLeash(connector.Anchor, _config.HoseLength, out var wrapPivot, out float left))
+            {
+                pivot = wrapPivot;
+                remaining = left;
+            }
+            return true;
         }
 
         // ---------- ITool (сервер) ----------
@@ -177,8 +206,28 @@ namespace FireDemo.Hose
 
         void FixedUpdate()
         {
-            if (!IsSpawned || !IsServer) return;
-            ServerLoosePhysics();
+            if (!IsSpawned) return;
+            StepHose(Time.fixedDeltaTime);
+            if (IsServer) ServerLoosePhysics();
+        }
+
+        // Рукав симулює кожна машина: від патрубка до хвоста шланга.
+        void StepHose(float dt)
+        {
+            if (_hose == null || _tail == null) return;
+            var connector = Connector;
+            if (connector == null)
+            {
+                _ropeConnector = null;
+                _hose.Clear();
+                return;
+            }
+            if (_ropeConnector != connector)
+            {
+                _ropeConnector = connector;
+                _hose.SetIgnore(connector.transform, transform);
+            }
+            _hose.Step(connector.Outlet, _tail.position, _config.HoseLength, dt);
         }
 
         void LateUpdate()
@@ -266,7 +315,8 @@ namespace FireDemo.Hose
                 _body.AddForce(Random.insideUnitSphere * _config.LooseJitter);
             }
             var velocity = _body.linearVelocity;
-            var constrained = HoseLeash.ConstrainVelocity(connector.Anchor, _config.HoseLength, _body.position, velocity);
+            TryGetLeash(out var pivot, out float remaining);
+            var constrained = HoseLeash.ConstrainVelocity(pivot, remaining, _body.position, velocity);
             // Присвоюємо лише за потреби — інакше тіло ніколи не засне.
             if (constrained != velocity) _body.linearVelocity = constrained;
         }
@@ -317,6 +367,8 @@ namespace FireDemo.Hose
             var tail = _tail.position;
             if (connector != null)
             {
+                // Фізичний рукав; до першого кроку симуляції — параболою.
+                if (_hose != null && _hose.Draw(_line, connector.Outlet, tail)) return;
                 HoseLeash.FillPath(connector.Outlet, tail, _config.HoseLength, connector.Anchor.y + 0.04f, _points);
             }
             else
@@ -325,8 +377,8 @@ namespace FireDemo.Hose
                 var end = tail - transform.forward * 0.3f + Vector3.down * 0.45f;
                 HoseLeash.FillPath(tail, end, 0.9f, float.MinValue, _points);
             }
-            _line.positionCount = PathPoints;
-            _line.SetPositions(_points);
+            // Трубою, як і фізичний рукав.
+            _hose?.DrawPoints(_line, _points, PathPoints);
         }
 
         // Частинки: у власника під контролем — за камерою, в інших — за прицілом із сервера;

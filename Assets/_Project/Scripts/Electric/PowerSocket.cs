@@ -1,5 +1,6 @@
 using FireDemo.Core;
 using FireDemo.Interaction;
+using FireDemo.Rope;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -8,7 +9,8 @@ namespace FireDemo.Electric
     /// <summary>
     /// Розетка. E з феном у руках — вставити вилку (фен лишається в руках, на шнурі);
     /// E на розетці з феном — вилка вискакує. Відійти далі за шнур або сховати фен в інвентар — вилка виймається.
-    /// Шнур від розетки до фена кожна машина малює сама.
+    /// Шнур від розетки до фена — фізична мотузка (<see cref="RopeRunner"/>), кожна машина симулює сама:
+    /// чіпляється за кути й меблі, зачеплений «коротшає».
     /// </summary>
     public sealed class PowerSocket : NetworkBehaviour, IInteractable
     {
@@ -19,9 +21,12 @@ namespace FireDemo.Electric
         [Tooltip("Точка, де вилка входить у розетку.")]
         [SerializeField] Transform _plugPoint;
         [SerializeField] LineRenderer _cord;
+        [SerializeField] RopeConfig _rope;
 
         readonly NetworkVariable<NetworkObjectReference> _plugged = new();
         readonly Vector3[] _points = new Vector3[CordPoints];
+        RopeRunner _cordRope;
+        HairDryer _ropeDryer;
 
         /// <summary>Фен у розетці (на будь-якій машині), або null.</summary>
         public HairDryer Plugged =>
@@ -32,11 +37,33 @@ namespace FireDemo.Electric
         public override void OnNetworkSpawn()
         {
             if (IsServer) GameEvents.RoundReset += Unplug;
+            _cordRope = new RopeRunner(_rope, _cord != null ? _cord.widthMultiplier * 0.5f : 0.015f);
         }
 
         public override void OnNetworkDespawn()
         {
             if (IsServer) GameEvents.RoundReset -= Unplug;
+            _cordRope?.Dispose();
+            _cordRope = null;
+        }
+
+        // Шнур симулює кожна машина.
+        void FixedUpdate()
+        {
+            if (!IsSpawned || _cordRope == null) return;
+            var dryer = Plugged;
+            if (dryer == null)
+            {
+                _ropeDryer = null;
+                _cordRope.Clear();
+                return;
+            }
+            if (_ropeDryer != dryer)
+            {
+                _ropeDryer = dryer;
+                _cordRope.SetIgnore(transform, dryer.transform);
+            }
+            _cordRope.Step(_plugPoint.position, dryer.CordAnchor, _config.DryerCordLength, Time.fixedDeltaTime);
         }
 
         // ---------- IInteractable ----------
@@ -86,8 +113,11 @@ namespace FireDemo.Electric
                 Unplug();
                 return;
             }
-            // Відійшли далі за шнур — вилка висмикується.
-            if (Vector3.Distance(_plugPoint.position, dryer.CordAnchor) > _config.DryerCordLength) Unplug();
+            // Відійшли далі за шнур (від останнього зачепу — на решту довжини) — вилка висмикується.
+            var pivot = _plugPoint.position;
+            float remaining = _config.DryerCordLength;
+            if (_cordRope != null) _cordRope.GetLeash(_plugPoint.position, _config.DryerCordLength, out pivot, out remaining);
+            if (Vector3.Distance(pivot, dryer.CordAnchor) > remaining) Unplug();
         }
 
         /// <summary>[Server] Вилка вискакує з розетки.</summary>
@@ -111,9 +141,9 @@ namespace FireDemo.Electric
             var dryer = IsSpawned ? Plugged : null;
             if (_cord.enabled != (dryer != null)) _cord.enabled = dryer != null;
             if (dryer == null) return;
+            if (_cordRope != null && _cordRope.Draw(_cord, _plugPoint.position, dryer.CordAnchor)) return;
             CableMath.Fill(_plugPoint.position, dryer.CordAnchor, _config.DryerCordLength, _points);
-            _cord.positionCount = CordPoints;
-            _cord.SetPositions(_points);
+            _cordRope?.DrawPoints(_cord, _points, CordPoints);
         }
 
         HairDryer LocalHeldDryer()

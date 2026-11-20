@@ -122,7 +122,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &3177554675047581222
+--- !u!1 &1518468723667672477
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -130,9 +130,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6403831144867153113}
-  - component: {fileID: 2601266116197992851}
-  - component: {fileID: 657457553445980895}
+  - component: {fileID: 2990382302061820884}
+  - component: {fileID: 2984383560834545100}
+  - component: {fileID: 4026596475181423066}
   m_Layer: 0
   m_Name: Mesh
   m_TagString: Untagged
@@ -140,13 +140,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6403831144867153113
+--- !u!4 &2990382302061820884
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3177554675047581222}
+  m_GameObject: {fileID: 1518468723667672477}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0.04, z: -0.05}
@@ -155,21 +155,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 3447712281649003152}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &2601266116197992851
+--- !u!33 &2984383560834545100
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3177554675047581222}
+  m_GameObject: {fileID: 1518468723667672477}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
---- !u!23 &657457553445980895
+--- !u!23 &4026596475181423066
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3177554675047581222}
+  m_GameObject: {fileID: 1518468723667672477}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -250,7 +250,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3025167837584723551}
-  - {fileID: 6403831144867153113}
+  - {fileID: 2990382302061820884}
   - {fileID: 6696155113663232197}
   - {fileID: 4386873763301784175}
   - {fileID: 4849706927048175801}
@@ -269,7 +269,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3197136662
+  GlobalObjectIdHash: 2207953244
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -444,6 +444,7 @@ MonoBehaviour:
   _line: {fileID: 7464753638796921772}
   _particles: {fileID: 7092806610297456230}
   _pickup: {fileID: 4369689662274258403}
+  _rope: {fileID: 11400000, guid: 1c35a1ccf63456205a1021270d916465, type: 2}
 --- !u!1 &4270384244325819056
 GameObject:
   m_ObjectHideFlags: 0
@@ -651,7 +652,7 @@ LineRenderer:
   - {x: 0, y: 0, z: 1}
   m_Parameters:
     serializedVersion: 3
-    widthMultiplier: 0.07
+    widthMultiplier: 0.12
     widthCurve:
       serializedVersion: 2
       m_Curve:

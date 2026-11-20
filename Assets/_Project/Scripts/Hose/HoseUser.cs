@@ -10,7 +10,8 @@ namespace FireDemo.Hose
     /// <summary>
     /// Шланг з боку гравця (компонент префаба гравця):
     /// <list type="bullet">
-    /// <item>рукав не пускає власника далі за довжину від гідранта / машини (<see cref="IMovementConstraint"/>);</item>
+    /// <item>рукав не пускає власника далі за довжину від гідранта / машини, а зачеплений за кут — від зачепу
+    /// на решту довжини (<see cref="IMovementConstraint"/>);</item>
     /// <item>E на гравці зі шлангом — допомогти тримати: руки помічника зайняті, напір не росте,
     /// поки помічник поруч; Q — відпустити.</item>
     /// </list>
@@ -129,9 +130,8 @@ namespace FireDemo.Hose
         public Vector3 Constrain(Vector3 position, Vector3 delta)
         {
             var hose = HeldHose;
-            var connector = hose != null ? hose.Connector : null;
-            if (connector == null) return delta;
-            return HoseLeash.ConstrainDelta(connector.Anchor, _config.HoseLength, position, delta);
+            if (hose == null || !hose.TryGetLeash(out var pivot, out float remaining)) return delta;
+            return HoseLeash.ConstrainDelta(pivot, remaining, position, delta);
         }
     }
 }

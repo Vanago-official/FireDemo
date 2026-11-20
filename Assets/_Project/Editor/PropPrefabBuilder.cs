@@ -4,6 +4,7 @@ using FireDemo.Electric;
 using FireDemo.Extinguish;
 using FireDemo.Hose;
 using FireDemo.Interaction;
+using FireDemo.Rope;
 using FireDemo.Tools;
 using Unity.Netcode;
 using Unity.Netcode.Components;
@@ -20,6 +21,18 @@ namespace FireDemo.EditorTools
     {
         const string Root = "Assets/_Project";
         const string PrefabFolder = Root + "/Prefabs/Props";
+
+        const string RopeConfigPath = Root + "/Settings/RopeConfig.asset";
+
+        /// <summary>Спільний конфіг фізичних мотузок (рукав, дріт, шнур фена); створює, якщо немає.</summary>
+        public static RopeConfig LoadOrCreateRopeConfig()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<RopeConfig>(RopeConfigPath);
+            if (config != null) return config;
+            config = ScriptableObject.CreateInstance<RopeConfig>();
+            AssetDatabase.CreateAsset(config, RopeConfigPath);
+            return config;
+        }
 
         /// <summary>Ключ префаба уламка в словнику <see cref="BuildAll"/>.</summary>
         public const string WoodFragmentKey = "WoodFragment";
@@ -151,7 +164,7 @@ namespace FireDemo.EditorTools
             cordAnchor.localPosition = new Vector3(0f, -0.13f, -0.05f);
             var cordGo = new GameObject("DanglingCord");
             cordGo.transform.SetParent(root.transform, false);
-            var cord = ElectricVfxBuilder.AddCable(cordGo, 0.015f);
+            var cord = ElectricVfxBuilder.AddCable(cordGo, 0.03f);
 
             var dryer = root.AddComponent<HairDryer>();
             var so = new SerializedObject(dryer);
@@ -184,7 +197,7 @@ namespace FireDemo.EditorTools
             tail.localPosition = new Vector3(0f, 0f, -0.14f);
             var lineGo = new GameObject("Line");
             lineGo.transform.SetParent(root.transform, false);
-            var line = ElectricVfxBuilder.AddCable(lineGo, 0.03f);
+            var line = ElectricVfxBuilder.AddCable(lineGo, 0.05f);
 
             var sparks = (ParticleSystem)PrefabUtility.InstantiatePrefab(ElectricVfxBuilder.Sparks, root.transform);
             sparks.transform.localPosition = new Vector3(0f, 0f, 0.16f);
@@ -199,6 +212,7 @@ namespace FireDemo.EditorTools
             so.FindProperty("_line").objectReferenceValue = line;
             so.FindProperty("_sparks").objectReferenceValue = sparks;
             so.FindProperty("_tail").objectReferenceValue = tail;
+            so.FindProperty("_rope").objectReferenceValue = LoadOrCreateRopeConfig();
             so.ApplyModifiedPropertiesWithoutUndo();
             return Save(root);
         }
@@ -329,7 +343,7 @@ namespace FireDemo.EditorTools
 
             var lineGo = new GameObject("HoseLine");
             lineGo.transform.SetParent(root.transform, false);
-            var line = ElectricVfxBuilder.AddCable(lineGo, 0.07f);
+            var line = ElectricVfxBuilder.AddCable(lineGo, 0.12f);
             line.sharedMaterial = hoseMat;
 
             var tool = root.AddComponent<HoseTool>();
@@ -340,6 +354,7 @@ namespace FireDemo.EditorTools
             so.FindProperty("_line").objectReferenceValue = line;
             so.FindProperty("_particles").objectReferenceValue = particles;
             so.FindProperty("_pickup").objectReferenceValue = root.GetComponent<PickupItem>();
+            so.FindProperty("_rope").objectReferenceValue = LoadOrCreateRopeConfig();
             so.ApplyModifiedPropertiesWithoutUndo();
             return Save(root);
         }

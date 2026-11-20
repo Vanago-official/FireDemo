@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44d272f8e0ea6a8389e57f424c4e81a2, type: 3}
+  m_Name: RopeConfig
+  m_EditorClassIdentifier: FireDemo::FireDemo.Rope.RopeConfig
+  SegmentLength: 0.2
+  MinPoints: 6
+  MaxPoints: 100
+  Iterations: 10
+  Gravity: {x: 0, y: -9.81, z: 0}
+  Damping: 0.97
+  Friction: 0.4
+  WrapMaxNormalY: 0.7
+  SleepThreshold: 0.0015
+  TeleportDistance: 3
