@@ -14,10 +14,10 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 ```
 - **Core** не залежить ні від чого в проєкті.
 - **Ядро** (`Core`, `Net`, `Player`, `Interaction`, `Tools`) не знає про фічі. Фічі підключаються
-  до ядра через інтерфейси (`IInteractable`, `ITool`, `IHandsBlocker`, `IMovementModifier`,
-  `ILocalPlayerStatus`) і події `GameEvents`.
+  до ядра через інтерфейси (`IInteractable`, `IReleaseHandler`, `ITool`, `IToolGauge`, `IContinuousAimTool`, `IHandsBlocker`,
+  `IMovementModifier`, `IMovementConstraint`, `ILocalPlayerStatus`) і події `GameEvents`.
 - **Фічі** можуть залежати від ядра і від інших фіч, але без циклів:
-  `Health → Fire`, `Water → Fire`, `Electric → Fire, Water, Health`, `Extinguish → Fire, Water, Electric, Health`.
+  `Health → Fire`, `Water → Fire`, `Electric → Fire, Water, Health`, `Extinguish → Fire, Water, Electric, Health`, `Hose → Extinguish, Fire, Water, Electric, Health`, `Axe → Health, Hose`.
 - `UI` читає дані через `GameContext` та інтерфейси; посилання на системи фіч (напр. `FireSystem`) — серіалізовані поля.
 
 ## Мережа (Netcode for GameObjects 2.x)
@@ -55,6 +55,11 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 | `SprayTool` (+ `SprayCharge`, `SprayConfig`) | Extinguish | Пульверизатор і вогнегасники: струмінь, заряд, набір води |
 | `BucketTool` (+ `SplashPath`, `BucketConfig`, `SandSource`) | Extinguish | Відро: набір води / піску, вихлюп дугою |
 | `WaterConduction` | Water | Струм через водойми, що торкаються |
+| `HoseTool` (+ `HosePressure`, `HoseLeash`, `HoseConfig`) | Hose | Шланг: наконечник, струмінь, напір, кидки, політ відпущеного, рукав |
+| `HoseConnector` (+ `HoseCoupling`, `HydrantBurst`, `HoseWater`) | Hose | Гідрант / патрубок машини: підключення, вентиль, від'єднання (E на з'єднанні), струмінь відкритого патрубка, розрив гідранта і гейзер |
+| `HoseUser` | Hose | На гравці: рукав не пускає далі 15 м, допомога товариша (E / Q) |
+| `AxeTool` (+ `AxeRules`, `AxeConfig`) | Axe | Сокира: удар, шкода «30% / добити», розрив гідранта, кидок із закрутом |
+| `Breakable` | Axe | Дошки і скло вікон: ламаються ударами, `RoundReset` відновлює |
 
 Системи фіч (`FireSystem`, `HealthSystem`, `PuddleSystem`, `ElectricSystem`) лежать на мережевому об'єкті `[Game]`
 разом з `GameStateController`.

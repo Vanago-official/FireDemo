@@ -234,6 +234,7 @@ GameObject:
   - component: {fileID: 6707417045265322557}
   - component: {fileID: 6854631067311108697}
   - component: {fileID: 8700083772658075636}
+  - component: {fileID: 6971812199682108613}
   - component: {fileID: 5793604630918072198}
   m_Layer: 0
   m_Name: Player
@@ -296,7 +297,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3787745911
+  GlobalObjectIdHash: 1638037660
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -536,6 +537,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: FireDemo::FireDemo.Health.PlayerCarrier
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 7761040c21aa00af6b8f9b3dd2054ee3, type: 2}
+  _input: {fileID: 531916560314167862}
+  _interactor: {fileID: 6707417045265322557}
+  _health: {fileID: 6854631067311108697}
+--- !u!114 &6971812199682108613
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8484746706450496093}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4ab6ddead71245bfbb51474b27d63e2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Hose.HoseUser
+  ShowTopMostFoldoutHeaderGroup: 1
+  _config: {fileID: 11400000, guid: 2efd1f5cc1ed29f41b501fd2382f3e82, type: 2}
   _input: {fileID: 531916560314167862}
   _interactor: {fileID: 6707417045265322557}
   _health: {fileID: 6854631067311108697}

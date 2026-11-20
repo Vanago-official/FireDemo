@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using FireDemo.Axe;
 using FireDemo.Core;
 using FireDemo.Electric;
 using FireDemo.Fire;
 using FireDemo.Health;
+using FireDemo.Hose;
 using FireDemo.Interaction;
 using FireDemo.Net;
 using FireDemo.Player;
@@ -55,6 +57,8 @@ namespace FireDemo.EditorTools
             var healthConfig = LoadOrCreateAsset<HealthConfig>(Root + "/Settings/HealthConfig.asset");
             var electricConfig = LoadOrCreateAsset<ElectricConfig>(Root + "/Settings/ElectricConfig.asset");
             var puddleConfig = LoadOrCreateAsset<PuddleConfig>(Root + "/Settings/PuddleConfig.asset");
+            var hoseConfig = LoadOrCreateAsset<HoseConfig>(Root + "/Settings/HoseConfig.asset");
+            var axeConfig = LoadOrCreateAsset<AxeConfig>(Root + "/Settings/AxeConfig.asset");
             ElectricVfxBuilder.BuildAll();
             var lanConfig = LoadOrCreateAsset<LanConfig>(Root + "/Settings/LanConfig.asset");
             var interactionConfig = LoadOrCreateAsset<InteractionConfig>(Root + "/Settings/InteractionConfig.asset");
@@ -62,9 +66,9 @@ namespace FireDemo.EditorTools
             var playerMaterial = LoadOrCreateMaterial(Root + "/Materials/Player.mat", Color.white);
             var visorMaterial = LoadOrCreateMaterial(Root + "/Materials/PlayerVisor.mat", new Color(0.1f, 0.1f, 0.12f));
 
-            var playerPrefab = BuildPlayerPrefab(movementConfig, interactionConfig, healthConfig, actions, playerMaterial, visorMaterial);
+            var playerPrefab = BuildPlayerPrefab(movementConfig, interactionConfig, healthConfig, hoseConfig, actions, playerMaterial, visorMaterial);
             var prefabsList = RegisterNetworkPrefab(playerPrefab);
-            var propPrefabs = PropPrefabBuilder.BuildAll(interactionConfig, electricConfig);
+            var propPrefabs = PropPrefabBuilder.BuildAll(interactionConfig, electricConfig, hoseConfig, axeConfig);
             foreach (var prefab in propPrefabs.Values) RegisterNetworkPrefab(prefab);
 
             var scene = EditorSceneManager.GetActiveScene();
@@ -115,7 +119,7 @@ namespace FireDemo.EditorTools
         // ---------- Префаб гравця ----------
 
         static GameObject BuildPlayerPrefab(PlayerMovementConfig config, InteractionConfig interactionConfig,
-            HealthConfig healthConfig, InputActionAsset actions, Material bodyMaterial, Material visorMaterial)
+            HealthConfig healthConfig, HoseConfig hoseConfig, InputActionAsset actions, Material bodyMaterial, Material visorMaterial)
         {
             var root = new GameObject("Player");
             try
@@ -213,6 +217,12 @@ namespace FireDemo.EditorTools
                 SetRef(carrier, "_input", input);
                 SetRef(carrier, "_interactor", interactor);
                 SetRef(carrier, "_health", health);
+
+                var hoseUser = root.AddComponent<HoseUser>();
+                SetRef(hoseUser, "_config", hoseConfig);
+                SetRef(hoseUser, "_input", input);
+                SetRef(hoseUser, "_interactor", interactor);
+                SetRef(hoseUser, "_health", health);
 
                 var appearance = root.AddComponent<PlayerAppearance>();
                 SetRefs(appearance, "_coloredRenderers", bodyRenderer);
@@ -455,6 +465,25 @@ namespace FireDemo.EditorTools
             fillImage.color = new Color(1f, 0.55f, 0.15f);
             fillImage.raycastTarget = false;
 
+            // Смужка напору шланга — під смужкою кидка.
+            var gaugeRoot = new GameObject("ToolGauge", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+            gaugeRoot.SetParent(root, false);
+            gaugeRoot.anchoredPosition = new Vector2(0f, -54f);
+            gaugeRoot.sizeDelta = new Vector2(200f, 10f);
+            var gaugeBg = gaugeRoot.GetComponent<Image>();
+            gaugeBg.color = new Color(0f, 0f, 0f, 0.5f);
+            gaugeBg.raycastTarget = false;
+            var gaugeFill = new GameObject("Fill", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+            gaugeFill.SetParent(gaugeRoot, false);
+            gaugeFill.anchorMin = Vector2.zero;
+            gaugeFill.anchorMax = Vector2.one;
+            gaugeFill.pivot = new Vector2(0f, 0.5f);
+            gaugeFill.offsetMin = gaugeFill.offsetMax = Vector2.zero;
+            var gaugeImage = gaugeFill.GetComponent<Image>();
+            gaugeImage.color = new Color(0.3f, 0.65f, 1f);
+            gaugeImage.raycastTarget = false;
+            gaugeRoot.gameObject.SetActive(false);
+
             // Здоров'я і захист костюма — зліва внизу; повідомлення гравцю — під прицілом.
             var vitals = new GameObject("Vitals", typeof(RectTransform)).GetComponent<RectTransform>();
             vitals.SetParent(root, false);
@@ -481,6 +510,8 @@ namespace FireDemo.EditorTools
             SetRef(hud, "_status", status);
             SetRef(hud, "_chargeFill", fill);
             SetRef(hud, "_chargeRoot", chargeRoot.gameObject);
+            SetRef(hud, "_gaugeFill", gaugeFill);
+            SetRef(hud, "_gaugeRoot", gaugeRoot.gameObject);
             SetRef(hud, "_resultsPanel", resultsPanel.gameObject);
             SetRef(hud, "_resultsText", resultsText);
             SetRef(hud, "_fire", fire);

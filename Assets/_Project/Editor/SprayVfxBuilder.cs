@@ -16,6 +16,10 @@ namespace FireDemo.EditorTools
         public static ParticleSystem Mist { get; private set; }
         public static ParticleSystem Water { get; private set; }
         public static ParticleSystem Powder { get; private set; }
+        public static ParticleSystem HoseJet { get; private set; }
+        public static ParticleSystem HydrantGeyser { get; private set; }
+        public static ParticleSystem WoodChips { get; private set; }
+        public static ParticleSystem GlassShards { get; private set; }
         public static ParticleSystem SplashWater { get; private set; }
         public static ParticleSystem SplashSand { get; private set; }
 
@@ -38,6 +42,29 @@ namespace FireDemo.EditorTools
             {
                 Speed = new Vector2(7f, 9f), Lifetime = new Vector2(0.6f, 0.85f), Size = new Vector2(0.15f, 0.3f),
                 Color = new Color(1f, 1f, 0.97f, 0.55f), Gravity = 0f, Rate = 50f, Angle = 8f, Max = 60, Grow = true,
+            });
+            // Струмінь шланга — довший і щільніший за вогнегасник.
+            HoseJet = Build("HoseJet", material, new Spec
+            {
+                Speed = new Vector2(16f, 18f), Lifetime = new Vector2(0.55f, 0.7f), Size = new Vector2(0.07f, 0.14f),
+                Color = new Color(0.55f, 0.75f, 1f, 0.8f), Gravity = 0.6f, Rate = 100f, Angle = 3f, Max = 110, Stretch = true,
+            });
+            // Гейзер з розірваного гідранта: стовп угору, що падає бризками.
+            HydrantGeyser = Build("HydrantGeyser", material, new Spec
+            {
+                Speed = new Vector2(11f, 13f), Lifetime = new Vector2(1.1f, 1.5f), Size = new Vector2(0.15f, 0.3f),
+                Color = new Color(0.6f, 0.8f, 1f, 0.75f), Gravity = 1f, Rate = 110f, Angle = 7f, Max = 160, Stretch = true,
+            });
+            // Уламки від сокири: емісії немає — пачку випускає Breakable.
+            WoodChips = Build("WoodChips", material, new Spec
+            {
+                Speed = new Vector2(2f, 4.5f), Lifetime = new Vector2(0.6f, 1f), Size = new Vector2(0.05f, 0.11f),
+                Color = new Color(0.55f, 0.38f, 0.22f, 1f), Gravity = 1f, Rate = 0f, Angle = 70f, Max = 40,
+            });
+            GlassShards = Build("GlassShards", material, new Spec
+            {
+                Speed = new Vector2(2f, 4f), Lifetime = new Vector2(0.5f, 0.8f), Size = new Vector2(0.03f, 0.07f),
+                Color = new Color(0.75f, 0.88f, 1f, 0.85f), Gravity = 1f, Rate = 0f, Angle = 70f, Max = 40,
             });
             // Бризки з відра: емісії немає — частинки випускає BucketTool з потрібною швидкістю.
             SplashWater = Build("SplashWater", material, new Spec

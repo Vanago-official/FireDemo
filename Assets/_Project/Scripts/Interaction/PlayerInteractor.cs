@@ -42,6 +42,16 @@ namespace FireDemo.Interaction
         public string HeldPrompt { get; private set; } = string.Empty;
         public float ThrowCharge => _throwCharge != null ? _throwCharge.Charge(Time.unscaledTimeAsDouble) : 0f;
 
+        public float ToolGauge
+        {
+            get
+            {
+                var held = HeldItem;
+                if (held == null || held.Tool is not IToolGauge gauge) return -1f;
+                return gauge.TryGetGauge(out float value) ? value : -1f;
+            }
+        }
+
         /// <summary>Предмет у руках (на будь-якій машині), або null.</summary>
         public PickupItem HeldItem =>
             _held.Value.TryGet(out NetworkObject obj, NetworkManager) ? obj.GetComponent<PickupItem>() : null;

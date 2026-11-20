@@ -80,7 +80,9 @@ namespace FireDemo.Tools
             if (_input.SecondaryPressed) { _secondaryDown = true; SecondaryRpc(true, _eyes.position, _eyes.forward); }
             if (_input.SecondaryReleased && _secondaryDown) { _secondaryDown = false; SecondaryRpc(false, _eyes.position, _eyes.forward); }
 
-            if ((_primaryDown || _secondaryDown) && Time.unscaledTime >= _nextAimSend)
+            // Приціл шлемо, поки кнопка затиснута або інструмент просить сам (наконечник шланга відкритий).
+            bool wantsAim = _primaryDown || _secondaryDown || Current is IContinuousAimTool { WantsAim: true };
+            if (wantsAim && Time.unscaledTime >= _nextAimSend)
             {
                 _nextAimSend = Time.unscaledTime + _aimSendInterval;
                 AimRpc(_eyes.position, _eyes.forward);

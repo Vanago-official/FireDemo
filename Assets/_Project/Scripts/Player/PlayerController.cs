@@ -26,6 +26,7 @@ namespace FireDemo.Player
         float _yaw;
         float _pitch;
         IMovementModifier[] _modifiers;
+        IMovementConstraint[] _constraints;
         bool _wasWalking = true;
 
         public Transform Head => _head;
@@ -35,6 +36,7 @@ namespace FireDemo.Player
             _characterController = GetComponent<CharacterController>();
             _motor = new PlayerMotor(_config);
             _modifiers = GetComponents<IMovementModifier>();
+            _constraints = GetComponents<IMovementConstraint>();
             ApplyHeight(_motor.CurrentHeight);
         }
 
@@ -149,7 +151,9 @@ namespace FireDemo.Player
             localVelocity.z *= speedMultiplier;
             ApplyHeight(_motor.CurrentHeight);
 
-            var flags = _characterController.Move(transform.TransformDirection(localVelocity) * dt);
+            var delta = transform.TransformDirection(localVelocity) * dt;
+            foreach (var c in _constraints) delta = c.Constrain(transform.position, delta);
+            var flags = _characterController.Move(delta);
             if ((flags & CollisionFlags.Above) != 0) _motor.CancelUpwardVelocity();
         }
 

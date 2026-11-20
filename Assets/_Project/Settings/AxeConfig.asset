@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb6b78d599a8f2c5fae9589279624aaf, type: 3}
+  m_Name: AxeConfig
+  m_EditorClassIdentifier: FireDemo::FireDemo.Axe.AxeConfig
+  Reach: 2.2
+  SwingCooldown: 0.8
+  SwingDuration: 0.35
+  LeaveHealthFraction: 0.3
+  KillAtOrBelowFraction: 0.4
+  KnockSeconds: 1
+  KnockImpulse: 5
+  HydrantBurstChance: 0.3
+  ThrowMinSpeed: 6
+  ThrowSpin: 20
+  ThrowHitWindow: 3

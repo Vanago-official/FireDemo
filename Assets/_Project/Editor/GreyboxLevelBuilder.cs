@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using FireDemo.Axe;
 using FireDemo.Electric;
 using FireDemo.Extinguish;
 using FireDemo.Fire;
+using FireDemo.Hose;
 using FireDemo.Interaction;
 using FireDemo.Water;
 using Unity.Netcode;
@@ -37,6 +39,7 @@ namespace FireDemo.EditorTools
         public const string WireAnchorPath = "Electric/WireAnchor";
         public const string ElectricGroupName = "Electric";
         public const string WaterSourcesName = "WaterSources";
+        public const string HoseConnectorsName = "HoseConnectors";
 
         // Будинок: x -6..6, z 2..11 (вхід з півдня, з боку спавну).
         const float HouseMinX = -6f, HouseMaxX = 6f, HouseMinZ = 2f, HouseMaxZ = 11f;
@@ -117,6 +120,8 @@ namespace FireDemo.EditorTools
             BuildFireNodes();
             BuildElectric();
             BuildWaterSources();
+            BuildHoseConnectors();
+            BuildBoards();
             BuildTestCorner();
             BuildPropPoints();
             return _root;
@@ -210,15 +215,19 @@ namespace FireDemo.EditorTools
             {
                 var o = openings[i].opening;
                 bool isDoor = o.Bottom <= 0.001f;
-                Leaf(parent, $"{(isDoor ? "Door" : "Window")}_{name}_{i}", from, to, o, openings[i].openAngle,
+                var leaf = Leaf(parent, $"{(isDoor ? "Door" : "Window")}_{name}_{i}", from, to, o, openings[i].openAngle,
                     isDoor ? "door" : "window", isDoor ? _leaf : _window, pushAway: isDoor);
+                // Сокирою: скло вікна — 1 удар, двері — 3.
+                var mesh = leaf.GetComponentInChildren<MeshRenderer>();
+                if (isDoor) AddBreakable(leaf, "door", 3, mesh, mesh.GetComponent<Collider>(), SprayVfxBuilder.WoodChips);
+                else AddBreakable(leaf, "window", 1, mesh, mesh.GetComponent<Collider>(), SprayVfxBuilder.GlassShards);
             }
         }
 
         /// <summary>
         /// Стулка в прорізі: мережевий об'єкт <see cref="Openable"/>, шарнір на початку прорізу.
         /// </summary>
-        void Leaf(Transform parent, string name, Vector2 from, Vector2 to, WallOpening o, float openAngle,
+        GameObject Leaf(Transform parent, string name, Vector2 from, Vector2 to, WallOpening o, float openAngle,
             string displayName, Material material, bool pushAway)
         {
             var dir2 = (to - from).normalized;
@@ -228,7 +237,7 @@ namespace FireDemo.EditorTools
 
             float gap = 0.02f;
             var size = new Vector3(o.Width - gap * 2f, (o.Top - o.Bottom) - gap * 2f, 0.05f);
-            CreateOpenable(parent, name, hingePosition, rotation, new Vector3(gap, gap, 0f), size,
+            return CreateOpenable(parent, name, hingePosition, rotation, new Vector3(gap, gap, 0f), size,
                 openAngle, displayName, material, pushAway);
         }
 
@@ -290,8 +299,11 @@ namespace FireDemo.EditorTools
 
             // Шарнір — лівий передній край; дверцята відчиняються назовні (−кут).
             var hingePosition = body.TransformPoint(new Vector3(-w * 0.5f, 0f, d * 0.5f + t * 0.5f));
-            CreateOpenable(body, "CabinetDoor", hingePosition, rotation, Vector3.zero,
+            var door = CreateOpenable(body, "CabinetDoor", hingePosition, rotation, Vector3.zero,
                 new Vector3(w, h, t), -100f, "cabinet", _leaf);
+            // Дверцята шафки — 2 удари сокирою.
+            var doorMesh = door.GetComponentInChildren<MeshRenderer>();
+            AddBreakable(door, "cabinet door", 2, doorMesh, doorMesh.GetComponent<Collider>(), SprayVfxBuilder.WoodChips);
         }
 
         /// <summary>Точкове світло кімнати + вимикач на стіні.</summary>
@@ -575,8 +587,164 @@ namespace FireDemo.EditorTools
             // Відра: біля спавну і біля колодязя.
             Point("Bucket", 0, new Vector3(2f, 0.3f, -11.5f));
             Point("Bucket", 1, new Vector3(8.6f, 0.3f, 4.2f));
+            // Шланги: біля гідранта і біля машини.
+            Point("Hose", 0, new Vector3(5.9f, 0.3f, -0.9f), 180f);
+            Point("Hose", 1, new Vector3(-5.6f, 0.3f, -5.2f), 90f);
+            // Сокири: біля спавну і біля машини.
+            Point("Axe", 0, new Vector3(3.2f, 0.3f, -11.5f), 90f);
+            Point("Axe", 1, new Vector3(-6f, 0.3f, -11.2f), 90f);
             // Камінь на полиці західної шафки.
             Point("Rock", 3, new Vector3(HouseMinX + _config.WallThickness * 0.5f + 0.27f, 1.05f, 5.5f));
+        }
+
+        // ---------- Дошки ----------
+
+        /// <summary>
+        /// Забиті дошками прорізи (ламаються сокирою, <see cref="Breakable"/> по 2 удари): задні двері
+        /// ззовні і північне вікно західної стіни ззовні. Цілі дошки не пускають гравців і вогонь.
+        /// </summary>
+        void BuildBoards()
+        {
+            var group = Group("Boards");
+            var wood = LoadOrCreateMaterial("Greybox_Boards", new Color(0.5f, 0.36f, 0.22f));
+            float outside = _config.WallThickness * 0.5f + 0.03f;
+
+            // Задні двері: x = 0 на стіні z = HouseMaxZ; дошки вздовж X.
+            var backDoor = new Vector3(0f, 0f, HouseMaxZ + outside);
+            foreach (float y in new[] { 0.45f, 1.0f, 1.6f })
+                Board(group, "BackDoorBoard", backDoor + Vector3.up * y, Quaternion.identity, _config.DoorWidth + 0.4f, wood);
+
+            // Вікно західної стіни з центром z = HouseMinZ + 7; дошки вздовж Z.
+            var window = new Vector3(HouseMinX - outside, 0f, HouseMinZ + 7f);
+            float sill = _config.WindowSill;
+            foreach (float y in new[] { sill + 0.2f, sill + 0.6f, sill + 1.0f })
+                Board(group, "WestWindowBoard", window + Vector3.up * y, Quaternion.Euler(0f, 90f, 0f), _config.WindowWidth + 0.4f, wood);
+        }
+
+        int _boardIndex;
+
+        void Board(Transform parent, string name, Vector3 center, Quaternion rotation, float length, Material material)
+        {
+            int index = _boardIndex++;
+            var root = new GameObject($"{name}_{index}");
+            root.transform.SetParent(parent, false);
+            root.transform.SetPositionAndRotation(center, rotation);
+            root.AddComponent<NetworkObject>();
+
+            var plank = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            plank.name = "Plank";
+            plank.transform.SetParent(root.transform, false);
+            plank.transform.localScale = new Vector3(length, 0.2f, 0.04f);
+            // Трохи навскоси — щоб виглядало «прибитим нашвидкуруч» (детерміновано, без шуму в сцені).
+            plank.transform.localRotation = Quaternion.Euler(0f, 0f, (index * 37 % 13 - 6) * 0.8f);
+            var renderer = plank.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            AddBreakable(root, "boards", 2, renderer, plank.GetComponent<Collider>(), SprayVfxBuilder.WoodChips);
+        }
+
+        static void AddBreakable(GameObject root, string displayName, int hits, Renderer renderer, Collider collider,
+            ParticleSystem debris)
+        {
+            var breakable = root.AddComponent<Breakable>();
+            var so = new SerializedObject(breakable);
+            so.FindProperty("_displayName").stringValue = displayName;
+            so.FindProperty("_hitsToBreak").intValue = hits;
+            so.FindProperty("_debris").objectReferenceValue = debris;
+            var renderers = so.FindProperty("_renderers");
+            renderers.arraySize = 1;
+            renderers.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
+            var colliders = so.FindProperty("_colliders");
+            colliders.arraySize = 1;
+            colliders.GetArrayElementAtIndex(0).objectReferenceValue = collider;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // ---------- Шланг ----------
+
+        /// <summary>
+        /// Точки підключення шланга (<see cref="HoseConnector"/>, in-scene NetworkObject): гідрант у дворі
+        /// перед будинком і патрубок на східному боці пожежної машини. Корінь — на землі (центр кола рукава).
+        /// </summary>
+        void BuildHoseConnectors()
+        {
+            var group = Group(HoseConnectorsName);
+            var red = LoadOrCreateMaterial("Greybox_Hydrant", new Color(0.8f, 0.12f, 0.1f));
+            var metal = LoadOrCreateMaterial("Greybox_Dark", new Color(0.12f, 0.12f, 0.14f));
+
+            // Гідрант: червоний стовпчик, патрубок у бік двору (−z), ручка вентиля зверху.
+            var hoseConfig = AssetDatabase.LoadAssetAtPath<HoseConfig>(Root + "/Settings/HoseConfig.asset");
+            var hydrant = Connector(group, "Hydrant", "hydrant", new Vector3(5f, 0f, 0f), hoseConfig, canBurst: true);
+            Cylinder(hydrant, "Body", new Vector3(0f, 0.45f, 0f), new Vector3(0.35f, 0.45f, 0.35f), red, collider: true);
+            Cylinder(hydrant, "Cap", new Vector3(0f, 0.93f, 0f), new Vector3(0.42f, 0.04f, 0.42f), red, collider: false);
+            SetConnectorParts(hydrant, new Vector3(0f, 0.55f, -0.24f), new Vector3(0.18f, 0.18f, 0.16f),
+                new Vector3(0f, 1.0f, 0f), metal, metal, Vector3.back);
+            // Гейзер після розриву — з верху гідранта вгору.
+            var geyser = (ParticleSystem)PrefabUtility.InstantiatePrefab(SprayVfxBuilder.HydrantGeyser, hydrant);
+            geyser.transform.localPosition = new Vector3(0f, 1f, 0f);
+            geyser.transform.localRotation = Quaternion.LookRotation(Vector3.up, Vector3.forward);
+            var hydrantSo = new SerializedObject(hydrant.GetComponent<HoseConnector>());
+            hydrantSo.FindProperty("_geyser").objectReferenceValue = geyser;
+            hydrantSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // Машина: патрубок на східному боці (x = −6.5), вентиль поруч.
+            var truck = Connector(group, "TruckOutlet", "fire truck", new Vector3(-6.4f, 0f, -6f), hoseConfig, canBurst: false);
+            BoxAt(truck, "Panel", new Vector3(0f, 0.8f, 0f), new Vector3(0.15f, 0.5f, 0.5f), metal);
+            SetConnectorParts(truck, new Vector3(0.15f, 0.72f, 0f), new Vector3(0.16f, 0.18f, 0.18f),
+                new Vector3(0.12f, 0.98f, 0f), red, red, Vector3.right);
+        }
+
+        static Transform Connector(Transform parent, string name, string displayName, Vector3 position,
+            HoseConfig config, bool canBurst)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = position;
+            go.AddComponent<NetworkObject>();
+            var connector = go.AddComponent<HoseConnector>();
+            var so = new SerializedObject(connector);
+            so.FindProperty("_displayName").stringValue = displayName;
+            so.FindProperty("_config").objectReferenceValue = config;
+            so.FindProperty("_canBurst").boolValue = canBurst;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return go.transform;
+        }
+
+        // З'єднання рукава (окрема ціль для E — від'єднати), точка виходу рукава і ручка вентиля
+        // (не static — повертається).
+        static void SetConnectorParts(Transform root, Vector3 couplingLocal, Vector3 couplingSize, Vector3 handleLocal,
+            Material couplingMaterial, Material handleMaterial, Vector3 outletDirection)
+        {
+            var coupling = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            coupling.name = "Coupling";
+            coupling.transform.SetParent(root, false);
+            coupling.transform.localPosition = couplingLocal;
+            coupling.transform.localScale = couplingSize;
+            coupling.GetComponent<MeshRenderer>().sharedMaterial = couplingMaterial;
+            var couplingSo = new SerializedObject(coupling.AddComponent<HoseCoupling>());
+            couplingSo.FindProperty("_connector").objectReferenceValue = root.GetComponent<HoseConnector>();
+            couplingSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // Точка виходу — дитина кореня (не масштабованого патрубка): forward — куди б'є вода.
+            var outlet = new GameObject("OutletPoint").transform;
+            outlet.SetParent(root, false);
+            outlet.localPosition = couplingLocal;
+            outlet.localRotation = Quaternion.LookRotation(outletDirection, Vector3.up);
+            var jet = (ParticleSystem)PrefabUtility.InstantiatePrefab(SprayVfxBuilder.HoseJet, outlet);
+            jet.transform.localPosition = Vector3.zero;
+            jet.transform.localRotation = Quaternion.identity;
+
+            var handle = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            handle.name = "ValveHandle";
+            handle.transform.SetParent(root, false);
+            handle.transform.localPosition = handleLocal;
+            handle.transform.localScale = new Vector3(0.35f, 0.05f, 0.07f);
+            handle.GetComponent<MeshRenderer>().sharedMaterial = handleMaterial;
+
+            var so = new SerializedObject(root.GetComponent<HoseConnector>());
+            so.FindProperty("_outlet").objectReferenceValue = outlet;
+            so.FindProperty("_valveHandle").objectReferenceValue = handle.transform;
+            so.FindProperty("_outletJet").objectReferenceValue = jet;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // ---------- Джерела води ----------

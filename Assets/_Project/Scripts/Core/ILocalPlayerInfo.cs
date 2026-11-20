@@ -14,5 +14,8 @@ namespace FireDemo.Core
 
         /// <summary>Заряд кидка 0..1 (0 — не заряджається).</summary>
         float ThrowCharge { get; }
+
+        /// <summary>Смуга інструмента в руках 0..1 (напір шланга), або від'ємне — смуги немає.</summary>
+        float ToolGauge { get; }
     }
 }

@@ -1,0 +1,94 @@
+using FireDemo.Core;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace FireDemo.Axe
+{
+    /// <summary>
+    /// Те, що ламається сокирою: дошки, скло вікон, двері, дверцята шафок (in-scene) і ящики (предмети).
+    /// Після потрібної кількості ударів ховає меші й вимикає колайдери (прохід і вогонь вільні) або,
+    /// для предметів, зникає (<c>_despawnOnBreak</c>; <c>PropSpawner</c> поверне їх наступного раунду).
+    /// Уламки кожна машина випускає сама (<c>BreakRpc</c>). Стан — лічильник ударів у NetworkVariable;
+    /// скидання раунду відновлює.
+    /// </summary>
+    public sealed class Breakable : NetworkBehaviour
+    {
+        [Tooltip("Назва для логів: boards, window.")]
+        [SerializeField] string _displayName = "boards";
+        [SerializeField, Min(1)] int _hitsToBreak = 1;
+        [SerializeField] Renderer[] _renderers;
+        [SerializeField] Collider[] _colliders;
+        [Tooltip("Уламки (префаб частинок без емісії; випускається пачкою).")]
+        [SerializeField] ParticleSystem _debris;
+        [SerializeField, Min(0)] int _debrisCount = 25;
+        [Tooltip("Предмет (ящик): зламаний — зникає.")]
+        [SerializeField] bool _despawnOnBreak;
+
+        readonly NetworkVariable<byte> _hits = new();
+
+        public bool IsBroken => AxeRules.IsBroken(_hits.Value, _hitsToBreak);
+
+        public override void OnNetworkSpawn()
+        {
+            _hits.OnValueChanged += HandleHitsChanged;
+            if (IsServer) GameEvents.RoundReset += Repair;
+            Apply();
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _hits.OnValueChanged -= HandleHitsChanged;
+            if (IsServer) GameEvents.RoundReset -= Repair;
+        }
+
+        /// <summary>[Server] Удар. true — саме цей удар зламав.</summary>
+        public bool Hit()
+        {
+            if (!IsServer || IsBroken) return false;
+            _hits.Value = (byte)Mathf.Min(255, _hits.Value + 1);
+            if (!IsBroken) return false;
+            Debug.Log($"[Axe] {_displayName} broken ({name})");
+            BreakRpc(DebrisPoint());
+            if (_despawnOnBreak) NetworkObject.Despawn(destroy: true);
+            return true;
+        }
+
+        Vector3 DebrisPoint()
+        {
+            foreach (var r in _renderers)
+            {
+                if (r != null) return r.bounds.center;
+            }
+            return transform.position;
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void BreakRpc(Vector3 point)
+        {
+            if (_debris == null || _debrisCount <= 0) return;
+            var debris = Instantiate(_debris, point, Quaternion.LookRotation(Vector3.up));
+            debris.Emit(_debrisCount);
+            Destroy(debris.gameObject, debris.main.startLifetime.constantMax + 0.5f);
+        }
+
+        void Repair()
+        {
+            if (_hits.Value != 0) _hits.Value = 0;
+        }
+
+        void HandleHitsChanged(byte previous, byte current) => Apply();
+
+        void Apply()
+        {
+            bool intact = !IsBroken;
+            foreach (var r in _renderers)
+            {
+                if (r != null) r.enabled = intact;
+            }
+            foreach (var c in _colliders)
+            {
+                if (c != null) c.enabled = intact;
+            }
+        }
+    }
+}

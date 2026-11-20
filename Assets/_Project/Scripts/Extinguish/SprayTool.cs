@@ -215,8 +215,8 @@ namespace FireDemo.Extinguish
             return _fire.ApplyCooling(point, radius, _config.CoolingPerSecond * seconds);
         }
 
-        // Вода падає на підлогу під точкою влучання.
-        static bool TryFindFloor(RaycastHit hit, out Vector3 floor)
+        // Вода падає на підлогу під точкою влучання. Також використовує шланг.
+        internal static bool TryFindFloor(RaycastHit hit, out Vector3 floor)
         {
             if (hit.normal.y > 0.6f)
             {

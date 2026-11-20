@@ -36,6 +36,11 @@ namespace FireDemo.Health
         float _pendingYaw;
 
         public PlayerCondition Condition => _condition.Value;
+
+        /// <summary>Поточне здоров'я, HP (на будь-якій машині).</summary>
+        public float Health => _health.Value;
+
+        public float MaxHealth => _config != null ? _config.MaxHealth : 100f;
         public bool IsDown => ConditionMachine.IsDownCondition(_condition.Value);
 
         /// <summary>[Server] Може діяти сам.</summary>

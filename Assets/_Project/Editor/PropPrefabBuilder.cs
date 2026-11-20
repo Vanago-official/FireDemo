@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using FireDemo.Axe;
 using FireDemo.Electric;
 using FireDemo.Extinguish;
+using FireDemo.Hose;
 using FireDemo.Interaction;
 using FireDemo.Tools;
 using Unity.Netcode;
@@ -20,7 +22,8 @@ namespace FireDemo.EditorTools
         const string PrefabFolder = Root + "/Prefabs/Props";
 
         /// <summary>Будує всі префаби. Ключ — префікс імені точки в PropPoints.</summary>
-        public static Dictionary<string, GameObject> BuildAll(InteractionConfig config, ElectricConfig electricConfig)
+        public static Dictionary<string, GameObject> BuildAll(InteractionConfig config, ElectricConfig electricConfig,
+            HoseConfig hoseConfig, AxeConfig axeConfig)
         {
             if (!AssetDatabase.IsValidFolder(PrefabFolder)) AssetDatabase.CreateFolder(Root + "/Prefabs", "Props");
             SprayConfigBuilder.LoadOrCreate();
@@ -47,6 +50,8 @@ namespace FireDemo.EditorTools
                 ["PowderExtinguisher"] = BuildExtinguisher(config, "PowderExtinguisher", "powder extinguisher",
                     SprayConfigBuilder.Powder, new Color(0.95f, 0.95f, 0.9f)),
                 ["Bucket"] = BuildBucket(config),
+                ["Hose"] = BuildHose(config, hoseConfig),
+                ["Axe"] = BuildAxe(config, axeConfig),
             };
         }
 
@@ -62,9 +67,26 @@ namespace FireDemo.EditorTools
         static GameObject BuildCrate(InteractionConfig config, Material material)
         {
             var root = NewNetworkBody("Crate", mass: 15f, pickup: false, CollisionDetectionMode.Discrete);
-            root.AddComponent<BoxCollider>().size = Vector3.one * 0.8f;
+            var collider = root.AddComponent<BoxCollider>();
+            collider.size = Vector3.one * 0.8f;
             Visual(root.transform, PrimitiveType.Cube, Vector3.zero, Vector3.one * 0.8f, material);
             AddCarryable(root, config, "crate");
+
+            // Сокирою — 3 удари, розлітається трісками і зникає (PropSpawner поверне наступного раунду).
+            var breakable = root.AddComponent<Breakable>();
+            var so = new SerializedObject(breakable);
+            so.FindProperty("_displayName").stringValue = "crate";
+            so.FindProperty("_hitsToBreak").intValue = 3;
+            so.FindProperty("_despawnOnBreak").boolValue = true;
+            so.FindProperty("_debris").objectReferenceValue = SprayVfxBuilder.WoodChips;
+            so.FindProperty("_debrisCount").intValue = 35;
+            var renderers = so.FindProperty("_renderers");
+            renderers.arraySize = 1;
+            renderers.GetArrayElementAtIndex(0).objectReferenceValue = root.GetComponentInChildren<MeshRenderer>();
+            var colliders = so.FindProperty("_colliders");
+            colliders.arraySize = 1;
+            colliders.GetArrayElementAtIndex(0).objectReferenceValue = collider;
+            so.ApplyModifiedPropertiesWithoutUndo();
             return Save(root);
         }
 
@@ -243,6 +265,91 @@ namespace FireDemo.EditorTools
             so.FindProperty("_sandMaterial").objectReferenceValue = sandMat;
             so.FindProperty("_waterSplash").objectReferenceValue = waterSplash;
             so.FindProperty("_sandSplash").objectReferenceValue = sandSplash;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return Save(root);
+        }
+
+        /// <summary>
+        /// Шланг: скрутка рукава (важка) з латунним наконечником уперед. Рукав до гідранта —
+        /// LineRenderer, який малює <see cref="HoseTool"/>.
+        /// </summary>
+        static GameObject BuildHose(InteractionConfig config, HoseConfig hoseConfig)
+        {
+            var hoseMat = LitMaterial("Prop_Hose", new Color(0.85f, 0.78f, 0.6f));
+            var brassMat = LitMaterial("Prop_HoseNozzle", new Color(0.8f, 0.62f, 0.25f));
+
+            var root = NewNetworkBody("Hose", mass: 6f, pickup: true, CollisionDetectionMode.ContinuousDynamic);
+            var box = root.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0f, 0.05f);
+            box.size = new Vector3(0.45f, 0.16f, 0.6f);
+            // Скрутка — пласкі циліндри; наконечник — витягнутий циліндр уперед.
+            Visual(root.transform, PrimitiveType.Cylinder, new Vector3(0f, 0f, -0.05f), new Vector3(0.45f, 0.07f, 0.45f), hoseMat);
+            Visual(root.transform, PrimitiveType.Cylinder, new Vector3(0f, 0.04f, -0.05f), new Vector3(0.3f, 0.05f, 0.3f), hoseMat);
+            var nozzleMesh = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            nozzleMesh.name = "NozzleMesh";
+            Object.DestroyImmediate(nozzleMesh.GetComponent<Collider>());
+            nozzleMesh.transform.SetParent(root.transform, false);
+            nozzleMesh.transform.localPosition = new Vector3(0f, 0.05f, 0.25f);
+            nozzleMesh.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            nozzleMesh.transform.localScale = new Vector3(0.07f, 0.12f, 0.07f);
+            nozzleMesh.GetComponent<MeshRenderer>().sharedMaterial = brassMat;
+            AddPickup(root, config, "fire hose");
+
+            var nozzle = new GameObject("Nozzle").transform;
+            nozzle.SetParent(root.transform, false);
+            nozzle.localPosition = new Vector3(0f, 0.05f, 0.38f);
+            var tail = new GameObject("Tail").transform;
+            tail.SetParent(root.transform, false);
+            tail.localPosition = new Vector3(0f, 0f, -0.25f);
+
+            var particles = (ParticleSystem)PrefabUtility.InstantiatePrefab(SprayVfxBuilder.HoseJet, nozzle);
+            particles.transform.localPosition = Vector3.zero;
+            particles.transform.localRotation = Quaternion.identity;
+
+            var lineGo = new GameObject("HoseLine");
+            lineGo.transform.SetParent(root.transform, false);
+            var line = ElectricVfxBuilder.AddCable(lineGo, 0.07f);
+            line.sharedMaterial = hoseMat;
+
+            var tool = root.AddComponent<HoseTool>();
+            var so = new SerializedObject(tool);
+            so.FindProperty("_config").objectReferenceValue = hoseConfig;
+            so.FindProperty("_nozzle").objectReferenceValue = nozzle;
+            so.FindProperty("_tail").objectReferenceValue = tail;
+            so.FindProperty("_line").objectReferenceValue = line;
+            so.FindProperty("_particles").objectReferenceValue = particles;
+            so.FindProperty("_pickup").objectReferenceValue = root.GetComponent<PickupItem>();
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return Save(root);
+        }
+
+        /// <summary>
+        /// Сокира: руків'я вздовж Y, лезо зверху вперед (+Z). Меші — під Pivot біля низу руків'я
+        /// (він обертається при змаху); колайдер — на корені.
+        /// </summary>
+        static GameObject BuildAxe(InteractionConfig config, AxeConfig axeConfig)
+        {
+            var woodMat = LitMaterial("Prop_AxeHandle", new Color(0.55f, 0.38f, 0.22f));
+            var headMat = LitMaterial("Prop_AxeHead", new Color(0.8f, 0.12f, 0.1f));
+            var edgeMat = LitMaterial("Prop_AxeEdge", new Color(0.78f, 0.8f, 0.82f));
+
+            var root = NewNetworkBody("Axe", mass: 2f, pickup: true, CollisionDetectionMode.ContinuousDynamic);
+            var box = root.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0.12f, 0.04f);
+            box.size = new Vector3(0.08f, 0.8f, 0.26f);
+
+            var pivot = new GameObject("Pivot").transform;
+            pivot.SetParent(root.transform, false);
+            pivot.localPosition = new Vector3(0f, -0.25f, 0f);
+            Visual(pivot, PrimitiveType.Cylinder, new Vector3(0f, 0.37f, 0f), new Vector3(0.045f, 0.37f, 0.045f), woodMat);
+            Visual(pivot, PrimitiveType.Cube, new Vector3(0f, 0.68f, 0.05f), new Vector3(0.04f, 0.14f, 0.18f), headMat);
+            Visual(pivot, PrimitiveType.Cube, new Vector3(0f, 0.68f, 0.15f), new Vector3(0.02f, 0.18f, 0.03f), edgeMat);
+            AddPickup(root, config, "axe");
+
+            var tool = root.AddComponent<AxeTool>();
+            var so = new SerializedObject(tool);
+            so.FindProperty("_config").objectReferenceValue = axeConfig;
+            so.FindProperty("_pivot").objectReferenceValue = pivot;
             so.ApplyModifiedPropertiesWithoutUndo();
             return Save(root);
         }

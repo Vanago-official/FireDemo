@@ -23,6 +23,9 @@ namespace FireDemo.UI
         [Tooltip("Смужка заряду кидка: масштаб по X = заряд.")]
         [SerializeField] RectTransform _chargeFill;
         [SerializeField] GameObject _chargeRoot;
+        [Tooltip("Смужка інструмента під прицілом (напір шланга): масштаб по X = значення.")]
+        [SerializeField] RectTransform _gaugeFill;
+        [SerializeField] GameObject _gaugeRoot;
         [SerializeField] GameObject _resultsPanel;
         [SerializeField] Text _resultsText;
         [Tooltip("Система вогню — для рядка «скільки горить». Може бути порожнім.")]
@@ -51,6 +54,13 @@ namespace FireDemo.UI
             float charge = player?.ThrowCharge ?? 0f;
             _chargeRoot.SetActive(playing && charge > 0f);
             _chargeFill.localScale = new Vector3(charge, 1f, 1f);
+
+            float gauge = player != null ? player.ToolGauge : -1f;
+            if (_gaugeRoot != null)
+            {
+                _gaugeRoot.SetActive(playing && gauge >= 0f);
+                if (gauge >= 0f) _gaugeFill.localScale = new Vector3(gauge, 1f, 1f);
+            }
 
             var status = _context.LocalStatus;
             _vitalsRoot.SetActive(status != null);

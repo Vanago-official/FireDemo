@@ -24,6 +24,7 @@ namespace FireDemo.Interaction
         NetworkTransform _networkTransform;
         Collider[] _colliders;
         CarryableBody _carryable;
+        IReleaseHandler[] _releaseHandlers;
 
         public string DisplayName => _displayName;
         public bool IsHeld => _isHeld.Value;
@@ -40,6 +41,7 @@ namespace FireDemo.Interaction
             _colliders = GetComponentsInChildren<Collider>(true);
             _carryable = GetComponent<CarryableBody>();
             Tool = GetComponent<ITool>();
+            _releaseHandlers = GetComponents<IReleaseHandler>();
         }
 
         public override void OnNetworkSpawn()
@@ -95,6 +97,8 @@ namespace FireDemo.Interaction
             _body.linearVelocity = velocity;
             // Трохи обертання — щоб кинутий предмет виглядав живіше.
             _body.angularVelocity = Random.insideUnitSphere * 2f;
+            // Предмет може сам задати політ (сокира летить із закрутом).
+            foreach (var handler in _releaseHandlers) handler.OnReleased(velocity);
         }
 
         void LateUpdate()
