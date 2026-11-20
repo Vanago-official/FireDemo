@@ -19,6 +19,12 @@ namespace FireDemo.Rope
     public struct RopeSettings
     {
         public float Radius;
+        /// <summary>
+        /// Жорсткість на згин (0..1): точки через одну не ближчі за 2 × сегмент × це. 0 — шнурок, 0.9 — пожежний рукав.
+        /// </summary>
+        public float Stiffness;
+        /// <summary>Мотузка не проходить сама крізь себе.</summary>
+        public bool SelfCollision;
         public int Iterations;
         public Vector3 Gravity;
         /// <summary>Скільки швидкості лишається за крок (0..1).</summary>
@@ -50,12 +56,74 @@ namespace FireDemo.Rope
         int _count;
         float _segment;
         int _quietSteps;
+        int _pinIndex = -1;
+        Vector3 _pinPosition;
 
         public int Count => _count;
         public bool IsInitialized => _count >= 2;
         public bool IsSleeping => _quietSteps >= SleepSteps;
         public Vector3 this[int index] => _pos[index];
         public bool IsWrapped(int index) => _wrap[index];
+        public int PinIndex => _pinIndex;
+        public float SegmentLength => _segment;
+
+        /// <summary>
+        /// Тримати точку <paramref name="index"/> у <paramref name="position"/> (гравець схопив мотузку).
+        /// Кінці (0 і останню) тримати не можна — вони й так закріплені.
+        /// </summary>
+        public void SetPin(int index, Vector3 position)
+        {
+            if (index <= 0 || (IsInitialized && index >= _count - 1)) { ClearPin(); return; }
+            if (_pinIndex != index || (_pinPosition - position).sqrMagnitude > 1e-8f) _quietSteps = 0;
+            _pinIndex = index;
+            _pinPosition = position;
+        }
+
+        public void ClearPin()
+        {
+            if (_pinIndex >= 0) _quietSteps = 0;
+            _pinIndex = -1;
+        }
+
+        /// <summary>
+        /// На скільки вся мотузка довша за норму, м (сума надлишків сегментів): мотузку тягнуть сильніше, ніж вона дає.
+        /// </summary>
+        public float TotalStretch()
+        {
+            if (!IsInitialized) return 0f;
+            float stretch = 0f;
+            for (int i = 0; i < _count - 1; i++)
+                stretch += Mathf.Max(0f, Vector3.Distance(_pos[i], _pos[i + 1]) - _segment);
+            return stretch;
+        }
+
+        /// <summary>
+        /// Точка мотузки, найближча до променя (приціл): не далі <paramref name="maxRadius"/> від променя і
+        /// не далі <paramref name="maxDistance"/> вздовж нього. Кінці не беруться. -1 — немає.
+        /// </summary>
+        public int ClosestToRay(Vector3 origin, Vector3 direction, float maxDistance, float maxRadius, out float alongRay)
+        {
+            alongRay = 0f;
+            if (!IsInitialized) return -1;
+            direction = direction.normalized;
+            int best = -1;
+            float bestScore = float.MaxValue;
+            for (int i = 1; i < _count - 1; i++)
+            {
+                var toPoint = _pos[i] - origin;
+                float along = Vector3.Dot(toPoint, direction);
+                if (along < 0f || along > maxDistance) continue;
+                float off = (toPoint - direction * along).sqrMagnitude;
+                if (off > maxRadius * maxRadius) continue;
+                // Ближче до променя важливіше, ближче до очей — трохи.
+                float score = off + along * 0.001f;
+                if (score >= bestScore) continue;
+                bestScore = score;
+                best = i;
+                alongRay = along;
+            }
+            return best;
+        }
 
         /// <summary>Скинути: наступний крок перекладе мотузку заново.</summary>
         public void Clear()
@@ -103,6 +171,8 @@ namespace FireDemo.Rope
 
             float eps = s.SleepThreshold * s.SleepThreshold;
             bool endsMoved = (a - _pos[0]).sqrMagnitude > eps || (b - _pos[_count - 1]).sqrMagnitude > eps;
+            if (_pinIndex >= _count - 1) _pinIndex = -1;
+            if (_pinIndex > 0 && (_pinPosition - _pos[_pinIndex]).sqrMagnitude > eps) endsMoved = true;
             if (endsMoved) _quietSteps = 0;
             else if (IsSleeping) return;
 
@@ -116,14 +186,26 @@ namespace FireDemo.Rope
             }
             _pos[0] = _prev[0] = a;
             _pos[last] = _prev[last] = b;
+            if (_pinIndex > 0)
+            {
+                // Рука не тягне далі, ніж дає мотузка від закріпленого кінця a: інакше вона розтягується, як гума.
+                var pin = _pinPosition;
+                float reach = _pinIndex * _segment;
+                var fromA = pin - a;
+                if (fromA.sqrMagnitude > reach * reach) pin = a + fromA.normalized * reach;
+                _pos[_pinIndex] = _prev[_pinIndex] = _start[_pinIndex] = pin;
+            }
 
             int iterations = Mathf.Max(1, s.Iterations);
             for (int it = 0; it < iterations; it++)
             {
                 SolveLengths();
+                SolveBending(s.Stiffness);
                 // Колізії — посередині й наприкінці ітерацій: дешевше, ніж щоразу, і мотузка не провалюється.
                 if (collision != null && (it == iterations / 2 || it == iterations - 1))
                     Collide(collision, s, record: it == iterations - 1);
+                // Сама з собою — кожну другу ітерацію: петлі лягають одна на одну, а не крізь.
+                if (s.SelfCollision && (it & 1) == 1) CollideSelf(s.Radius);
             }
 
             float maxMove = 0f;
@@ -141,7 +223,7 @@ namespace FireDemo.Rope
                 float distance = delta.magnitude;
                 if (distance <= _segment || distance < 1e-6f) continue;
                 var correction = delta * ((distance - _segment) / distance);
-                bool pinnedA = i == 0, pinnedB = i + 1 == last;
+                bool pinnedA = IsPinned(i), pinnedB = IsPinned(i + 1);
                 if (pinnedA && pinnedB) continue;
                 if (pinnedA) _pos[i + 1] -= correction;
                 else if (pinnedB) _pos[i] += correction;
@@ -153,12 +235,95 @@ namespace FireDemo.Rope
             }
         }
 
+        // Згин: точки через одну розсуваємо, якщо вони ближчі за мінімум — мотузка не складається хвилями.
+        void SolveBending(float stiffness)
+        {
+            if (stiffness <= 0f) return;
+            float min = 2f * _segment * Mathf.Clamp01(stiffness);
+            for (int i = 0; i + 2 < _count; i++)
+            {
+                var delta = _pos[i + 2] - _pos[i];
+                float distance = delta.magnitude;
+                if (distance >= min || distance < 1e-6f) continue;
+                var correction = delta * ((min - distance) / distance * 0.5f);
+                bool pinnedA = IsPinned(i), pinnedB = IsPinned(i + 2);
+                if (pinnedA && pinnedB) continue;
+                if (pinnedA) _pos[i + 2] += correction * 2f;
+                else if (pinnedB) _pos[i] -= correction * 2f;
+                else
+                {
+                    _pos[i] -= correction;
+                    _pos[i + 2] += correction;
+                }
+            }
+        }
+
+        bool IsPinned(int i) => i == 0 || i == _count - 1 || i == _pinIndex;
+
+        // Сегменти, що не сусідять, не ближче за товщину мотузки (найближчі точки двох відрізків).
+        void CollideSelf(float radius)
+        {
+            float minDistance = radius * 2f;
+            float minSq = minDistance * minDistance;
+            float reach = _segment + minDistance;
+            float reachSq = reach * reach;
+            int segments = _count - 1;
+            for (int i = 0; i < segments; i++)
+            {
+                var midI = (_pos[i] + _pos[i + 1]) * 0.5f;
+                for (int j = i + 2; j < segments; j++)
+                {
+                    var midJ = (_pos[j] + _pos[j + 1]) * 0.5f;
+                    if ((midI - midJ).sqrMagnitude > reachSq) continue;
+                    ClosestOnSegments(_pos[i], _pos[i + 1], _pos[j], _pos[j + 1], out float u, out float v);
+                    var pi = Vector3.Lerp(_pos[i], _pos[i + 1], u);
+                    var pj = Vector3.Lerp(_pos[j], _pos[j + 1], v);
+                    var delta = pi - pj;
+                    float sq = delta.sqrMagnitude;
+                    if (sq >= minSq) continue;
+                    float distance = Mathf.Sqrt(sq);
+                    // Збіглися точно — розводимо вгору.
+                    var normal = distance > 1e-5f ? delta / distance : Vector3.up;
+                    var push = normal * ((minDistance - distance) * 0.5f);
+                    Move(i, push * (1f - u));
+                    Move(i + 1, push * u);
+                    Move(j, -push * (1f - v));
+                    Move(j + 1, -push * v);
+                }
+            }
+        }
+
+        void Move(int i, Vector3 delta)
+        {
+            if (!IsPinned(i)) _pos[i] += delta;
+        }
+
+        // Параметри u, v (0..1) найближчих точок відрізків p1-q1 і p2-q2.
+        static void ClosestOnSegments(Vector3 p1, Vector3 q1, Vector3 p2, Vector3 q2, out float u, out float v)
+        {
+            var d1 = q1 - p1;
+            var d2 = q2 - p2;
+            var r = p1 - p2;
+            float a = Vector3.Dot(d1, d1), e = Vector3.Dot(d2, d2), f = Vector3.Dot(d2, r);
+            if (a < 1e-10f && e < 1e-10f) { u = v = 0f; return; }
+            if (a < 1e-10f) { u = 0f; v = Mathf.Clamp01(f / e); return; }
+            float c = Vector3.Dot(d1, r);
+            if (e < 1e-10f) { v = 0f; u = Mathf.Clamp01(-c / a); return; }
+            float b = Vector3.Dot(d1, d2);
+            float denom = a * e - b * b;
+            u = denom > 1e-10f ? Mathf.Clamp01((b * f - c * e) / denom) : 0f;
+            v = (b * u + f) / e;
+            if (v < 0f) { v = 0f; u = Mathf.Clamp01(-c / a); }
+            else if (v > 1f) { v = 1f; u = Mathf.Clamp01((b - c) / a); }
+        }
+
         void Collide(IRopeCollision collision, in RopeSettings s, bool record)
         {
             int last = _count - 1;
             float sweepMin = s.Radius * 0.5f;
             for (int i = 1; i < last; i++)
             {
+                if (i == _pinIndex) { if (record) _wrap[i] = false; continue; }
                 // Спершу — шлях від початку кроку: не проскочити тонку підлогу чи стіну.
                 var sweepNormal = Vector3.zero;
                 bool swept = (_pos[i] - _start[i]).sqrMagnitude > sweepMin * sweepMin &&
@@ -184,7 +349,7 @@ namespace FireDemo.Rope
                 var pushed = mid;
                 if (!collision.Resolve(ref pushed, s.Radius, out var midNormal)) continue;
                 var push = pushed - mid;
-                bool pinnedA = i == 0, pinnedB = i + 1 == last;
+                bool pinnedA = IsPinned(i), pinnedB = IsPinned(i + 1);
                 if (pinnedA && pinnedB) continue;
                 // Штовхаємо обидва кінці сегмента (закріплений — не рухаємо, вільному — подвійно).
                 if (pinnedA) _pos[i + 1] += push * 2f;
@@ -212,16 +377,24 @@ namespace FireDemo.Rope
             remaining = length;
             if (!IsInitialized) return false;
 
+            // Мотузку тримає гравець — повідець рахується від руки: решта мотузки тягнеться за нею.
+            int start = _pinIndex > 0 && _pinIndex < _count - 1 ? _pinIndex : 0;
             int lastWrap = -1;
-            for (int i = _count - 2; i >= 1; i--)
+            for (int i = _count - 2; i > start; i--)
             {
                 if (_wrap[i]) { lastWrap = i; break; }
             }
-            if (lastWrap < 0) return false;
+            if (lastWrap < 0)
+            {
+                if (start == 0) return false;
+                pivot = _pos[start];
+                remaining = Mathf.Max(0f, length - start * _segment);
+                return true;
+            }
 
-            float used = 0f;
-            var from = _pos[0];
-            for (int i = 1; i <= lastWrap; i++)
+            float used = start * _segment;
+            var from = _pos[start];
+            for (int i = start + 1; i <= lastWrap; i++)
             {
                 if (!_wrap[i]) continue;
                 used += Vector3.Distance(from, _pos[i]);

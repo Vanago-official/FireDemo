@@ -513,6 +513,7 @@ namespace FireDemo.EditorTools
             so.FindProperty("_plugPoint").objectReferenceValue = plug;
             so.FindProperty("_cord").objectReferenceValue = cord;
             so.FindProperty("_rope").objectReferenceValue = PropPrefabBuilder.LoadOrCreateRopeConfig();
+            so.FindProperty("_handle").objectReferenceValue = PropPrefabBuilder.AddRopeHandle(root, "cord");
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

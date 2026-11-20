@@ -36,6 +36,8 @@ namespace FireDemo.Hose
         [SerializeField] ParticleSystem _particles;
         [SerializeField] PickupItem _pickup;
         [SerializeField] RopeConfig _rope;
+        [Tooltip("Рукав можна схопити в будь-якій точці.")]
+        [SerializeField] RopeHandle _handle;
 
         readonly NetworkVariable<NetworkBehaviourReference> _connector = new();
         readonly NetworkVariable<bool> _nozzleOpen = new();
@@ -80,7 +82,8 @@ namespace FireDemo.Hose
         {
             var context = NetworkManager.GetComponent<GameContext>();
             _camera = context != null ? context.MainCamera : null;
-            _hose = new RopeRunner(_rope, _line != null ? _line.widthMultiplier * 0.5f : 0.06f);
+            _hose = new RopeRunner(_rope, _line != null ? _line.widthMultiplier * 0.5f : 0.1f, _config.HoseStiffness);
+            if (_handle != null) _handle.Bind(_hose);
 
             if (IsServer)
             {

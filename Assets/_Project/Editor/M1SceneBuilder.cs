@@ -228,6 +228,15 @@ namespace FireDemo.EditorTools
                 SetRef(hoseUser, "_interactor", interactor);
                 SetRef(hoseUser, "_health", health);
 
+                // Схопити рукав / дріт / шнур у будь-якій точці (ЛКМ).
+                var ropeGrabber = root.AddComponent<FireDemo.Rope.RopeGrabber>();
+                SetRef(ropeGrabber, "_config", PropPrefabBuilder.LoadOrCreateRopeConfig());
+                SetRef(ropeGrabber, "_interaction", interactionConfig);
+                SetRef(ropeGrabber, "_input", input);
+                SetRef(ropeGrabber, "_interactor", interactor);
+                SetRef(ropeGrabber, "_physicsBody", physicsBody);
+                SetRef(ropeGrabber, "_eyes", head);
+
                 var appearance = root.AddComponent<PlayerAppearance>();
                 SetRefs(appearance, "_coloredRenderers", bodyRenderer);
                 SetRefs(appearance, "_hiddenForOwner", bodyRenderer, visorRenderer);
@@ -358,6 +367,11 @@ namespace FireDemo.EditorTools
             var puddles = game.AddComponent<PuddleSystem>();
             SetRef(puddles, "_config", puddleConfig);
             SetRef(puddles, "_fire", fire);
+
+            // Підсковзнутися, біжучи по калюжі.
+            var slip = game.AddComponent<PuddleSlip>();
+            SetRef(slip, "_puddles", puddles);
+            SetRef(slip, "_config", puddleConfig);
 
             var puddleVfx = game.AddComponent<PuddleVfx>();
             SetRef(puddleVfx, "_puddles", puddles);

@@ -34,6 +34,17 @@ namespace FireDemo.EditorTools
             return config;
         }
 
+        /// <summary>Мотузку на цьому об'єкті можна схопити в будь-якій точці (<see cref="RopeHandle"/>).</summary>
+        public static RopeHandle AddRopeHandle(GameObject root, string displayName)
+        {
+            var handle = root.AddComponent<RopeHandle>();
+            var so = new SerializedObject(handle);
+            so.FindProperty("_displayName").stringValue = displayName;
+            so.FindProperty("_config").objectReferenceValue = LoadOrCreateRopeConfig();
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return handle;
+        }
+
         /// <summary>Ключ префаба уламка в словнику <see cref="BuildAll"/>.</summary>
         public const string WoodFragmentKey = "WoodFragment";
 
@@ -213,6 +224,7 @@ namespace FireDemo.EditorTools
             so.FindProperty("_sparks").objectReferenceValue = sparks;
             so.FindProperty("_tail").objectReferenceValue = tail;
             so.FindProperty("_rope").objectReferenceValue = LoadOrCreateRopeConfig();
+            so.FindProperty("_handle").objectReferenceValue = AddRopeHandle(root, "wire");
             so.ApplyModifiedPropertiesWithoutUndo();
             return Save(root);
         }
@@ -343,7 +355,7 @@ namespace FireDemo.EditorTools
 
             var lineGo = new GameObject("HoseLine");
             lineGo.transform.SetParent(root.transform, false);
-            var line = ElectricVfxBuilder.AddCable(lineGo, 0.12f);
+            var line = ElectricVfxBuilder.AddCable(lineGo, 0.2f);
             line.sharedMaterial = hoseMat;
 
             var tool = root.AddComponent<HoseTool>();
@@ -355,6 +367,7 @@ namespace FireDemo.EditorTools
             so.FindProperty("_particles").objectReferenceValue = particles;
             so.FindProperty("_pickup").objectReferenceValue = root.GetComponent<PickupItem>();
             so.FindProperty("_rope").objectReferenceValue = LoadOrCreateRopeConfig();
+            so.FindProperty("_handle").objectReferenceValue = AddRopeHandle(root, "hose");
             so.ApplyModifiedPropertiesWithoutUndo();
             return Save(root);
         }

@@ -28,8 +28,22 @@ namespace FireDemo.Rope
         [Tooltip("Нижче цього зсуву за крок мотузка засинає, м.")]
         [Min(0f)] public float SleepThreshold = 0.0015f;
 
+        [Header("Схопити мотузку (ЛКМ)")]
+        [Tooltip("Наскільки приціл може промахнутися повз мотузку, м.")]
+        [Min(0.05f)] public float GrabPickRadius = 0.35f;
+        [Tooltip("Найближче до очей, де тримаєш мотузку, м.")]
+        [Min(0.3f)] public float GrabMinDistance = 0.9f;
+        [Tooltip("Тягнуть сильніше, ніж мотузка дає (уся мотузка довша за норму на стільки), — вислизає, м.")]
+        [Min(0.05f)] public float GrabSlipStretch = 0.5f;
+        [Tooltip("Рука не ближче до поверхні за це (щоб утримувана мотузка не йшла крізь підлогу), м.")]
+        [Min(0.02f)] public float HandSurfaceOffset = 0.15f;
+
+        [Header("Інше")]
         [Tooltip("Кінець стрибнув далі за це — мотузку перекладаємо заново, м.")]
         [Min(0.5f)] public float TeleportDistance = 3f;
+
+        [Tooltip("Мотузка не проходить сама крізь себе (петлі лягають одна на одну).")]
+        public bool SelfCollision = true;
 
         public RopeSettings ToSettings() => new()
         {
@@ -40,6 +54,7 @@ namespace FireDemo.Rope
             WrapMaxNormalY = WrapMaxNormalY,
             SleepThreshold = SleepThreshold,
             TeleportDistance = TeleportDistance,
+            SelfCollision = SelfCollision,
         };
     }
 }

@@ -28,8 +28,12 @@ namespace FireDemo.Electric
         [Min(0f)] public float WaterContactMargin = 0.1f;
         [Tooltip("Довжина шнура фена: далі вилка висмикується з розетки, м.")]
         [Min(0.5f)] public float DryerCordLength = 2.5f;
+        [Tooltip("Жорсткість шнура фена на згин (0..1).")]
+        [Range(0f, 1f)] public float DryerCordStiffness = 0.5f;
         [Tooltip("Довжина дроту від опори: далі дріт вириває з рук і тягне назад, м.")]
         [Min(1f)] public float WireLength = 8f;
+        [Tooltip("Жорсткість дроту на згин (0..1).")]
+        [Range(0f, 1f)] public float WireStiffness = 0.75f;
         [Tooltip("Сила, з якою натягнутий дріт тягне кінець назад, м/с².")]
         [Min(0f)] public float WirePullAcceleration = 25f;
 

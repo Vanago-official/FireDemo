@@ -21,6 +21,7 @@ namespace FireDemo.Rope
         readonly Collider[] _buffer = new Collider[16];
         readonly RaycastHit[] _hits = new RaycastHit[8];
         readonly float _radius;
+        readonly float _stiffness;
         readonly Dictionary<Collider, bool> _ignoredCache = new();
         Transform[] _ignoreRoots = Array.Empty<Transform>();
         GameObject _probeObject;
@@ -29,10 +30,12 @@ namespace FireDemo.Rope
         SphereCollider _probe;
 
         /// <param name="radius">Товщина мотузки / 2, м (зазвичай — половина ширини лінії).</param>
-        public RopeRunner(RopeConfig config, float radius)
+        /// <param name="stiffness">Жорсткість на згин 0..1 (див. <see cref="RopeSettings.Stiffness"/>).</param>
+        public RopeRunner(RopeConfig config, float radius, float stiffness)
         {
             _config = config;
             _radius = Mathf.Max(0.005f, radius);
+            _stiffness = Mathf.Clamp01(stiffness);
             _probeObject = new GameObject("RopeProbe") { hideFlags = HideFlags.HideAndDontSave };
             _probeObject.transform.position = ProbeParking;
             _probe = _probeObject.AddComponent<SphereCollider>();
@@ -40,6 +43,9 @@ namespace FireDemo.Rope
         }
 
         public RopeSimulation Simulation => _simulation;
+
+        /// <summary>Якщо задано — гравець може тримати мотузку в будь-якій точці (<see cref="RopeHandle"/>).</summary>
+        public RopeHandle Handle { get; set; }
 
         /// <summary>Колайдери цих об'єктів (і їхніх дітей) мотузка не бачить — кінці, з яких вона виходить.</summary>
         public void SetIgnore(params Transform[] roots)
@@ -56,6 +62,9 @@ namespace FireDemo.Rope
             int count = RopeSimulation.PointCount(length, _config.SegmentLength, _config.MinPoints, _config.MaxPoints);
             var settings = _config.ToSettings();
             settings.Radius = _radius;
+            settings.Stiffness = _stiffness;
+            if (Handle != null && Handle.TryGetPin(out int pin, out var hand)) _simulation.SetPin(pin, hand);
+            else _simulation.ClearPin();
             _simulation.Step(a, b, length, count, dt, settings, this);
         }
 

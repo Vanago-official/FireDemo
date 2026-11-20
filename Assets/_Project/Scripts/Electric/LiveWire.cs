@@ -22,6 +22,8 @@ namespace FireDemo.Electric
         [Tooltip("Звідки дріт виходить з кінця.")]
         [SerializeField] Transform _tail;
         [SerializeField] RopeConfig _rope;
+        [Tooltip("Дріт можна схопити в будь-якій точці.")]
+        [SerializeField] RopeHandle _handle;
 
         readonly NetworkVariable<Vector3> _anchor = new();
         readonly NetworkVariable<bool> _configured = new();
@@ -44,8 +46,9 @@ namespace FireDemo.Electric
 
         public override void OnNetworkSpawn()
         {
-            _wire = new RopeRunner(_rope, _line != null ? _line.widthMultiplier * 0.5f : 0.025f);
+            _wire = new RopeRunner(_rope, _line != null ? _line.widthMultiplier * 0.5f : 0.025f, _config.WireStiffness);
             _wire.SetIgnore(transform);
+            if (_handle != null) _handle.Bind(_wire);
         }
 
         public override void OnNetworkDespawn()

@@ -9,6 +9,8 @@ namespace FireDemo.Hose
         [Header("Рукав")]
         [Tooltip("Довжина рукава від гідранта / машини, м (по горизонталі).")]
         [Min(1f)] public float HoseLength = 15f;
+        [Tooltip("Жорсткість рукава на згин (0 — як шнурок, 1 — майже не гнеться).")]
+        [Range(0f, 1f)] public float HoseStiffness = 0.92f;
 
         [Header("Струмінь")]
         [Tooltip("Дальність струменя, м.")]

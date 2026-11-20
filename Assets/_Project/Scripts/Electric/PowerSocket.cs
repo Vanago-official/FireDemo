@@ -22,6 +22,8 @@ namespace FireDemo.Electric
         [SerializeField] Transform _plugPoint;
         [SerializeField] LineRenderer _cord;
         [SerializeField] RopeConfig _rope;
+        [Tooltip("Шнур можна схопити в будь-якій точці.")]
+        [SerializeField] RopeHandle _handle;
 
         readonly NetworkVariable<NetworkObjectReference> _plugged = new();
         readonly Vector3[] _points = new Vector3[CordPoints];
@@ -37,7 +39,8 @@ namespace FireDemo.Electric
         public override void OnNetworkSpawn()
         {
             if (IsServer) GameEvents.RoundReset += Unplug;
-            _cordRope = new RopeRunner(_rope, _cord != null ? _cord.widthMultiplier * 0.5f : 0.015f);
+            _cordRope = new RopeRunner(_rope, _cord != null ? _cord.widthMultiplier * 0.5f : 0.015f, _config.DryerCordStiffness);
+            if (_handle != null) _handle.Bind(_cordRope);
         }
 
         public override void OnNetworkDespawn()

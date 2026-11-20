@@ -41,8 +41,15 @@ namespace FireDemo.Interaction
         GameContext _context;
         readonly Collider[] _assistBuffer = new Collider[16];
         IHandsBlocker[] _handsBlockers;
+        IPromptProvider[] _promptProviders;
 
         public string TargetPrompt { get; private set; } = string.Empty;
+
+        /// <summary>
+        /// [Власник] ЛКМ цього кадру вже зайнята: інструмент у руках, предмет у руках, несеш чи можеш понести ціль.
+        /// Інші компоненти гравця (схопити мотузку) беруть ЛКМ лише коли тут false.
+        /// </summary>
+        public bool WantsPrimary { get; private set; }
         public string HeldPrompt { get; private set; } = string.Empty;
         public float ThrowCharge => _throwCharge != null ? _throwCharge.Charge(Time.unscaledTimeAsDouble) : 0f;
 
@@ -337,6 +344,17 @@ namespace FireDemo.Interaction
             {
                 string carry = "Hold LMB — Carry " + _targetCarryable.DisplayName;
                 target = string.IsNullOrEmpty(target) ? carry : target + "\n" + carry;
+            }
+            WantsPrimary = held != null || _carrying != null ||
+                           InteractionRules.ResolvePrimary(_targetKind, handsFull, holdingTool) != PrimaryAction.None;
+
+            // Підказки інших компонентів гравця (мотузка тощо).
+            _promptProviders ??= GetComponents<IPromptProvider>();
+            foreach (var provider in _promptProviders)
+            {
+                string extra = provider.Prompt;
+                if (string.IsNullOrEmpty(extra)) continue;
+                target = string.IsNullOrEmpty(target) ? extra : target + "\n" + extra;
             }
             TargetPrompt = target;
 
