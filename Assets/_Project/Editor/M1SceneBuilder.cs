@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FireDemo.Core;
+using FireDemo.Electric;
 using FireDemo.Fire;
 using FireDemo.Health;
 using FireDemo.Interaction;
@@ -8,6 +9,7 @@ using FireDemo.Net;
 using FireDemo.Player;
 using FireDemo.Tools;
 using FireDemo.UI;
+using FireDemo.Water;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using Unity.Netcode.Transports.UTP;
@@ -51,6 +53,9 @@ namespace FireDemo.EditorTools
 
             var movementConfig = LoadOrCreateAsset<PlayerMovementConfig>(Root + "/Settings/PlayerMovementConfig.asset");
             var healthConfig = LoadOrCreateAsset<HealthConfig>(Root + "/Settings/HealthConfig.asset");
+            var electricConfig = LoadOrCreateAsset<ElectricConfig>(Root + "/Settings/ElectricConfig.asset");
+            var puddleConfig = LoadOrCreateAsset<PuddleConfig>(Root + "/Settings/PuddleConfig.asset");
+            ElectricVfxBuilder.BuildAll();
             var lanConfig = LoadOrCreateAsset<LanConfig>(Root + "/Settings/LanConfig.asset");
             var interactionConfig = LoadOrCreateAsset<InteractionConfig>(Root + "/Settings/InteractionConfig.asset");
             var gameLoopConfig = LoadOrCreateAsset<GameLoopConfig>(Root + "/Settings/GameLoopConfig.asset");
@@ -59,7 +64,7 @@ namespace FireDemo.EditorTools
 
             var playerPrefab = BuildPlayerPrefab(movementConfig, interactionConfig, healthConfig, actions, playerMaterial, visorMaterial);
             var prefabsList = RegisterNetworkPrefab(playerPrefab);
-            var propPrefabs = PropPrefabBuilder.BuildAll(interactionConfig);
+            var propPrefabs = PropPrefabBuilder.BuildAll(interactionConfig, electricConfig);
             foreach (var prefab in propPrefabs.Values) RegisterNetworkPrefab(prefab);
 
             var scene = EditorSceneManager.GetActiveScene();
@@ -98,6 +103,7 @@ namespace FireDemo.EditorTools
             SetRef(healthSystem, "_config", healthConfig);
             SetRef(healthSystem, "_fire", fire);
             SetRefs(healthSystem, "_ambulancePoints", level.Find(GreyboxLevelBuilder.AmbulancePointPath));
+            BuildWaterAndElectric(gameState.gameObject, level, fire, puddleConfig, electricConfig);
             BuildUi(bootstrap, context, fire);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -329,6 +335,31 @@ namespace FireDemo.EditorTools
             SetRef(vfx, "_flamePrefab", flame);
             SetRef(vfx, "_scorchPrefab", scorch);
             return fire;
+        }
+
+        /// <summary>Калюжі (сервер + локальний вигляд) і система струму на мережевому об'єкті гри.</summary>
+        static void BuildWaterAndElectric(GameObject game, Transform level, FireSystem fire,
+            PuddleConfig puddleConfig, ElectricConfig electricConfig)
+        {
+            var puddles = game.AddComponent<PuddleSystem>();
+            SetRef(puddles, "_config", puddleConfig);
+            SetRef(puddles, "_fire", fire);
+
+            var puddleVfx = game.AddComponent<PuddleVfx>();
+            SetRef(puddleVfx, "_puddles", puddles);
+            SetRef(puddleVfx, "_discPrefab", ElectricVfxBuilder.PuddleDisc);
+            SetRef(puddleVfx, "_sparksPrefab", ElectricVfxBuilder.Sparks);
+
+            var electric = level.Find(GreyboxLevelBuilder.ElectricGroupName);
+            var system = game.AddComponent<ElectricSystem>();
+            SetRef(system, "_config", electricConfig);
+            SetRef(system, "_puddles", puddles);
+            SetRef(system, "_fire", fire);
+            SetRefs(system, "_computers", electric.GetComponentsInChildren<PowerComputer>());
+            SetRefs(system, "_sockets", electric.GetComponentsInChildren<PowerSocket>());
+            SetRef(system, "_wirePanel", level.Find(GreyboxLevelBuilder.PolePanelPath).GetComponent<ElectricPanel>());
+            SetRef(system, "_wireAnchor", level.Find(GreyboxLevelBuilder.WireAnchorPath));
+            SetRef(system, "_shockSparksPrefab", ElectricVfxBuilder.Sparks);
         }
 
         static void BuildUi(NetworkBootstrap bootstrap, GameContext context, FireSystem fire)

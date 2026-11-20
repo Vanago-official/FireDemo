@@ -35,6 +35,7 @@ namespace FireDemo.Fire
         const byte EncodedIntact = 0;
         const byte EncodedBurntOut = 1;
         const byte EncodedBurningBase = 2;
+        const byte EncodedElectricalBase = EncodedBurningBase + IntensityLevels;
 
         readonly FireConfig _config;
         readonly Vector3[] _positions;
@@ -233,16 +234,19 @@ namespace FireDemo.Fire
 
         // ---------- Мережеве кодування ----------
 
-        /// <summary>Стан вузла в один байт: 0 — цілий, 1 — вигорів, 2.. — горить (рівень інтенсивності).</summary>
-        public byte Encode(int i) => Encode(_state[i], _intensity[i]);
+        /// <summary>
+        /// Стан вузла в один байт: 0 — цілий, 1 — вигорів, 2..17 — горить (рівень інтенсивності),
+        /// 18..33 — горить електричний вогонь.
+        /// </summary>
+        public byte Encode(int i) => Encode(_state[i], _intensity[i], _electrical[i]);
 
-        public static byte Encode(FireNodeState state, float intensity)
+        public static byte Encode(FireNodeState state, float intensity, bool electrical = false)
         {
             switch (state)
             {
                 case FireNodeState.Burning:
                     int level = Mathf.Clamp(Mathf.RoundToInt(intensity * (IntensityLevels - 1)), 0, IntensityLevels - 1);
-                    return (byte)(EncodedBurningBase + level);
+                    return (byte)((electrical ? EncodedElectricalBase : EncodedBurningBase) + level);
                 case FireNodeState.BurntOut:
                     return EncodedBurntOut;
                 default:
@@ -250,12 +254,16 @@ namespace FireDemo.Fire
             }
         }
 
-        public static FireNodeState Decode(byte value, out float intensity)
+        public static FireNodeState Decode(byte value, out float intensity) => Decode(value, out intensity, out _);
+
+        public static FireNodeState Decode(byte value, out float intensity, out bool electrical)
         {
             intensity = 0f;
+            electrical = false;
             if (value == EncodedIntact) return FireNodeState.Intact;
             if (value == EncodedBurntOut) return FireNodeState.BurntOut;
-            int level = Mathf.Min(value - EncodedBurningBase, IntensityLevels - 1);
+            electrical = value >= EncodedElectricalBase;
+            int level = Mathf.Min(value - (electrical ? EncodedElectricalBase : EncodedBurningBase), IntensityLevels - 1);
             // Мінімальний рівень показуємо не нулем — вогонь же горить.
             intensity = Mathf.Max(1f / (IntensityLevels - 1), level / (float)(IntensityLevels - 1));
             return FireNodeState.Burning;

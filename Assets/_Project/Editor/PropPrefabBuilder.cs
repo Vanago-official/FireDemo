@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FireDemo.Electric;
 using FireDemo.Interaction;
 using FireDemo.Tools;
 using Unity.Netcode;
@@ -18,7 +19,7 @@ namespace FireDemo.EditorTools
         const string PrefabFolder = Root + "/Prefabs/Props";
 
         /// <summary>Будує всі префаби. Ключ — префікс імені точки в PropPoints.</summary>
-        public static Dictionary<string, GameObject> BuildAll(InteractionConfig config)
+        public static Dictionary<string, GameObject> BuildAll(InteractionConfig config, ElectricConfig electricConfig)
         {
             if (!AssetDatabase.IsValidFolder(PrefabFolder)) AssetDatabase.CreateFolder(Root + "/Prefabs", "Props");
 
@@ -26,12 +27,17 @@ namespace FireDemo.EditorTools
             var crateMat = LitMaterial("Prop_Crate", new Color(0.66f, 0.5f, 0.32f));
             var toolMat = LitMaterial("Prop_Tool", new Color(1f, 0.5f, 0.1f));
             var markerMat = UnlitMaterial("Prop_PingMarker", new Color(1f, 0.25f, 0.2f));
+            var dryerMat = LitMaterial("Prop_HairDryer", new Color(1f, 0.5f, 0.72f));
+            var wireMat = LitMaterial("Prop_WireTip", new Color(0.15f, 0.15f, 0.16f));
+            var copperMat = LitMaterial("Prop_Copper", new Color(0.85f, 0.5f, 0.25f));
 
             return new Dictionary<string, GameObject>
             {
                 ["Rock"] = BuildRock(config, rockMat),
                 ["Crate"] = BuildCrate(config, crateMat),
                 ["TestTool"] = BuildTestTool(config, toolMat, markerMat),
+                ["HairDryer"] = BuildHairDryer(config, dryerMat),
+                ["LiveWire"] = BuildLiveWire(config, electricConfig, wireMat, copperMat),
             };
         }
 
@@ -65,6 +71,82 @@ namespace FireDemo.EditorTools
             var tool = root.AddComponent<TestTool>();
             var so = new SerializedObject(tool);
             so.FindProperty("_markerMaterial").objectReferenceValue = markerMaterial;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return Save(root);
+        }
+
+        /// <summary>Фен: корпус, ручка, сопло; шнур з вилкою звисає, коли не в розетці.</summary>
+        static GameObject BuildHairDryer(InteractionConfig config, Material material)
+        {
+            var root = NewNetworkBody("HairDryer", mass: 0.6f, pickup: true, CollisionDetectionMode.ContinuousDynamic);
+            var box = root.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, -0.02f, 0f);
+            box.size = new Vector3(0.1f, 0.22f, 0.26f);
+            Visual(root.transform, PrimitiveType.Cube, new Vector3(0f, 0.03f, 0f), new Vector3(0.09f, 0.09f, 0.22f), material);
+            Visual(root.transform, PrimitiveType.Cube, new Vector3(0f, -0.06f, -0.05f), new Vector3(0.06f, 0.14f, 0.06f), material);
+            var nozzle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            nozzle.name = "Nozzle";
+            Object.DestroyImmediate(nozzle.GetComponent<Collider>());
+            nozzle.transform.SetParent(root.transform, false);
+            nozzle.transform.localPosition = new Vector3(0f, 0.03f, 0.13f);
+            nozzle.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            nozzle.transform.localScale = new Vector3(0.06f, 0.03f, 0.06f);
+            nozzle.GetComponent<MeshRenderer>().sharedMaterial = material;
+            AddPickup(root, config, "hair dryer");
+
+            var cordAnchor = new GameObject("CordAnchor").transform;
+            cordAnchor.SetParent(root.transform, false);
+            cordAnchor.localPosition = new Vector3(0f, -0.13f, -0.05f);
+            var cordGo = new GameObject("DanglingCord");
+            cordGo.transform.SetParent(root.transform, false);
+            var cord = ElectricVfxBuilder.AddCable(cordGo, 0.015f);
+
+            var dryer = root.AddComponent<HairDryer>();
+            var so = new SerializedObject(dryer);
+            so.FindProperty("_cordAnchor").objectReferenceValue = cordAnchor;
+            so.FindProperty("_danglingCord").objectReferenceValue = cord;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return Save(root);
+        }
+
+        /// <summary>Кінець дроту від опори: ізольований наконечник з мідними жилами, іскрить під струмом.</summary>
+        static GameObject BuildLiveWire(InteractionConfig config, ElectricConfig electricConfig, Material material, Material copper)
+        {
+            var root = NewNetworkBody("LiveWire", mass: 1f, pickup: true, CollisionDetectionMode.ContinuousDynamic);
+            var capsule = root.AddComponent<CapsuleCollider>();
+            capsule.direction = 2;
+            capsule.radius = 0.05f;
+            capsule.height = 0.35f;
+            var tip = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            tip.name = "Tip";
+            Object.DestroyImmediate(tip.GetComponent<Collider>());
+            tip.transform.SetParent(root.transform, false);
+            tip.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            tip.transform.localScale = new Vector3(0.06f, 0.14f, 0.06f);
+            tip.GetComponent<MeshRenderer>().sharedMaterial = material;
+            Visual(root.transform, PrimitiveType.Sphere, new Vector3(0f, 0f, 0.16f), Vector3.one * 0.07f, copper);
+            AddPickup(root, config, "live wire");
+
+            var tail = new GameObject("Tail").transform;
+            tail.SetParent(root.transform, false);
+            tail.localPosition = new Vector3(0f, 0f, -0.14f);
+            var lineGo = new GameObject("Line");
+            lineGo.transform.SetParent(root.transform, false);
+            var line = ElectricVfxBuilder.AddCable(lineGo, 0.03f);
+
+            var sparks = (ParticleSystem)PrefabUtility.InstantiatePrefab(ElectricVfxBuilder.Sparks, root.transform);
+            sparks.transform.localPosition = new Vector3(0f, 0f, 0.16f);
+            var shape = sparks.shape;
+            shape.radius = 0.04f;
+            var emission = sparks.emission;
+            emission.rateOverTime = 15f;
+
+            var wire = root.AddComponent<LiveWire>();
+            var so = new SerializedObject(wire);
+            so.FindProperty("_config").objectReferenceValue = electricConfig;
+            so.FindProperty("_line").objectReferenceValue = line;
+            so.FindProperty("_sparks").objectReferenceValue = sparks;
+            so.FindProperty("_tail").objectReferenceValue = tail;
             so.ApplyModifiedPropertiesWithoutUndo();
             return Save(root);
         }

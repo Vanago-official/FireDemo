@@ -88,6 +88,18 @@ namespace FireDemo.Fire
             return FireSimulation.Decode(_cells[i], out intensity);
         }
 
+        /// <summary>Стан вузла з мережевого списку + чи це електричний вогонь.</summary>
+        public FireNodeState GetNodeState(int i, out float intensity, out bool electrical)
+        {
+            if (_cells == null || i >= _cells.Count)
+            {
+                intensity = 0f;
+                electrical = false;
+                return FireNodeState.Intact;
+            }
+            return FireSimulation.Decode(_cells[i], out intensity, out electrical);
+        }
+
         /// <summary>Скільки вузлів зараз горить (за мережевим станом).</summary>
         public int BurningCount
         {
@@ -122,6 +134,14 @@ namespace FireDemo.Fire
             var result = _simulation.ApplyCooling(point, radius, amount);
             if (result.Extinguished > 0) Publish();
             return result;
+        }
+
+        /// <summary>[Server] Позначити вузол електричним (поруч живе джерело струму).</summary>
+        public void SetElectrical(int i, bool value)
+        {
+            if (!IsServer || _simulation == null || _simulation.IsElectrical(i) == value) return;
+            _simulation.SetElectrical(i, value);
+            Publish();
         }
 
         // ---------- Сервер ----------

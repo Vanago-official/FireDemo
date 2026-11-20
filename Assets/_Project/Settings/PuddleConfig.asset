@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb9f5b1f68c0330c1b180ae8dbce5619, type: 3}
+  m_Name: PuddleConfig
+  m_EditorClassIdentifier: FireDemo::FireDemo.Water.PuddleConfig
+  MaxPuddles: 32
+  RadiusPerSqrtVolume: 0.5
+  MinRadius: 0.25
+  MaxRadius: 3
+  SpreadSpeed: 0.4
+  MergeMargin: 0.3
+  HeightTolerance: 0.4
+  TickInterval: 0.2
+  FireCoolingPerTick: 2

@@ -20,6 +20,9 @@ namespace FireDemo.Fire
         [Tooltip("Пляма кіптяви на вигорілому вузлі (без колайдера).")]
         [SerializeField] GameObject _scorchPrefab;
         [SerializeField] Color _lightColor = new(1f, 0.55f, 0.2f);
+        [Tooltip("Колір полум'я електричного вогню (замість звичайного).")]
+        [SerializeField] Color _electricalFlameA = new(0.75f, 0.9f, 1f);
+        [SerializeField] Color _electricalFlameB = new(0.3f, 0.5f, 1f);
         [SerializeField, Min(0f)] float _lightIntensity = 3f;
         [SerializeField, Min(0.5f)] float _lightRange = 6f;
 
@@ -27,6 +30,8 @@ namespace FireDemo.Fire
         {
             public ParticleSystem System;
             public float BaseRate;
+            public ParticleSystem.MinMaxGradient BaseColor;
+            public bool Electrical;
             public int Node = -1;
         }
 
@@ -46,7 +51,7 @@ namespace FireDemo.Fire
             {
                 var system = Instantiate(_flamePrefab, transform);
                 system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                _flames[i] = new Flame { System = system, BaseRate = system.emission.rateOverTimeMultiplier };
+                _flames[i] = new Flame { System = system, BaseRate = system.emission.rateOverTimeMultiplier, BaseColor = system.main.startColor };
             }
 
             _lights = new Light[config.MaxFireLights];
@@ -115,7 +120,13 @@ namespace FireDemo.Fire
                     flame.System.transform.position = _fire.NodePosition(node);
                     flame.System.Play(true);
                 }
-                _fire.GetNodeState(node, out float intensity);
+                _fire.GetNodeState(node, out float intensity, out bool electrical);
+                if (flame.Electrical != electrical)
+                {
+                    flame.Electrical = electrical;
+                    var main = flame.System.main;
+                    main.startColor = electrical ? new ParticleSystem.MinMaxGradient(_electricalFlameA, _electricalFlameB) : flame.BaseColor;
+                }
                 var emission = flame.System.emission;
                 emission.rateOverTimeMultiplier = flame.BaseRate * Mathf.Lerp(0.3f, 1f, intensity);
                 flame.System.transform.localScale = Vector3.one * Mathf.Lerp(0.6f, 1.2f, intensity);

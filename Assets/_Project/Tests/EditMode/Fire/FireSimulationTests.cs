@@ -187,6 +187,19 @@ namespace FireDemo.Tests.Fire
         }
 
         [Test]
+        public void Encode_KeepsElectricalFlag()
+        {
+            var state = FireSimulation.Decode(FireSimulation.Encode(FireNodeState.Burning, 1f, true), out float intensity, out bool electrical);
+            Assert.AreEqual(FireNodeState.Burning, state);
+            Assert.IsTrue(electrical);
+            Assert.AreEqual(1f, intensity, 1e-5);
+            FireSimulation.Decode(FireSimulation.Encode(FireNodeState.Burning, 0.5f, false), out _, out bool plain);
+            Assert.IsFalse(plain);
+            FireSimulation.Decode(FireSimulation.Encode(FireNodeState.Intact, 0f, true), out _, out bool intact);
+            Assert.IsFalse(intact, "Цілий вузол не «електричний вогонь»");
+        }
+
+        [Test]
         public void Encode_RoundTrips()
         {
             Assert.AreEqual(FireNodeState.Intact, FireSimulation.Decode(FireSimulation.Encode(FireNodeState.Intact, 0f), out _));

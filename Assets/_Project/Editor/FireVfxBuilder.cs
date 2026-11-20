@@ -27,7 +27,7 @@ namespace FireDemo.EditorTools
             return (BuildFlamePrefab(flameMat, smokeMat), BuildScorchPrefab(scorchMat));
         }
 
-        static Texture2D LoadOrCreateSoftCircle()
+        internal static Texture2D LoadOrCreateSoftCircle()
         {
             var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePath);
             if (existing != null) return existing;
@@ -54,7 +54,7 @@ namespace FireDemo.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePath);
         }
 
-        static Material ParticleMaterial(string name, Texture texture, Color color, bool additive)
+        internal static Material ParticleMaterial(string name, Texture texture, Color color, bool additive)
         {
             string path = $"{VfxRoot}/{name}.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);

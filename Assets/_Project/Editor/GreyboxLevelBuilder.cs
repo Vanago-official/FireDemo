@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FireDemo.Electric;
 using FireDemo.Fire;
 using FireDemo.Interaction;
 using Unity.Netcode;
@@ -28,6 +29,12 @@ namespace FireDemo.EditorTools
         /// <summary>Шлях (від кореня Level) до точки біля швидкої, куди несуть збитого товариша.</summary>
         public const string AmbulancePointPath = "Yard/AmbulancePoint";
 
+        // Електрика (шляхи від кореня Level).
+        public const string HousePanelPath = "Electric/HousePanel";
+        public const string PolePanelPath = "Electric/PolePanel";
+        public const string WireAnchorPath = "Electric/WireAnchor";
+        public const string ElectricGroupName = "Electric";
+
         // Будинок: x -6..6, z 2..11 (вхід з півдня, з боку спавну).
         const float HouseMinX = -6f, HouseMaxX = 6f, HouseMinZ = 2f, HouseMaxZ = 11f;
         const float CorridorHalfWidth = 1f;
@@ -35,6 +42,7 @@ namespace FireDemo.EditorTools
         Material _ground, _floor, _wall, _accent, _roof, _leaf, _window;
         GreyboxConfig _config;
         OpenableConfig _openableConfig;
+        ElectricConfig _electricConfig;
         Transform _root;
 
         public static GreyboxConfig LoadOrCreateConfig()
@@ -93,10 +101,18 @@ namespace FireDemo.EditorTools
                 AssetDatabase.CreateAsset(_openableConfig, OpenableConfigPath);
             }
 
+            _electricConfig = AssetDatabase.LoadAssetAtPath<ElectricConfig>(Root + "/Settings/ElectricConfig.asset");
+            if (_electricConfig == null)
+            {
+                _electricConfig = ScriptableObject.CreateInstance<ElectricConfig>();
+                AssetDatabase.CreateAsset(_electricConfig, Root + "/Settings/ElectricConfig.asset");
+            }
+
             _root = new GameObject("Level").transform;
             BuildYard();
             BuildHouse();
             BuildFireNodes();
+            BuildElectric();
             BuildTestCorner();
             BuildPropPoints();
             return _root;
@@ -367,6 +383,161 @@ namespace FireDemo.EditorTools
             Node(new Vector3(HouseMaxX - t * 0.5f - 0.27f, 0.3f, 10f), 1.5f);
         }
 
+        // ---------- Електрика ----------
+
+        /// <summary>
+        /// Щиток у коридорі живить дві розетки й комп'ютер; опора з окремим щитком у дворі — дріт.
+        /// Усе — in-scene мережеві об'єкти.
+        /// </summary>
+        void BuildElectric()
+        {
+            var group = Group(ElectricGroupName);
+            var dark = LoadOrCreateMaterial("Greybox_Dark", new Color(0.12f, 0.12f, 0.14f));
+            var indicator = LoadOrCreateMaterial("Greybox_Indicator", new Color(0.2f, 1f, 0.3f));
+            float wallFace = CorridorHalfWidth + _config.WallThickness * 0.5f + 0.01f;
+
+            var housePanel = Panel(group, "HousePanel", new Vector3(-wallFace, 1.4f, 5.8f), Vector3.right, dark, indicator);
+
+            // Розетки: західна стіна південно-західної кімнати і східна стіна східної кімнати.
+            float outerFace = _config.WallThickness * 0.5f + 0.01f;
+            Socket(group, "SocketWest", new Vector3(HouseMinX + outerFace, 0.45f, 3.2f), Vector3.right, housePanel, dark);
+            Socket(group, "SocketEast", new Vector3(HouseMaxX - outerFace, 0.45f, 4.0f), Vector3.left, housePanel, dark);
+
+            // Стіл з комп'ютером у північно-західній кімнаті, біля задньої стіни.
+            float backFace = HouseMaxZ - _config.WallThickness * 0.5f;
+            Box(group, "Desk", new Vector3(-4.5f, 0.375f, backFace - 0.4f), new Vector3(1.4f, 0.75f, 0.7f), _leaf);
+            Computer(group, new Vector3(-4.5f, 0.75f, backFace - 0.35f), housePanel, dark);
+
+            // Опора у дворі на захід від будинку: свій щиток біля землі, дріт звисає згори.
+            var pole = new Vector3(-11f, 0f, 5f);
+            Box(group, "Pole", pole + new Vector3(0f, 3f, 0f), new Vector3(0.25f, 6f, 0.25f), _accent);
+            Panel(group, "PolePanel", pole + new Vector3(0f, 1.3f, -0.14f), Vector3.back, dark, indicator);
+            var anchor = new GameObject("WireAnchor").transform;
+            anchor.SetParent(group, false);
+            anchor.position = pole + new Vector3(0f, 5.6f, 0f);
+        }
+
+        ElectricPanel Panel(Transform parent, string name, Vector3 position, Vector3 normal, Material body, Material indicator)
+        {
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.SetPositionAndRotation(position, Quaternion.LookRotation(normal, Vector3.up));
+            root.AddComponent<NetworkObject>();
+
+            var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            box.name = "Box";
+            box.transform.SetParent(root.transform, false);
+            box.transform.localScale = new Vector3(0.4f, 0.5f, 0.1f);
+            box.GetComponent<MeshRenderer>().sharedMaterial = body;
+
+            var lever = new GameObject("Lever").transform;
+            lever.SetParent(root.transform, false);
+            lever.localPosition = new Vector3(-0.05f, 0f, 0.06f);
+            var handle = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            handle.name = "Handle";
+            Object.DestroyImmediate(handle.GetComponent<Collider>());
+            handle.transform.SetParent(lever, false);
+            handle.transform.localPosition = new Vector3(0f, 0.07f, 0.02f);
+            handle.transform.localScale = new Vector3(0.05f, 0.15f, 0.04f);
+            handle.GetComponent<MeshRenderer>().sharedMaterial = _leaf;
+
+            var lamp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            lamp.name = "Indicator";
+            Object.DestroyImmediate(lamp.GetComponent<Collider>());
+            lamp.transform.SetParent(root.transform, false);
+            lamp.transform.localPosition = new Vector3(0.12f, 0.17f, 0.055f);
+            lamp.transform.localScale = new Vector3(0.06f, 0.06f, 0.02f);
+            lamp.GetComponent<MeshRenderer>().sharedMaterial = indicator;
+
+            var panel = root.AddComponent<ElectricPanel>();
+            var so = new SerializedObject(panel);
+            so.FindProperty("_initialState").boolValue = true;
+            so.FindProperty("_lever").objectReferenceValue = lever;
+            so.FindProperty("_indicator").objectReferenceValue = lamp.GetComponent<MeshRenderer>();
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return panel;
+        }
+
+        // Темна плашка з двома отворами — помітна на білій стіні.
+        void Socket(Transform parent, string name, Vector3 position, Vector3 normal, ElectricPanel panel, Material body)
+        {
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.SetPositionAndRotation(position, Quaternion.LookRotation(normal, Vector3.up));
+            root.AddComponent<NetworkObject>();
+
+            var plate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            plate.name = "Plate";
+            plate.transform.SetParent(root.transform, false);
+            plate.transform.localPosition = new Vector3(0f, 0f, 0.015f);
+            plate.transform.localScale = new Vector3(0.15f, 0.12f, 0.03f);
+            plate.GetComponent<MeshRenderer>().sharedMaterial = body;
+            foreach (float x in new[] { -0.025f, 0.025f })
+            {
+                var hole = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                hole.name = "Hole";
+                Object.DestroyImmediate(hole.GetComponent<Collider>());
+                hole.transform.SetParent(root.transform, false);
+                hole.transform.localPosition = new Vector3(x, 0f, 0.031f);
+                hole.transform.localScale = new Vector3(0.015f, 0.015f, 0.002f);
+                hole.GetComponent<MeshRenderer>().sharedMaterial = _wall;
+            }
+
+            var plug = new GameObject("PlugPoint").transform;
+            plug.SetParent(root.transform, false);
+            plug.localPosition = new Vector3(0f, 0f, 0.035f);
+            var cordGo = new GameObject("Cord");
+            cordGo.transform.SetParent(root.transform, false);
+            var cord = ElectricVfxBuilder.AddCable(cordGo, 0.015f);
+
+            var socket = root.AddComponent<PowerSocket>();
+            var so = new SerializedObject(socket);
+            so.FindProperty("_config").objectReferenceValue = _electricConfig;
+            so.FindProperty("_panel").objectReferenceValue = panel;
+            so.FindProperty("_plugPoint").objectReferenceValue = plug;
+            so.FindProperty("_cord").objectReferenceValue = cord;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        void Computer(Transform parent, Vector3 position, ElectricPanel panel, Material body)
+        {
+            var root = new GameObject("Computer");
+            root.transform.SetParent(parent, false);
+            // Обличчям у кімнату (−z).
+            root.transform.SetPositionAndRotation(position, Quaternion.LookRotation(Vector3.back, Vector3.up));
+            root.AddComponent<NetworkObject>();
+
+            var monitor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            monitor.name = "Monitor";
+            monitor.transform.SetParent(root.transform, false);
+            monitor.transform.localPosition = new Vector3(0f, 0.25f, 0f);
+            monitor.transform.localScale = new Vector3(0.5f, 0.36f, 0.08f);
+            monitor.GetComponent<MeshRenderer>().sharedMaterial = body;
+
+            var screen = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            screen.name = "Screen";
+            Object.DestroyImmediate(screen.GetComponent<Collider>());
+            screen.transform.SetParent(root.transform, false);
+            screen.transform.localPosition = new Vector3(0f, 0.25f, 0.045f);
+            screen.transform.localScale = new Vector3(0.44f, 0.3f, 0.01f);
+            screen.GetComponent<MeshRenderer>().sharedMaterial = _wall;
+
+            var stand = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            stand.name = "Stand";
+            Object.DestroyImmediate(stand.GetComponent<Collider>());
+            stand.transform.SetParent(root.transform, false);
+            stand.transform.localPosition = new Vector3(0f, 0.035f, 0f);
+            stand.transform.localScale = new Vector3(0.2f, 0.07f, 0.15f);
+            stand.GetComponent<MeshRenderer>().sharedMaterial = body;
+
+            var computer = root.AddComponent<PowerComputer>();
+            var so = new SerializedObject(computer);
+            so.FindProperty("_initialState").boolValue = true;
+            so.FindProperty("_panel").objectReferenceValue = panel;
+            so.FindProperty("_screen").objectReferenceValue = screen.GetComponent<MeshRenderer>();
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         // ---------- Точки спавну предметів ----------
 
         void BuildPropPoints()
@@ -389,6 +560,9 @@ namespace FireDemo.EditorTools
             Point("Crate", 0, new Vector3(3f, 0.45f, -6f));
             Point("Crate", 1, new Vector3(4.5f, 0.45f, -6f), 20f);
             Point("Crate", 2, new Vector3(-3.5f, 0.45f, 3.5f), -10f);
+            // Фен — у східній кімнаті біля розетки; кінець дроту — під опорою у дворі.
+            Point("HairDryer", 0, new Vector3(5.2f, 0.3f, 4.6f));
+            Point("LiveWire", 0, new Vector3(-10.5f, 0.2f, 3.8f));
             // Камінь на полиці західної шафки.
             Point("Rock", 3, new Vector3(HouseMinX + _config.WallThickness * 0.5f + 0.27f, 1.05f, 5.5f));
         }
