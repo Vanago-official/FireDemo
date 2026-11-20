@@ -15,9 +15,9 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 - **Core** не залежить ні від чого в проєкті.
 - **Ядро** (`Core`, `Net`, `Player`, `Interaction`, `Tools`) не знає про фічі. Фічі підключаються
   до ядра через інтерфейси (`IInteractable`, `IReleaseHandler`, `ITool`, `IToolGauge`, `IContinuousAimTool`, `IHandsBlocker`,
-  `IMovementModifier`, `IMovementConstraint`, `ILocalPlayerStatus`) і події `GameEvents`.
+  `IMovementModifier`, `IMovementConstraint`, `IMovementPush`, `ILookDisturbance`, `IRagdollForce`, `ILocalPlayerStatus`) і події `GameEvents`.
 - **Фічі** можуть залежати від ядра і від інших фіч, але без циклів:
-  `Health → Fire`, `Water → Fire`, `Rope → Player`, `Electric → Fire, Water, Health, Rope`, `Extinguish → Fire, Water, Electric, Health`, `Hose → Extinguish, Fire, Water, Electric, Health, Rope`, `Axe → Health, Hose`.
+  `Health → Fire`, `Water → Fire`, `Rope → Player`, `Electric → Fire, Water, Health, Rope`, `Extinguish → Fire, Water, Electric, Health`, `Hose → Extinguish, Fire, Water, Electric, Health, Rope`, `Axe → Health, Hose`, `Impact → Health, Axe`.
 - `UI` читає дані через `GameContext` та інтерфейси; посилання на системи фіч (напр. `FireSystem`) — серіалізовані поля.
 
 ## Мережа (Netcode for GameObjects 2.x)
@@ -40,7 +40,9 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 | `GameStateMachine` / `GameStateController` | Core | Lobby → Playing → Results → Lobby; таймер за серверним часом; `EndRound(outcome)` для фіч |
 | `PropSpawner` | Core | Сервер спавнить предмети в точках `PropPoints` і перестворює їх щораунду |
 | `NetworkBootstrap` | Net | Host / Join / Leave, транспорт, спавн гравців |
-| `PlayerController` / `PlayerMotor` | Player | FP-рух на `CharacterController` (чиста логіка + адаптер); множники швидкості з `IMovementModifier` |
+| `PlayerController` / `PlayerMotor` | Player | FP-рух на `CharacterController` (чиста логіка + адаптер); інерція й занос; множники швидкості з `IMovementModifier`, знесення з `IMovementPush`, збиття прицілу з `ILookDisturbance` |
+| `PlayerCamera` / `CameraSpring` / `CameraShake` | Player | Камера власника: пружина (нахил, присідання, похитування), тремтіння, згладжене кувиркання в нокдауні |
+| `PlayerFeedback` | Player | Тремтіння камери: сервер → `ShakeRpc` власнику, локальні системи — напряму |
 | `PlayerPhysicsBody` | Player | Режими тіла: Walking / Ragdoll / Attached |
 | `PlayerInteractor` | Interaction | Промінь з очей, E — взаємодія/підбір, ЛКМ — нести, Q — скинути/кинути; поважає `IHandsBlocker` |
 | `IInteractable` | Interaction | `Prompt`, `CanInteract`, `Interact(InteractionContext)` (на сервері) |

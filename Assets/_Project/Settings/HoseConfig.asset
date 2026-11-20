@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: HoseConfig
   m_EditorClassIdentifier: FireDemo::FireDemo.Hose.HoseConfig
   HoseLength: 15
+  HoseStiffness: 0.92
   Range: 10
   TickInterval: 0.1
   CoolingRadius: 1.4
@@ -23,8 +24,56 @@ MonoBehaviour:
   PressureDecaySeconds: 2.5
   ControlRegainLevel: 0.6
   FlingInterval: 0.7
-  FlingImpulse: 7
+  FlingImpulse: 1.5
   FlingKnockSeconds: 1.2
   HelpRange: 2.5
-  LooseThrust: 60
-  LooseJitter: 35
+  LooseThrust: 150
+  LooseJitter: 60
+  LooseWhipTorque: 80
+  LooseWhipFrequency: 0.8
+  LooseLift: 70
+  LooseMaxAngularVelocity: 22
+  LooseYankTorque: 220
+  LooseYankThreshold: 0.68
+  LooseYankFrequency: 1.6
+  LooseRollTorque: 12
+  ReactionAcceleration: 9
+  RecoilBase: 0.25
+  NozzleWobbleTorque: 900
+  NozzleWobbleFrequency: 0.9
+  NozzleYankTorque: 5000
+  NozzleYankThreshold: 0.7
+  NozzleYankFrequency: 1.3
+  NozzleRiseTorque: 250
+  NozzleHoldStiffness: 70
+  NozzleMinGrip: 0.25
+  NozzleDamping: 0.45
+  NozzleMaxAngle: 50
+  LookCoupling: 0.7
+  HoldShake: {x: 0.1, y: 0.4}
+  YankShake: 0.5
+  OverpowerAcceleration: 22
+  OverpowerLift: 10
+  OverpowerWhipFrequency: 0.6
+  LeashSpring: 30
+  BurstChancePerSecond: 0.005
+  BlastRadius: 3
+  BlastImpulse: 9
+  BlastKnockSeconds: 2
+  GeyserRadius: 0.8
+  GeyserHeight: 6
+  GeyserLiftImpulse: 11
+  GeyserKnockSeconds: 1.5
+  GeyserCoolingRadius: 2.5
+  GeyserCoolingPerSecond: 0.6
+  GeyserWaterPerSecond: 1.5
+  GeyserSplashRadius: 1.2
+  OutletRange: 6
+  OutletCoolingRadius: 1
+  OutletCoolingPerSecond: 0.7
+  OutletWaterPerSecond: 1
+  OutletKnockRange: 2
+  OutletKnockImpulse: 6
+  OutletKnockSeconds: 1.2
+  ConnectorTickInterval: 0.1
+  WaterKnockCooldown: 1.5

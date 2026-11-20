@@ -239,6 +239,8 @@ GameObject:
   - component: {fileID: 5793604630918072198}
   - component: {fileID: 7402385092785602404}
   - component: {fileID: 1502632709714332322}
+  - component: {fileID: 6153711054767527941}
+  - component: {fileID: 4964617087700141352}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -427,6 +429,13 @@ MonoBehaviour:
   _ragdollCollider: {fileID: 4485765112278100628}
   _pendingImpulseTimeout: 1
   _tumble: 4
+  _friction: 0.7
+  _bounciness: 0.15
+  _angularDamping: 1.2
+  _linearDamping: 0.05
+  _maxAngularVelocity: 12
+  _impactMinSpeed: 2
+  _getUpSeconds: 0.6
 --- !u!114 &531916560314167862
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -561,6 +570,7 @@ MonoBehaviour:
   _input: {fileID: 531916560314167862}
   _interactor: {fileID: 6707417045265322557}
   _health: {fileID: 6854631067311108697}
+  _feedback: {fileID: 6153711054767527941}
 --- !u!114 &4346768810418397408
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -633,3 +643,35 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 08e700ae0b1001c64ab0f9171f2ef45b, type: 2}
   _health: {fileID: 6854631067311108697}
+--- !u!114 &6153711054767527941
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8484746706450496093}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1319df32b4e01f6d6b4a3a22a15ea15e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Player.PlayerFeedback
+  ShowTopMostFoldoutHeaderGroup: 1
+  _camera: {fileID: 365881649651920957}
+--- !u!114 &4964617087700141352
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8484746706450496093}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 920f06bd28491a5ee8803f35a5e7ffd5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Health.PlayerFallDamage
+  ShowTopMostFoldoutHeaderGroup: 1
+  _config: {fileID: 11400000, guid: 7761040c21aa00af6b8f9b3dd2054ee3, type: 2}
+  _controller: {fileID: 676823175367143991}
+  _physicsBody: {fileID: 5560711036896000466}
+  _health: {fileID: 6854631067311108697}
+  _feedback: {fileID: 6153711054767527941}

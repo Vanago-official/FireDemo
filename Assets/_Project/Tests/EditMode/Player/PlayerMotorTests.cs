@@ -119,6 +119,32 @@ namespace FireDemo.Tests.Player
         }
 
         [Test]
+        public void GroundFlicker_IsNotLanding()
+        {
+            var motor = new PlayerMotor(_config);
+            Settle(motor, Forward(sprint: true));
+            // Один кадр «у повітрі» на стику підлоги.
+            motor.Step(Forward(sprint: true), 0f, false, true, 0.02f);
+            motor.Step(Forward(sprint: true), 0f, true, true, 0.02f);
+            Assert.AreEqual(0f, motor.LandingSpeed);
+        }
+
+        [Test]
+        public void Push_HasInertia_AndFades()
+        {
+            var motor = new PlayerMotor(_config);
+            Settle(motor, default);
+            // Ривок: 0.1 с сильної сили назад, потім нічого.
+            for (int i = 0; i < 5; i++) motor.Step(default, 0f, true, true, 0.02f, 1f, new Vector3(0f, 0f, -30f));
+            Assert.Less(motor.HorizontalVelocity.z, -1.5f);
+            // Розгін гравця цю швидкість не «з'їдає» одразу — гасне тертям.
+            var v = motor.Step(default, 0f, true, true, 0.02f);
+            Assert.Less(v.z, -1f);
+            v = Settle(motor, default);
+            Assert.AreEqual(0f, v.z, 1e-3f);
+        }
+
+        [Test]
         public void LimitHorizontal_CutsToActual()
         {
             var motor = new PlayerMotor(_config);

@@ -42,11 +42,11 @@ namespace FireDemo.Hose
         [Range(0f, 0.99f)] public float ControlRegainLevel = 0.6f;
 
         [Header("Шланг переміг")]
-        [Tooltip("Як часто кидає гравця, поки смуга повна, с.")]
+        [Tooltip("Як часто сервер подовжує нокдаун (і підкидає), поки смуга повна, с.")]
         [Min(0.1f)] public float FlingInterval = 0.7f;
 
-        [Tooltip("Сила кидка (зміна швидкості), м/с.")]
-        [Min(0f)] public float FlingImpulse = 7f;
+        [Tooltip("Підкидання вгору при кожному подовженні, м/с. Волочить тіло власник (сили — нижче).")]
+        [Min(0f)] public float FlingImpulse = 1.5f;
 
         [Tooltip("Скільки секунд гравець лежить після кидка (продовжується наступним кидком).")]
         [Min(0.1f)] public float FlingKnockSeconds = 1.2f;
@@ -57,10 +57,94 @@ namespace FireDemo.Hose
 
         [Header("Відпущений шланг")]
         [Tooltip("Реактивна сила струменя на відпущений шланг, Н.")]
-        [Min(0f)] public float LooseThrust = 60f;
+        [Min(0f)] public float LooseThrust = 150f;
 
         [Tooltip("Випадкове смикання відпущеного шланга, Н.")]
-        [Min(0f)] public float LooseJitter = 35f;
+        [Min(0f)] public float LooseJitter = 60f;
+
+        [Tooltip("Крутний момент, що хльоще наконечником з боку в бік, Н·м (при повному напорі).")]
+        [Min(0f)] public float LooseWhipTorque = 80f;
+
+        [Tooltip("Як швидко змінюється напрям хльостання, разів за секунду.")]
+        [Min(0.05f)] public float LooseWhipFrequency = 0.8f;
+
+        [Tooltip("Підкидання наконечника при повному напорі, Н (шланг злітає й гупає об землю).")]
+        [Min(0f)] public float LooseLift = 70f;
+
+        [Tooltip("Найбільша кутова швидкість відпущеного шланга, рад/с.")]
+        [Min(1f)] public float LooseMaxAngularVelocity = 22f;
+
+        [Header("Ривки відпущеного шланга")]
+        [Tooltip("Різкий ривок наконечника, Н·м (при повному напорі).")]
+        [Min(0f)] public float LooseYankTorque = 220f;
+
+        [Tooltip("Поріг шуму для ривка 0..1: вище — рідше.")]
+        [Range(0f, 0.99f)] public float LooseYankThreshold = 0.68f;
+
+        [Tooltip("Як часто «пробує» смикнути, разів за секунду.")]
+        [Min(0.05f)] public float LooseYankFrequency = 1.6f;
+
+        [Tooltip("Обертання шланга навколо власної осі, Н·м.")]
+        [Min(0f)] public float LooseRollTorque = 12f;
+
+        [Header("Напір у руках: наконечник (кути — градуси)")]
+        [Tooltip("Реакція струменя: прискорення гравця проти наконечника при повному напорі, м/с².")]
+        [Min(0f)] public float ReactionAcceleration = 9f;
+
+        [Tooltip("Частка реакції при нульовому напорі (вода вже йде).")]
+        [Range(0f, 1f)] public float RecoilBase = 0.25f;
+
+        [Tooltip("Плавне розгойдування наконечника при повному напорі, °/с².")]
+        [Min(0f)] public float NozzleWobbleTorque = 900f;
+
+        [Tooltip("Як швидко змінюється напрям розгойдування, разів за секунду.")]
+        [Min(0.05f)] public float NozzleWobbleFrequency = 0.9f;
+
+        [Tooltip("Різкий ривок наконечника при повному напорі, °/с².")]
+        [Min(0f)] public float NozzleYankTorque = 5000f;
+
+        [Tooltip("Поріг шуму для ривка 0..1: вище — рідше.")]
+        [Range(0f, 0.99f)] public float NozzleYankThreshold = 0.7f;
+
+        [Tooltip("Як часто «пробує» смикнути, разів за секунду.")]
+        [Min(0.05f)] public float NozzleYankFrequency = 1.3f;
+
+        [Tooltip("Наконечник задирає вгору при повному напорі, °/с².")]
+        [Min(0f)] public float NozzleRiseTorque = 250f;
+
+        [Tooltip("Як міцно руки тримають наконечник при нульовому напорі, 1/с².")]
+        [Min(1f)] public float NozzleHoldStiffness = 70f;
+
+        [Tooltip("Частка хватки при повному напорі (менше — більше мотає).")]
+        [Range(0.05f, 1f)] public float NozzleMinGrip = 0.25f;
+
+        [Tooltip("Загасання хватки (1 — без коливань, менше — пружинить).")]
+        [Range(0.05f, 2f)] public float NozzleDamping = 0.45f;
+
+        [Tooltip("Найбільше відхилення наконечника від прицілу.")]
+        [Range(1f, 90f)] public float NozzleMaxAngle = 50f;
+
+        [Tooltip("Наскільки камеру тягне за наконечником (0 — не тягне, 1 — повністю).")]
+        [Range(0f, 1f)] public float LookCoupling = 0.7f;
+
+        [Tooltip("Тремтіння камери, поки ллєш: при нульовому і повному напорі (0..1).")]
+        public Vector2 HoldShake = new(0.08f, 0.3f);
+
+        [Tooltip("Додатковий трус від ривка наконечника (0..1).")]
+        [Range(0f, 1f)] public float YankShake = 0.5f;
+
+        [Header("Шланг переміг: волочить гравця")]
+        [Tooltip("Прискорення тіла від наконечника, що хльоще, м/с².")]
+        [Min(0f)] public float OverpowerAcceleration = 22f;
+
+        [Tooltip("Підкидання тіла, м/с² (на піку шуму).")]
+        [Min(0f)] public float OverpowerLift = 10f;
+
+        [Tooltip("Як швидко хльоще з боку в бік, разів за секунду.")]
+        [Min(0.05f)] public float OverpowerWhipFrequency = 0.6f;
+
+        [Tooltip("Рукав тягне назад, коли тіло далі за довжину, м/с² на метр.")]
+        [Min(0f)] public float LeashSpring = 30f;
 
         [Header("Розрив гідранта")]
         [Tooltip("Шанс розриву за секунду, поки вентиль гідранта відкритий (0.005 = 0.5%/с).")]

@@ -23,6 +23,18 @@ namespace FireDemo.Player
         [Tooltip("Гальмування в повітрі без вводу (опір повітря).")]
         [Min(0f)] public float AirDeceleration = 1f;
 
+        [Header("Зовнішні сили (віддача шланга)")]
+        [Tooltip("Як швидко ноги гасять швидкість від зовнішніх сил на землі, 1/с.")]
+        [Min(0f)] public float ExternalGroundFriction = 5f;
+        [Tooltip("Те саме в повітрі, 1/с.")]
+        [Min(0f)] public float ExternalAirFriction = 0.3f;
+
+        [Header("Приземлення")]
+        [Tooltip("Менше стільки в повітрі (стик підлоги, поріг) — не приземлення, якщо падав повільно, с.")]
+        [Min(0f)] public float LandingMinAirTime = 0.15f;
+        [Tooltip("Падіння з такою швидкістю — приземлення навіть після короткого польоту, м/с.")]
+        [Min(0f)] public float LandingMinSpeed = 4f;
+
         [Header("Занос")]
         [Tooltip("З якого кута між поточною і бажаною швидкістю починається занос, градуси.")]
         [Range(0f, 179f)] public float SkidStartAngle = 45f;
@@ -73,5 +85,19 @@ namespace FireDemo.Player
         [Min(0f)] public float CameraBobAmplitude = 0.035f;
         [Tooltip("Кроків похитування на метр шляху.")]
         [Min(0f)] public float CameraBobPerMeter = 0.55f;
+
+        [Header("Тремтіння камери")]
+        [Tooltip("Найбільший поворот при трусі 1, градуси.")]
+        [Min(0f)] public float ShakeMaxAngle = 5f;
+        [Tooltip("Найбільший зсув при трусі 1, м.")]
+        [Min(0f)] public float ShakeMaxOffset = 0.06f;
+        [Tooltip("Згасання трусу за секунду.")]
+        [Min(0.01f)] public float ShakeDecay = 1.5f;
+        [Tooltip("Трус від удару тіла в нокдауні на 1 м/с швидкості удару.")]
+        [Min(0f)] public float RagdollImpactShake = 0.06f;
+
+        [Header("Камера в нокдауні")]
+        [Tooltip("Наскільки швидко камера наздоганяє тіло, що кувиркається, 1/с (менше — плавніше).")]
+        [Min(0.5f)] public float RagdollCameraFollow = 10f;
     }
 }

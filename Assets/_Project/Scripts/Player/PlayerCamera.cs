@@ -17,6 +17,15 @@ namespace FireDemo.Player
 
         Camera _camera;
         CameraSpring _spring;
+        CameraShake _shake;
+        PlayerPhysicsBody _physicsBody;
+        // Камера в нокдауні: згладжений поворот і плавне повернення після підйому.
+        Quaternion _smoothRotation = Quaternion.identity;
+        Quaternion _returnOffset = Quaternion.identity;
+        bool _wasDown;
+
+        /// <summary>[Owner] Тремтіння камери (null до спавну власника).</summary>
+        public CameraShake Shake => _shake;
         Transform _originalParent;
         Vector3 _originalPosition;
         Quaternion _originalRotation;
@@ -41,6 +50,9 @@ namespace FireDemo.Player
             t.localPosition = Vector3.zero;
             t.localRotation = Quaternion.identity;
             _spring = _config != null ? new CameraSpring(_config) : null;
+            _shake = _config != null ? new CameraShake(_config, OwnerClientId) : null;
+            _physicsBody = _controller.GetComponent<PlayerPhysicsBody>();
+            if (_physicsBody != null) _physicsBody.Impacted += HandleBodyImpact;
 
             CursorLock.Lock();
         }
@@ -60,27 +72,56 @@ namespace FireDemo.Player
             if (_input.PausePressed) CursorLock.Toggle();
         }
 
-        // Після руху контролера: пружинна камера (нахил, присідання при приземленні, похитування).
+        // Після руху контролера: пружинна камера (нахил, присідання при приземленні, похитування), тремтіння,
+        // а в нокдауні — камера наздоганяє тіло, що кувиркається, згладжено.
         void LateUpdate()
         {
             if (!IsSpawned || !IsOwner || _camera == null || _spring == null) return;
             var t = _camera.transform;
+            var head = _controller.Head;
+            float dt = Time.deltaTime;
+            float follow = 1f - Mathf.Exp(-_config.RagdollCameraFollow * dt);
+            _shake.Step(dt);
+            var shakeRotation = Quaternion.Euler(_shake.Angles);
             var motor = _controller.Motor;
+
             if (motor == null || !_controller.IsWalking)
             {
                 _spring.Reset();
+                if (!_wasDown)
+                {
+                    _wasDown = true;
+                    _smoothRotation = t.rotation;
+                }
+                _smoothRotation = Quaternion.Slerp(_smoothRotation, head.rotation, follow);
+                t.localPosition = _shake.Offset;
+                t.rotation = _smoothRotation * shakeRotation;
+                return;
             }
-            else
+
+            if (_wasDown)
             {
-                var local = _controller.transform.InverseTransformDirection(motor.HorizontalVelocity);
-                _spring.Step(local, motor.Skid, motor.LandingSpeed, _controller.IsGrounded, Time.deltaTime);
+                // Встали: камера доїжджає з того, куди дивилась у нокдауні, у звичайне положення.
+                _wasDown = false;
+                _returnOffset = Quaternion.Inverse(head.rotation) * _smoothRotation;
             }
-            t.localPosition = _spring.Offset;
-            t.localRotation = Quaternion.Euler(0f, 0f, _spring.Roll);
+            _returnOffset = Quaternion.Slerp(_returnOffset, Quaternion.identity, follow);
+
+            var local = _controller.transform.InverseTransformDirection(motor.HorizontalVelocity);
+            _spring.Step(local, motor.Skid, motor.LandingSpeed, _controller.IsGrounded, dt);
+            t.localPosition = _spring.Offset + _shake.Offset;
+            t.localRotation = _returnOffset * Quaternion.Euler(0f, 0f, _spring.Roll) * shakeRotation;
+        }
+
+        // Тіло в нокдауні вдарилось — трусимо пропорційно силі удару.
+        void HandleBodyImpact(float speed)
+        {
+            if (_shake != null && _config != null) _shake.Add(speed * _config.RagdollImpactShake, 12f);
         }
 
         void ReleaseCamera()
         {
+            if (_physicsBody != null) _physicsBody.Impacted -= HandleBodyImpact;
             if (_camera == null) return;
             var t = _camera.transform;
             t.SetParent(_originalParent, false);

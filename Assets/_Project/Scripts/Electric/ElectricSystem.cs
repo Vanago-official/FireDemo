@@ -117,6 +117,8 @@ namespace FireDemo.Electric
 
             player.ApplyDamage(_config.ShockDamage);
             player.Knock(impulse, _config.ShockKnockSeconds);
+            var feedback = player.GetComponent<Player.PlayerFeedback>();
+            if (feedback != null) feedback.Shake(_config.ShockShakeTrauma, _config.ShockShakeFrequency, _config.ShockKnockSeconds);
             ShockRpc(player.transform.position + Vector3.up * 1f);
             Debug.Log($"[Electric] Player {id} shocked");
             return true;

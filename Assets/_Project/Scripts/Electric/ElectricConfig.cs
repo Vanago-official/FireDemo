@@ -12,6 +12,10 @@ namespace FireDemo.Electric
         [Min(0.1f)] public float ShockKnockSeconds = 2f;
         [Tooltip("Сила поштовху (зміна швидкості), м/с.")]
         [Min(0f)] public float ShockImpulse = 5f;
+        [Tooltip("Тремтіння камери того, кого б'є струмом (0..1); триває весь нокдаун.")]
+        [Range(0f, 1f)] public float ShockShakeTrauma = 0.85f;
+        [Tooltip("Частота тремтіння від струму (дрібне й часте), Гц-подібна.")]
+        [Min(1f)] public float ShockShakeFrequency = 35f;
         [Tooltip("Повторний удар того самого гравця — не частіше, с.")]
         [Min(0f)] public float ShockCooldown = 2f;
         [Tooltip("Шанс удару за секунду гасіння електричного вогню водою.")]

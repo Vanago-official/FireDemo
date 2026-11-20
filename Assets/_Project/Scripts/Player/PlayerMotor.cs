@@ -24,13 +24,19 @@ namespace FireDemo.Player
     {
         readonly PlayerMovementConfig _config;
         Vector3 _horizontal;
+        // Швидкість від зовнішніх сил: окремий канал з інерцією, який розгін гравця не «з'їдає», а гасить лише тертя.
+        Vector3 _external;
         bool _wasGrounded = true;
+        float _airTime;
 
         /// <summary>Вертикальна швидкість, м/с (вгору — додатна).</summary>
         public float VerticalVelocity { get; private set; }
 
-        /// <summary>Горизонтальна швидкість у світових осях (y = 0), м/с.</summary>
-        public Vector3 HorizontalVelocity => _horizontal;
+        /// <summary>Горизонтальна швидкість у світових осях (y = 0) разом із зовнішньою, м/с.</summary>
+        public Vector3 HorizontalVelocity => _horizontal + _external;
+
+        /// <summary>Швидкість від зовнішніх сил (віддача), м/с.</summary>
+        public Vector3 ExternalVelocity => _external;
 
         /// <summary>Куди гравець хоче бігти (цільова горизонтальна швидкість останнього кроку), м/с.</summary>
         public Vector3 TargetVelocity { get; private set; }
@@ -65,8 +71,10 @@ namespace FireDemo.Player
         /// <param name="canStandUp">Чи є місце над головою, щоб встати.</param>
         /// <param name="deltaTime">Час кадру, с.</param>
         /// <param name="speedMultiplier">Множник цільової швидкості (оглушення, ноша).</param>
+        /// <param name="push">Зовнішнє прискорення (віддача шланга), м/с².</param>
         /// <returns>Швидкість у світових осях, м/с.</returns>
-        public Vector3 Step(MotorInput input, float yaw, bool isGrounded, bool canStandUp, float deltaTime, float speedMultiplier = 1f)
+        public Vector3 Step(MotorInput input, float yaw, bool isGrounded, bool canStandUp, float deltaTime, float speedMultiplier = 1f,
+            Vector3 push = default)
         {
             // Присід: тримаємо Ctrl або не можемо встати через стелю.
             IsCrouching = input.Crouch || (CurrentHeight < _config.StandingHeight - 0.001f && !canStandUp);
@@ -77,15 +85,21 @@ namespace FireDemo.Player
             float speed = SelectSpeed(move, input.Sprint) * speedMultiplier;
             var rotation = Quaternion.Euler(0f, yaw, 0f);
             Vector3 target = rotation * new Vector3(move.x, 0f, move.y) * speed;
+            push.y = 0f;
 
             TargetVelocity = target;
             StepHorizontal(target, isGrounded, deltaTime);
+            StepExternal(push, isGrounded, deltaTime);
 
             // Вертикаль: стрибок лише з землі і не в присіді.
             LandingSpeed = 0f;
             if (isGrounded && VerticalVelocity <= 0f)
             {
-                if (!_wasGrounded) LandingSpeed = Mathf.Max(0f, -VerticalVelocity);
+                // Стик підлоги чи поріг: «у повітрі» кадр-два — це не приземлення (інакше камера смикається).
+                float fall = Mathf.Max(0f, -VerticalVelocity);
+                if (!_wasGrounded && (_airTime >= _config.LandingMinAirTime || fall >= _config.LandingMinSpeed))
+                    LandingSpeed = fall;
+                _airTime = 0f;
                 VerticalVelocity = -_config.GroundStickSpeed;
                 if (input.JumpPressed && !IsCrouching)
                     VerticalVelocity = Mathf.Sqrt(2f * _config.Gravity * _config.JumpHeight);
@@ -93,10 +107,12 @@ namespace FireDemo.Player
             else
             {
                 VerticalVelocity -= _config.Gravity * deltaTime;
+                _airTime += deltaTime;
             }
             _wasGrounded = isGrounded;
 
-            return new Vector3(_horizontal.x, VerticalVelocity, _horizontal.z);
+            var horizontal = _horizontal + _external;
+            return new Vector3(horizontal.x, VerticalVelocity, horizontal.z);
         }
 
         void StepHorizontal(Vector3 target, bool isGrounded, float deltaTime)
@@ -120,6 +136,14 @@ namespace FireDemo.Player
             _horizontal = Vector3.MoveTowards(_horizontal, target, accel * deltaTime);
         }
 
+        void StepExternal(Vector3 acceleration, bool isGrounded, float deltaTime)
+        {
+            _external += acceleration * deltaTime;
+            float friction = isGrounded ? _config.ExternalGroundFriction : _config.ExternalAirFriction;
+            _external *= Mathf.Exp(-friction * deltaTime);
+            if (_external.sqrMagnitude < 1e-6f) _external = Vector3.zero;
+        }
+
         /// <summary>
         /// Сила заносу 0..1: що різкіший поворот відносно поточної швидкості і що вона більша — то сильніше.
         /// </summary>
@@ -140,7 +164,11 @@ namespace FireDemo.Player
         public void LimitHorizontal(Vector3 actual)
         {
             actual.y = 0f;
-            if (actual.sqrMagnitude < _horizontal.sqrMagnitude) _horizontal = actual;
+            if (actual.sqrMagnitude < (_horizontal + _external).sqrMagnitude)
+            {
+                _horizontal = actual;
+                _external = Vector3.zero;
+            }
         }
 
         /// <summary>
@@ -154,12 +182,16 @@ namespace FireDemo.Player
             normal.Normalize();
             float into = Vector3.Dot(_horizontal, normal);
             if (into < 0f) _horizontal -= normal * into;
+            into = Vector3.Dot(_external, normal);
+            if (into < 0f) _external -= normal * into;
         }
 
         /// <summary>Скинути інерцію (телепорт, вихід із фізичного стану).</summary>
         public void ResetVelocity()
         {
             _horizontal = Vector3.zero;
+            _external = Vector3.zero;
+            _airTime = 0f;
             TargetVelocity = Vector3.zero;
             VerticalVelocity = 0f;
         }

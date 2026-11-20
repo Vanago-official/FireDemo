@@ -73,10 +73,20 @@ namespace FireDemo.Hose
         public bool IsConnected => Connector != null;
         public bool IsOverpowered => _overpowered.Value;
 
+        /// <summary>Вода йде з наконечника (будь-яка машина).</summary>
+        public bool IsFlowing => _flowing.Value;
+
+        /// <summary>Напір 0..1 (будь-яка машина).</summary>
+        public float Pressure => HosePressure.Decode(_pressureValue.Value);
+
         /// <summary>Хто тримає (clientId), або <see cref="ulong.MaxValue"/>.</summary>
         public ulong User => _user.Value;
 
-        void Awake() => _body = GetComponent<Rigidbody>();
+        void Awake()
+        {
+            _body = GetComponent<Rigidbody>();
+            if (_body != null && _config != null) _body.maxAngularVelocity = Mathf.Max(_body.maxAngularVelocity, _config.LooseMaxAngularVelocity);
+        }
 
         public override void OnNetworkSpawn()
         {
@@ -289,20 +299,11 @@ namespace FireDemo.Hose
             }
         }
 
-        // Шланг кидає гравця в довільний бік; біля краю рукава — тягне назад.
+        // Шланг переміг: тримаємо гравця в нокдауні (таймер подовжується); волочить і крутить тіло власник
+        // (HoseUser як IRagdollForce) — рух owner-authoritative.
         void Fling(PlayerHealth health, HoseConnector connector)
         {
-            var random = Random.insideUnitCircle;
-            if (random.sqrMagnitude < 1e-4f) random = Vector2.right;
-            var direction = new Vector3(random.x, 0f, random.y).normalized;
-            if (connector != null)
-            {
-                var offset = health.transform.position - connector.Anchor;
-                offset.y = 0f;
-                if (offset.magnitude > _config.HoseLength * 0.85f) direction = (direction - offset.normalized * 1.5f).normalized;
-            }
-            var impulse = (direction + Vector3.up * 0.6f).normalized * _config.FlingImpulse;
-            health.Knock(impulse, _config.FlingKnockSeconds);
+            health.Knock(Vector3.up * _config.FlingImpulse, _config.FlingKnockSeconds);
         }
 
         // Відпущений шланг: реактивна сила струменя, смикання і рукав, що не пускає далі.
@@ -314,8 +315,36 @@ namespace FireDemo.Hose
 
             if (_flowing.Value)
             {
-                _body.AddForceAtPosition(-_nozzle.forward * _config.LooseThrust, _nozzle.position);
-                _body.AddForce(Random.insideUnitSphere * _config.LooseJitter);
+                // Напір росте й без власника: що довше ллється — то дикіше.
+                float power = 0.7f + 0.3f * _pressure.Value;
+                var forward = _nozzle.forward;
+                _body.AddForceAtPosition(-forward * _config.LooseThrust * power, _nozzle.position);
+                _body.AddForce(Random.insideUnitSphere * _config.LooseJitter * power);
+
+                // Хльостання: вісь крутного моменту плавно обертається навколо наконечника (шум Перліна),
+                // тож шланг б'є дугами з боку в бік, а не дрижить на місці.
+                float t = Time.time * _config.LooseWhipFrequency;
+                float angle = Mathf.PerlinNoise(t, NetworkObjectId * 0.37f) * Mathf.PI * 4f;
+                var side = Vector3.Cross(forward, Vector3.up);
+                if (side.sqrMagnitude < 1e-4f) side = Vector3.Cross(forward, Vector3.right);
+                side.Normalize();
+                var up = Vector3.Cross(side, forward);
+                var axis = side * Mathf.Cos(angle) + up * Mathf.Sin(angle);
+                _body.AddTorque(axis * _config.LooseWhipTorque * power);
+
+                // Ривки: шум вище порогу — короткий сильний удар моментом у бік поточного хльостання.
+                float spike = Mathf.PerlinNoise(Time.time * _config.LooseYankFrequency, NetworkObjectId * 0.53f + 9f);
+                if (spike > _config.LooseYankThreshold)
+                {
+                    float yank = (spike - _config.LooseYankThreshold) / (1f - _config.LooseYankThreshold);
+                    _body.AddTorque(axis * _config.LooseYankTorque * yank * power);
+                }
+                // Обертання навколо власної осі — рукав скручується.
+                _body.AddTorque(forward * _config.LooseRollTorque * (Mathf.PerlinNoise(t * 0.5f, 3.3f) * 2f - 1f) * power);
+
+                // Підкидає: шланг злітає й гупає об землю.
+                float lift = Mathf.PerlinNoise(NetworkObjectId * 0.71f, t * 1.7f);
+                if (lift > 0.55f) _body.AddForceAtPosition(Vector3.up * _config.LooseLift * power * (lift - 0.55f) / 0.45f, _nozzle.position);
             }
             var velocity = _body.linearVelocity;
             TryGetLeash(out var pivot, out float remaining);

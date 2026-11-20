@@ -27,6 +27,8 @@ namespace FireDemo.Player
         float _pitch;
         IMovementModifier[] _modifiers;
         IMovementConstraint[] _constraints;
+        IMovementPush[] _pushes;
+        ILookDisturbance[] _lookDisturbances;
         bool _wasWalking = true;
         // [Owner] Нормалі стін, у які вперлися за останній Move.
         readonly System.Collections.Generic.List<Vector3> _wallNormals = new();
@@ -48,6 +50,8 @@ namespace FireDemo.Player
             _motor = new PlayerMotor(_config);
             _modifiers = GetComponents<IMovementModifier>();
             _constraints = GetComponents<IMovementConstraint>();
+            _pushes = GetComponents<IMovementPush>();
+            _lookDisturbances = GetComponents<ILookDisturbance>();
             ApplyHeight(_motor.CurrentHeight);
         }
 
@@ -94,6 +98,7 @@ namespace FireDemo.Player
         public void TeleportLocal(Vector3 position, float yaw)
         {
             if (!IsOwner) return;
+            if (_physicsBody != null) _physicsBody.CancelGetUp();
             bool wasEnabled = _characterController.enabled;
             _characterController.enabled = false;
             transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
@@ -144,6 +149,12 @@ namespace FireDemo.Player
             if (controlsActive)
             {
                 (_yaw, _pitch) = LookMath.Apply(_yaw, _pitch, _input.Look, _config.MouseSensitivity, _config.MaxPitch);
+                foreach (var d in _lookDisturbances)
+                {
+                    var look = d.LookDelta(dt);
+                    _yaw += look.x;
+                    _pitch = Mathf.Clamp(_pitch + look.y, -_config.MaxPitch, _config.MaxPitch);
+                }
                 transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
                 _head.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
             }
@@ -159,7 +170,9 @@ namespace FireDemo.Player
                 }
                 : default;
 
-            Vector3 velocity = _motor.Step(motorInput, _yaw, _characterController.isGrounded, CanStandUp(), dt, speedMultiplier);
+            var push = Vector3.zero;
+            foreach (var p in _pushes) push += p.PushAcceleration;
+            Vector3 velocity = _motor.Step(motorInput, _yaw, _characterController.isGrounded, CanStandUp(), dt, speedMultiplier, push);
             ApplyHeight(_motor.CurrentHeight);
 
             var delta = velocity * dt;
@@ -174,9 +187,12 @@ namespace FireDemo.Player
         }
 
         // [Owner] Викликається з CharacterController.Move. Збираємо нормалі стін (не підлоги й не стелі).
+        // Дотик нижче висоти сходинки — край порогу чи стик підлоги, який контролер переступає: це не стіна.
         void OnControllerColliderHit(ControllerColliderHit hit)
         {
-            if (Mathf.Abs(hit.normal.y) < 0.7f && _wallNormals.Count < 8) _wallNormals.Add(hit.normal);
+            if (Mathf.Abs(hit.normal.y) >= 0.7f || _wallNormals.Count >= 8) return;
+            if (hit.point.y - transform.position.y <= _characterController.stepOffset + 0.02f) return;
+            _wallNormals.Add(hit.normal);
         }
 
         bool CanStandUp()

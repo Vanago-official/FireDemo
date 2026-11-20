@@ -15,6 +15,19 @@ namespace FireDemo.Health
         [Tooltip("Множник швидкості під час оглушення.")]
         [Range(0.1f, 1f)] public float StunSpeedMultiplier = 0.5f;
 
+        [Header("Падіння й удари тілом")]
+        [Tooltip("З такої швидкості приземлення / удару тілом (м/с) болить. 10 м/с ≈ падіння з 2.5 м.")]
+        [Min(0f)] public float FallDamageMinSpeed = 10f;
+        [Tooltip("Здоров'я за кожен м/с понад поріг.")]
+        [Min(0f)] public float FallDamagePerSpeed = 6f;
+        [Tooltip("З такої швидкості ще й збиває з ніг, м/с (≈ падіння з 5 м).")]
+        [Min(0f)] public float FallKnockSpeed = 14f;
+        [Min(0.1f)] public float FallKnockSeconds = 1.5f;
+        [Tooltip("Сервер не вірить швидкості, більшій за цю, м/с.")]
+        [Min(1f)] public float FallMaxReportedSpeed = 40f;
+        [Tooltip("Не частіше одного удару за стільки секунд (тіло підстрибує).")]
+        [Min(0f)] public float FallCooldown = 0.4f;
+
         [Header("Захист костюма від вогню (шкала 0..1)")]
         [Tooltip("Наскільки за секунду падає захист, коли поруч вогонь (1 / 0.2 = 5 с у вогні).")]
         [Min(0.01f)] public float SuitDrainRate = 0.2f;

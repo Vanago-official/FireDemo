@@ -19,6 +19,10 @@ MonoBehaviour:
   GroundDeceleration: 22
   AirAcceleration: 8
   AirDeceleration: 1
+  ExternalGroundFriction: 5
+  ExternalAirFriction: 0.3
+  LandingMinAirTime: 0.15
+  LandingMinSpeed: 4
   SkidStartAngle: 45
   SkidMinSpeed: 3
   SkidGrip: 0.3
@@ -41,3 +45,8 @@ MonoBehaviour:
   CameraMaxDip: 0.35
   CameraBobAmplitude: 0.035
   CameraBobPerMeter: 0.55
+  ShakeMaxAngle: 5
+  ShakeMaxOffset: 0.06
+  ShakeDecay: 1.5
+  RagdollImpactShake: 0.06
+  RagdollCameraFollow: 10

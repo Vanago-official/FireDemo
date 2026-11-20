@@ -15,11 +15,17 @@ MonoBehaviour:
   ShockDamage: 25
   ShockKnockSeconds: 2
   ShockImpulse: 5
+  ShockShakeTrauma: 0.85
+  ShockShakeFrequency: 35
   ShockCooldown: 2
   FireShockChancePerSecond: 0.3
+  StreamShockChancePerSecond: 0.3
   ElectricalFireRadius: 1.5
   SourceInPuddleMargin: 0.2
+  WaterContactMargin: 0.1
   DryerCordLength: 2.5
+  DryerCordStiffness: 0.5
   WireLength: 8
+  WireStiffness: 0.75
   WirePullAcceleration: 25
   TickInterval: 0.2

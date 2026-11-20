@@ -140,6 +140,7 @@ GameObject:
   - component: {fileID: 844702419789875133}
   - component: {fileID: 489535200362320460}
   - component: {fileID: 7642335826846734496}
+  - component: {fileID: 5511871627407345522}
   m_Layer: 0
   m_Name: Hose
   m_TagString: Untagged
@@ -372,6 +373,21 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _displayName: hose
   _config: {fileID: 11400000, guid: 1c35a1ccf63456205a1021270d916465, type: 2}
+--- !u!114 &5511871627407345522
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3988624074199427840}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d261ecff2395d1cf686cc0da2501e26a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Impact.ImpactDamage
+  ShowTopMostFoldoutHeaderGroup: 1
+  _config: {fileID: 11400000, guid: 08e700ae0b1001c64ab0f9171f2ef45b, type: 2}
+  _playerHitScale: 0.5
 --- !u!1 &4270384244325819056
 GameObject:
   m_ObjectHideFlags: 0

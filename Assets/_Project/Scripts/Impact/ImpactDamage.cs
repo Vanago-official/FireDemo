@@ -18,6 +18,8 @@ namespace FireDemo.Impact
         const ulong NoHolder = ulong.MaxValue;
 
         [SerializeField] ImpactConfig _config;
+        [Tooltip("Множник сили удару по гравцях (шланг, що метляється, б'є часто — слабше).")]
+        [SerializeField, Min(0f)] float _playerHitScale = 1f;
 
         Rigidbody _body;
         PickupItem _pickup;
@@ -83,8 +85,9 @@ namespace FireDemo.Impact
                 if (health.IsDown) return;
                 if (!ImpactRules.CanHitPlayer(health.OwnerClientId, _holder, _isHeld, Time.time - _releasedAt, _config.ThrowerGraceSeconds))
                     return;
-                float damage = ImpactRules.PlayerDamage(impulse, _config);
-                bool knock = ImpactRules.Knocks(impulse, _config);
+                float playerImpulse = impulse * _playerHitScale;
+                float damage = ImpactRules.PlayerDamage(playerImpulse, _config);
+                bool knock = ImpactRules.Knocks(playerImpulse, _config);
                 if (damage <= 0f && !knock) return;
                 _lastHit[key] = Time.time;
                 Debug.Log($"[Impact] {name} hit player {health.OwnerClientId}: {impulse:0.0} N·s, -{damage:0} HP{(knock ? ", knocked" : string.Empty)}");

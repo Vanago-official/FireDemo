@@ -15,6 +15,12 @@ MonoBehaviour:
   MaxHealth: 100
   StunDuration: 2
   StunSpeedMultiplier: 0.5
+  FallDamageMinSpeed: 10
+  FallDamagePerSpeed: 6
+  FallKnockSpeed: 14
+  FallKnockSeconds: 1.5
+  FallMaxReportedSpeed: 40
+  FallCooldown: 0.4
   SuitDrainRate: 0.2
   SuitRecoverRate: 0.1
   FireContactRadius: 0.9
