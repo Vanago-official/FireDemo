@@ -471,10 +471,21 @@ namespace FireDemo.EditorTools
             go.GetComponent<MeshRenderer>().sharedMaterial = material;
         }
 
+        const string JellyConfigPath = Root + "/Settings/JellyConfig.asset";
+
         static GameObject Save(GameObject root)
         {
             try
             {
+                // Усі пропи — желейні (squash & stretch).
+                var jellyConfig = AssetDatabase.LoadAssetAtPath<FireDemo.Jelly.JellyConfig>(JellyConfigPath);
+                if (jellyConfig != null && root.GetComponent<FireDemo.Jelly.JellyBody>() == null)
+                {
+                    var jelly = new SerializedObject(root.AddComponent<FireDemo.Jelly.JellyBody>());
+                    jelly.FindProperty("_config").objectReferenceValue = jellyConfig;
+                    jelly.ApplyModifiedPropertiesWithoutUndo();
+                }
+
                 return PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabFolder}/{root.name}.prefab");
             }
             finally

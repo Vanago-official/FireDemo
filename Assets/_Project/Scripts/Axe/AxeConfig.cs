@@ -16,6 +16,12 @@ namespace FireDemo.Axe
         [Tooltip("Тривалість анімації змаху, с.")]
         [Min(0.05f)] public float SwingDuration = 0.35f;
 
+        [Tooltip("Імпульс у предмет чи стулку, куди влучив змах, Н·с (ящик 15 кг відлітає на метр-два).")]
+        [Min(0f)] public float HitImpulse = 45f;
+
+        [Tooltip("Змах згори вниз штовхає предмет уперед, а не в підлогу: вертикальна складова напрямку не нижча за цю.")]
+        [Range(-1f, 1f)] public float HitLift = 0.2f;
+
         [Header("Шкода гравцю")]
         [Tooltip("Удар лишає таку частку максимального здоров'я (0.3 = 30%).")]
         [Range(0f, 1f)] public float LeaveHealthFraction = 0.3f;

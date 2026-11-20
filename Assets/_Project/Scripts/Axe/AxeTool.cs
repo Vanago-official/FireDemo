@@ -1,6 +1,7 @@
 using FireDemo.Core;
 using FireDemo.Health;
 using FireDemo.Hose;
+using FireDemo.Impact;
 using FireDemo.Interaction;
 using FireDemo.Tools;
 using Unity.Netcode;
@@ -10,7 +11,8 @@ namespace FireDemo.Axe
 {
     /// <summary>
     /// Сокира. ЛКМ — удар (з паузою): ламає дошки й скло (<see cref="Breakable"/>), ранить гравця
-    /// (<see cref="AxeRules.Damage"/> + короткий нокдаун), з шансом розриває гідрант.
+    /// (<see cref="AxeRules.Damage"/> + короткий нокдаун), з шансом розриває гідрант, а предмет чи стулку,
+    /// у які влучила (і ламке, що встояло), штовхає імпульсом <see cref="AxeConfig.HitImpulse"/>.
     /// Кинута сильно (Q з зарядом) — летить лезом уперед із закрутом «через голову», і перше
     /// влучання діє як удар — і по самому кидачеві (кинув угору — впала на голову).
     /// Усе вирішує сервер; змах кожна машина анімує сама за <c>SwingRpc</c>.
@@ -71,7 +73,7 @@ namespace FireDemo.Axe
             var user = UserObject(_user);
             var ignore = user != null ? user.transform : transform;
             if (PhysicsQueries.RaycastIgnoring(ignore, context.AimOrigin, context.AimDirection, _config.Reach, out var hit))
-                HitTarget(hit.collider, context.AimOrigin, _user, "swing", allowSelf: false);
+                HitTarget(hit.collider, context.AimOrigin, _user, "swing", allowSelf: false, hit.point);
         }
 
         public void PrimaryStop(ToolUseContext context) { }
@@ -120,18 +122,24 @@ namespace FireDemo.Axe
             _thrown = false;
             if (collision.relativeVelocity.magnitude < _config.ThrowHitMinSpeed) return;
             HitTarget(collision.collider, transform.position - collision.relativeVelocity.normalized, _thrower, "throw",
-                allowSelf: true);
+                allowSelf: true, pushPoint: null);
         }
 
         // ================= Сервер =================
 
-        void HitTarget(Collider collider, Vector3 from, ulong attacker, string how, bool allowSelf)
+        /// <param name="pushPoint">Точка влучання змаху — туди штовхаємо. null — кидок: кинута сокира й так
+        /// передала імпульс зіткненням, другий поштовх зайвий.</param>
+        void HitTarget(Collider collider, Vector3 from, ulong attacker, string how, bool allowSelf, Vector3? pushPoint)
         {
             var breakable = collider.GetComponentInParent<Breakable>();
             if (breakable != null)
             {
                 var push = collider.ClosestPoint(from) - from;
-                breakable.Hit(push.sqrMagnitude > 1e-6f ? push.normalized : Vector3.zero);
+                var direction = push.sqrMagnitude > 1e-6f ? push.normalized : Vector3.zero;
+                bool broken = breakable.Hit(direction);
+                if (!broken && pushPoint.HasValue)
+                    ImpactPush.Apply(collider, ImpactRules.StrikeDirection(direction, _config.HitLift) * _config.HitImpulse,
+                        pushPoint.Value, attacker);
                 return;
             }
 
@@ -155,6 +163,15 @@ namespace FireDemo.Axe
             {
                 bool burst = connector.TryBurst(_config.HydrantBurstChance);
                 Debug.Log($"[Axe] {connector.DisplayName} hit ({how}){(burst ? " — it burst!" : string.Empty)}");
+                return;
+            }
+
+            if (pushPoint.HasValue)
+            {
+                var direction = pushPoint.Value - from;
+                if (direction.sqrMagnitude > 1e-6f)
+                    ImpactPush.Apply(collider, ImpactRules.StrikeDirection(direction, _config.HitLift) * _config.HitImpulse,
+                        pushPoint.Value, attacker);
             }
         }
 

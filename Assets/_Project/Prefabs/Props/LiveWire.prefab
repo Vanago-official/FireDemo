@@ -108,6 +108,7 @@ GameObject:
   - component: {fileID: 2559504867382825879}
   - component: {fileID: 4442309167326745749}
   - component: {fileID: 4968118235746835255}
+  - component: {fileID: 6063329503350923271}
   m_Layer: 0
   m_Name: LiveWire
   m_TagString: Untagged
@@ -339,6 +340,21 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _displayName: wire
   _config: {fileID: 11400000, guid: 1c35a1ccf63456205a1021270d916465, type: 2}
+--- !u!114 &6063329503350923271
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2079763714753990910}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70e7f2c436ca1bcf5b986193a20f5cb1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Jelly.JellyBody
+  _config: {fileID: 11400000, guid: bbc6ca3aa3a832d1192e88c7205615b6, type: 2}
+  _renderers: []
+  _amount: 1
 --- !u!1 &3879883236721160271
 GameObject:
   m_ObjectHideFlags: 0

@@ -15,6 +15,7 @@ MonoBehaviour:
   Reach: 2.2
   SwingCooldown: 0.8
   SwingDuration: 0.35
+  HitImpulse: 45
   LeaveHealthFraction: 0.3
   KillAtOrBelowFraction: 0.4
   KnockSeconds: 1
@@ -23,3 +24,5 @@ MonoBehaviour:
   ThrowMinSpeed: 6
   ThrowSpin: 20
   ThrowHitWindow: 3
+  ThrowHitMinSpeed: 4
+  ThrowerGraceSeconds: 0.3

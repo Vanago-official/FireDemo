@@ -18,6 +18,7 @@ GameObject:
   - component: {fileID: 830455199644649492}
   - component: {fileID: 8665301010633426297}
   - component: {fileID: 797326810920839708}
+  - component: {fileID: 699635135592473788}
   m_Layer: 0
   m_Name: Sprayer
   m_TagString: Untagged
@@ -243,6 +244,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: FireDemo::FireDemo.Impact.ImpactDamage
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 08e700ae0b1001c64ab0f9171f2ef45b, type: 2}
+  _playerHitScale: 1
+--- !u!114 &699635135592473788
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1578929645811794488}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70e7f2c436ca1bcf5b986193a20f5cb1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Jelly.JellyBody
+  _config: {fileID: 11400000, guid: bbc6ca3aa3a832d1192e88c7205615b6, type: 2}
+  _renderers: []
+  _amount: 1
 --- !u!1 &2235165739270979066
 GameObject:
   m_ObjectHideFlags: 0

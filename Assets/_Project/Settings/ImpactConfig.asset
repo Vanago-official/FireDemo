@@ -27,3 +27,15 @@ MonoBehaviour:
   BumpKnockSeconds: 1
   BumpCooldown: 1.5
   PlayerMass: 80
+  PunchReach: 1.8
+  PunchCooldown: 0.5
+  PunchImpulse: 30
+  PunchDamage: 5
+  PunchPlayerPush: 3
+  PunchPushSeconds: 0.08
+  PunchComboWindow: 2
+  PunchComboKnock: 3
+  PunchKnockSeconds: 1
+  PunchDuration: 0.25
+  PunchFistTravel: 0.45
+  PunchShake: 0.15

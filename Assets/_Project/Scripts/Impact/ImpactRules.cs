@@ -44,6 +44,20 @@ namespace FireDemo.Impact
             return (hitDirection + Vector3.up * 0.4f).normalized * speed;
         }
 
+        /// <summary>
+        /// Напрямок поштовху від удару (кулак, сокира) за напрямком прицілу: удар згори вниз не вдавлює предмет
+        /// у підлогу, а штовхає вперед — вертикальна складова не нижча за <paramref name="minUp"/>
+        /// (0.2 — трохи підкидає). Дивишся просто вниз — штовхає вниз.
+        /// </summary>
+        public static Vector3 StrikeDirection(Vector3 aim, float minUp)
+        {
+            if (aim.sqrMagnitude < 1e-8f) return Vector3.zero;
+            aim.Normalize();
+            var flat = new Vector3(aim.x, 0f, aim.z);
+            if (aim.y >= minUp || flat.sqrMagnitude < 1e-4f) return aim;
+            return (flat.normalized * Mathf.Sqrt(Mathf.Max(0f, 1f - minUp * minUp)) + Vector3.up * minUp).normalized;
+        }
+
         /// <summary>Чи гравець, що вбіг зі швидкістю <paramref name="closingSpeed"/> (м/с), збиває товариша.</summary>
         public static bool BumpKnocks(float closingSpeed, float sinceLastBump, ImpactConfig config) =>
             closingSpeed >= config.BumpKnockSpeed && sinceLastBump >= config.BumpCooldown;
