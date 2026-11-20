@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FireDemo.Electric;
+using FireDemo.Extinguish;
 using FireDemo.Fire;
 using FireDemo.Interaction;
 using FireDemo.Water;
@@ -571,6 +572,9 @@ namespace FireDemo.EditorTools
             Point("WaterExtinguisher", 0, new Vector3(0f, 0.4f, -11.5f));
             Point("PowderExtinguisher", 0, new Vector3(1f, 0.4f, -11.5f));
             Point("WaterExtinguisher", 1, new Vector3(0f, 0.4f, 3f));
+            // Відра: біля спавну і біля колодязя.
+            Point("Bucket", 0, new Vector3(2f, 0.3f, -11.5f));
+            Point("Bucket", 1, new Vector3(8.6f, 0.3f, 4.2f));
             // Камінь на полиці західної шафки.
             Point("Rock", 3, new Vector3(HouseMinX + _config.WallThickness * 0.5f + 0.27f, 1.05f, 5.5f));
         }
@@ -580,7 +584,7 @@ namespace FireDemo.EditorTools
         /// <summary>
         /// Великі джерела води (<see cref="WaterSource"/>): кран-раковина у східній кімнаті,
         /// колодязь на схід від будинку, ставок на заході двору біля опори.
-        /// Ставок і колодязь проводять струм.
+        /// Ставок і колодязь проводять струм. Пісочниця — джерело піску для відра.
         /// </summary>
         void BuildWaterSources()
         {
@@ -615,6 +619,18 @@ namespace FireDemo.EditorTools
             BoxAt(pond, "RimSouth", new Vector3(0f, 0.1f, -1.6f), new Vector3(4.4f, 0.2f, 0.2f), stone);
             BoxAt(pond, "RimWest", new Vector3(-2.1f, 0.1f, 0f), new Vector3(0.2f, 0.2f, 3f), stone);
             BoxAt(pond, "RimEast", new Vector3(2.1f, 0.1f, 0f), new Vector3(0.2f, 0.2f, 3f), stone);
+
+            // Пісочниця у дворі: пісок з дерев'яним бортиком (не вода — окремий маркер SandSource).
+            var sandMaterial = LoadOrCreateMaterial("Greybox_Sand", new Color(0.86f, 0.74f, 0.45f));
+            var sandbox = new GameObject("Sandbox").transform;
+            sandbox.SetParent(group, false);
+            sandbox.position = new Vector3(8f, 0f, -2f);
+            sandbox.gameObject.AddComponent<SandSource>();
+            BoxAt(sandbox, "Sand", new Vector3(0f, 0.08f, 0f), new Vector3(2.3f, 0.16f, 2.3f), sandMaterial);
+            BoxAt(sandbox, "RimNorth", new Vector3(0f, 0.12f, 1.2f), new Vector3(2.5f, 0.24f, 0.1f), _leaf);
+            BoxAt(sandbox, "RimSouth", new Vector3(0f, 0.12f, -1.2f), new Vector3(2.5f, 0.24f, 0.1f), _leaf);
+            BoxAt(sandbox, "RimWest", new Vector3(-1.2f, 0.12f, 0f), new Vector3(0.1f, 0.24f, 2.3f), _leaf);
+            BoxAt(sandbox, "RimEast", new Vector3(1.2f, 0.12f, 0f), new Vector3(0.1f, 0.24f, 2.3f), _leaf);
         }
 
         static Transform Source(Transform parent, string name, string displayName, Vector3 position, bool conductive,

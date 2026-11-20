@@ -53,6 +53,8 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 | `ElectricSystem` | Electric | Живі джерела → наелектризовані калюжі, електричний вогонь, удари струмом |
 | `WaterSource` | Water | Маркер великого джерела води (кран, колодязь, ставок) |
 | `SprayTool` (+ `SprayCharge`, `SprayConfig`) | Extinguish | Пульверизатор і вогнегасники: струмінь, заряд, набір води |
+| `BucketTool` (+ `SplashPath`, `BucketConfig`, `SandSource`) | Extinguish | Відро: набір води / піску, вихлюп дугою |
+| `WaterConduction` | Water | Струм через водойми, що торкаються |
 
 Системи фіч (`FireSystem`, `HealthSystem`, `PuddleSystem`, `ElectricSystem`) лежать на мережевому об'єкті `[Game]`
 разом з `GameStateController`.

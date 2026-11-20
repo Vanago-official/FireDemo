@@ -5,7 +5,8 @@ using UnityEngine.Rendering;
 namespace FireDemo.EditorTools
 {
     /// <summary>
-    /// Префаби частинок спреїв: дрібна мряка (пульверизатор), струмінь води, хмара порошку.
+    /// Префаби частинок спреїв: дрібна мряка (пульверизатор), струмінь води, хмара порошку;
+    /// бризки води й піску з відра.
     /// Ліміт частинок малий — для Intel HD 5500. М'яку текстуру бере у <see cref="FireVfxBuilder"/>.
     /// </summary>
     public static class SprayVfxBuilder
@@ -15,6 +16,8 @@ namespace FireDemo.EditorTools
         public static ParticleSystem Mist { get; private set; }
         public static ParticleSystem Water { get; private set; }
         public static ParticleSystem Powder { get; private set; }
+        public static ParticleSystem SplashWater { get; private set; }
+        public static ParticleSystem SplashSand { get; private set; }
 
         public static void BuildAll()
         {
@@ -35,6 +38,17 @@ namespace FireDemo.EditorTools
             {
                 Speed = new Vector2(7f, 9f), Lifetime = new Vector2(0.6f, 0.85f), Size = new Vector2(0.15f, 0.3f),
                 Color = new Color(1f, 1f, 0.97f, 0.55f), Gravity = 0f, Rate = 50f, Angle = 8f, Max = 60, Grow = true,
+            });
+            // Бризки з відра: емісії немає — частинки випускає BucketTool з потрібною швидкістю.
+            SplashWater = Build("SplashWater", material, new Spec
+            {
+                Speed = Vector2.zero, Lifetime = new Vector2(0.8f, 1.1f), Size = new Vector2(0.08f, 0.16f),
+                Color = new Color(0.55f, 0.75f, 1f, 0.8f), Gravity = 1f, Rate = 0f, Angle = 0f, Max = 80, Stretch = true,
+            });
+            SplashSand = Build("SplashSand", material, new Spec
+            {
+                Speed = Vector2.zero, Lifetime = new Vector2(0.8f, 1.1f), Size = new Vector2(0.06f, 0.12f),
+                Color = new Color(0.86f, 0.74f, 0.45f, 0.9f), Gravity = 1f, Rate = 0f, Angle = 0f, Max = 80,
             });
         }
 

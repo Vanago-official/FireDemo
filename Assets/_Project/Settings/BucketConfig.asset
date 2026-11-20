@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be470b320eba02e4fb42b62678a84b16, type: 3}
+  m_Name: BucketConfig
+  m_EditorClassIdentifier: FireDemo::FireDemo.Extinguish.BucketConfig
+  FillTime: 0.5
+  Reach: 2.5
+  ThrowSpeed: 6
+  ThrowUp: 1.5
+  Gravity: 9.81
+  MaxFlightTime: 1.5
+  PathStep: 0.05
+  WaterCooling: 1.2
+  WaterRadius: 1.5
+  WaterVolume: 2
+  ShockExposureSeconds: 1
+  SandCooling: 0.7
+  SandRadius: 1.3

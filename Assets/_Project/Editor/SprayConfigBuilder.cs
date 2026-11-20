@@ -5,7 +5,7 @@ using UnityEngine;
 namespace FireDemo.EditorTools
 {
     /// <summary>
-    /// Конфіги спреїв у Settings/. Нові асети отримують стартові значення інструмента;
+    /// Конфіги спреїв і відра в Settings/. Нові асети отримують стартові значення інструмента;
     /// наявні не перезаписуються (налаштування автора зберігаються).
     /// </summary>
     public static class SprayConfigBuilder
@@ -15,11 +15,12 @@ namespace FireDemo.EditorTools
         public static SprayConfig Sprayer { get; private set; }
         public static SprayConfig Water { get; private set; }
         public static SprayConfig Powder { get; private set; }
+        public static BucketConfig Bucket { get; private set; }
 
         public static void LoadOrCreate()
         {
             // Пульверизатор — дуже слабкий, малий заряд, набирається біля води.
-            Sprayer = LoadOrCreate("SprayerConfig", c =>
+            Sprayer = LoadOrCreate<SprayConfig>("SprayerConfig", c =>
             {
                 c.Range = 3f;
                 c.CoolingRadius = 0.6f;
@@ -31,7 +32,7 @@ namespace FireDemo.EditorTools
                 c.ConductsElectricity = true;
             });
             // Водяний — середній, одноразовий, лишає калюжі, може вдарити струмом.
-            Water = LoadOrCreate("WaterExtinguisherConfig", c =>
+            Water = LoadOrCreate<SprayConfig>("WaterExtinguisherConfig", c =>
             {
                 c.Range = 7f;
                 c.CoolingRadius = 1f;
@@ -41,7 +42,7 @@ namespace FireDemo.EditorTools
                 c.ConductsElectricity = true;
             });
             // Порошковий — трохи сильніший, заряд ±25%, без калюж і без струму.
-            Powder = LoadOrCreate("PowderExtinguisherConfig", c =>
+            Powder = LoadOrCreate<SprayConfig>("PowderExtinguisherConfig", c =>
             {
                 c.Range = 6f;
                 c.CoolingRadius = 1.3f;
@@ -51,14 +52,16 @@ namespace FireDemo.EditorTools
                 c.WaterPerSecond = 0f;
                 c.ConductsElectricity = false;
             });
+            // Відро — значення за замовчуванням з класу.
+            Bucket = LoadOrCreate<BucketConfig>("BucketConfig", _ => { });
         }
 
-        static SprayConfig LoadOrCreate(string name, System.Action<SprayConfig> defaults)
+        static T LoadOrCreate<T>(string name, System.Action<T> defaults) where T : ScriptableObject
         {
             string path = $"{Folder}/{name}.asset";
-            var config = AssetDatabase.LoadAssetAtPath<SprayConfig>(path);
+            var config = AssetDatabase.LoadAssetAtPath<T>(path);
             if (config != null) return config;
-            config = ScriptableObject.CreateInstance<SprayConfig>();
+            config = ScriptableObject.CreateInstance<T>();
             defaults(config);
             AssetDatabase.CreateAsset(config, path);
             return config;

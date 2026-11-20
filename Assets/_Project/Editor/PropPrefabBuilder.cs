@@ -46,6 +46,7 @@ namespace FireDemo.EditorTools
                     SprayConfigBuilder.Water, new Color(0.3f, 0.55f, 1f)),
                 ["PowderExtinguisher"] = BuildExtinguisher(config, "PowderExtinguisher", "powder extinguisher",
                     SprayConfigBuilder.Powder, new Color(0.95f, 0.95f, 0.9f)),
+                ["Bucket"] = BuildBucket(config),
             };
         }
 
@@ -200,6 +201,49 @@ namespace FireDemo.EditorTools
             AddPickup(root, config, displayName);
             var vfx = sprayConfig.WaterPerSecond > 0f ? SprayVfxBuilder.Water : SprayVfxBuilder.Powder;
             AddSpray(root, sprayConfig, vfx, new Vector3(0f, 0.2f, 0.15f));
+            return Save(root);
+        }
+
+        /// <summary>Відро: оцинкований циліндр з ручкою; диск усередині показує воду чи пісок.</summary>
+        static GameObject BuildBucket(InteractionConfig config)
+        {
+            var metal = LitMaterial("Prop_Bucket", new Color(0.62f, 0.66f, 0.7f));
+            var waterMat = LitMaterial("Prop_BucketWater", new Color(0.25f, 0.5f, 0.9f));
+            var sandMat = LitMaterial("Prop_BucketSand", new Color(0.86f, 0.74f, 0.45f));
+
+            var root = NewNetworkBody("Bucket", mass: 1.5f, pickup: true, CollisionDetectionMode.ContinuousDynamic);
+            var capsule = root.AddComponent<CapsuleCollider>();
+            capsule.direction = 1;
+            capsule.radius = 0.15f;
+            capsule.height = 0.32f;
+            Visual(root.transform, PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.3f, 0.14f, 0.3f), metal);
+            Visual(root.transform, PrimitiveType.Cube, new Vector3(0f, 0.2f, 0f), new Vector3(0.32f, 0.02f, 0.02f), metal);
+            Visual(root.transform, PrimitiveType.Cube, new Vector3(-0.155f, 0.17f, 0f), new Vector3(0.02f, 0.08f, 0.02f), metal);
+            Visual(root.transform, PrimitiveType.Cube, new Vector3(0.155f, 0.17f, 0f), new Vector3(0.02f, 0.08f, 0.02f), metal);
+
+            var content = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            content.name = "Content";
+            Object.DestroyImmediate(content.GetComponent<Collider>());
+            content.transform.SetParent(root.transform, false);
+            content.transform.localPosition = new Vector3(0f, 0.142f, 0f);
+            content.transform.localScale = new Vector3(0.27f, 0.002f, 0.27f);
+            var contentRenderer = content.GetComponent<MeshRenderer>();
+            contentRenderer.sharedMaterial = waterMat;
+            contentRenderer.enabled = false;
+            AddPickup(root, config, "bucket");
+
+            var waterSplash = (ParticleSystem)PrefabUtility.InstantiatePrefab(SprayVfxBuilder.SplashWater, root.transform);
+            var sandSplash = (ParticleSystem)PrefabUtility.InstantiatePrefab(SprayVfxBuilder.SplashSand, root.transform);
+
+            var tool = root.AddComponent<BucketTool>();
+            var so = new SerializedObject(tool);
+            so.FindProperty("_config").objectReferenceValue = SprayConfigBuilder.Bucket;
+            so.FindProperty("_contentRenderer").objectReferenceValue = contentRenderer;
+            so.FindProperty("_waterMaterial").objectReferenceValue = waterMat;
+            so.FindProperty("_sandMaterial").objectReferenceValue = sandMat;
+            so.FindProperty("_waterSplash").objectReferenceValue = waterSplash;
+            so.FindProperty("_sandSplash").objectReferenceValue = sandSplash;
+            so.ApplyModifiedPropertiesWithoutUndo();
             return Save(root);
         }
 
