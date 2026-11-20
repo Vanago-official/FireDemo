@@ -29,6 +29,7 @@ namespace FireDemo.Hose
             result.HasHit = PhysicsQueries.RaycastIgnoring(ignore, origin, direction, range, out var hit);
             result.End = result.HasHit ? hit.point : origin + direction * range;
             result.Cooling = Cool(fire, origin, result.End, coolingRadius, cooling);
+            if (fire != null) fire.ReportAgent(origin, result.End, coolingRadius, CoolingAgent.Water);
             result.Floor = result.End;
 
             if (!result.HasHit) return result;

@@ -27,6 +27,11 @@ MonoBehaviour:
   FireHeatRadius: 15
   FireDamagePerSecond: 20
   HeatTickInterval: 0.2
+  BurnDamagePerSecond: 4
+  BurnSpreadPerSecond: 0.25
+  BurnSpreadRadius: 1.5
+  BurnBodyHeight: 1.8
+  BurnBodyRadius: 0.4
   CarrySpeedMultiplier: 0.7
   CarryOffset: {x: 0, y: 1.55, z: 0.1}
   AmbulanceRadius: 3

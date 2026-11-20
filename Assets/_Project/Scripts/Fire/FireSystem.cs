@@ -136,6 +136,20 @@ namespace FireDemo.Fire
             return result;
         }
 
+        /// <summary>
+        /// [Server] Струмінь чи хлюпання гасильного агента пройшов відрізком <paramref name="from"/> → <paramref name="to"/>
+        /// з радіусом дії <paramref name="radius"/> (точка — from = to). Вузли тут не гасяться (для цього
+        /// <see cref="ApplyCooling"/>); подію слухають інші системи — напр. гасіння гравця, що горить.
+        /// </summary>
+        public event System.Action<Vector3, Vector3, float, CoolingAgent> AgentApplied;
+
+        /// <summary>[Server] Повідомити, куди потрапив гасильний агент (див. <see cref="AgentApplied"/>).</summary>
+        public void ReportAgent(Vector3 from, Vector3 to, float radius, CoolingAgent agent)
+        {
+            if (!IsServer) return;
+            AgentApplied?.Invoke(from, to, radius, agent);
+        }
+
         /// <summary>[Server] Позначити вузол електричним (поруч живе джерело струму).</summary>
         public void SetElectrical(int i, bool value)
         {

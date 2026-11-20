@@ -42,6 +42,20 @@ namespace FireDemo.Health
         [Tooltip("Як часто сервер рахує нагрів гравців, с.")]
         [Min(0.05f)] public float HeatTickInterval = 0.2f;
 
+        [Header("Гравець горить")]
+        [Tooltip("Шкода, поки гравець горить поза вогнем, HP/с. Займається, щойно вогонь почав віднімати здоров'я.")]
+        [Min(0f)] public float BurnDamagePerSecond = 4f;
+
+        [Tooltip("Як часто гравець, що горить, підпалює вузол вогню поруч, разів/с (у середньому).")]
+        [Min(0f)] public float BurnSpreadPerSecond = 0.25f;
+
+        [Tooltip("Наскільки далеко від гравця може зайнятися вузол, м.")]
+        [Min(0.1f)] public float BurnSpreadRadius = 1.5f;
+
+        [Tooltip("Тіло гравця для влучання струменя: висота й радіус капсули, м.")]
+        [Min(0.5f)] public float BurnBodyHeight = 1.8f;
+        [Min(0.1f)] public float BurnBodyRadius = 0.4f;
+
         [Header("Перенесення товариша")]
         [Tooltip("Множник швидкості того, хто несе товариша (бігти не може).")]
         [Range(0.1f, 1f)] public float CarrySpeedMultiplier = 0.7f;

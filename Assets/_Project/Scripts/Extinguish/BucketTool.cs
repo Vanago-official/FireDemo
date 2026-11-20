@@ -177,6 +177,7 @@ namespace FireDemo.Extinguish
             float radius = water ? _config.WaterRadius : _config.SandRadius;
             float cooling = water ? _config.WaterCooling : _config.SandCooling;
             var result = _fire != null ? _fire.ApplyCooling(landing, radius, cooling) : default;
+            if (_fire != null) _fire.ReportAgent(landing, landing, radius, water ? CoolingAgent.Water : CoolingAgent.Sand);
             if (!water) return;
 
             // Вода у водойму (ставок, колодязь) калюжі не робить.

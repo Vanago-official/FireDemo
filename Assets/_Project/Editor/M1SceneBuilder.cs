@@ -108,6 +108,8 @@ namespace FireDemo.EditorTools
             SetRef(healthSystem, "_config", healthConfig);
             SetRef(healthSystem, "_fire", fire);
             SetRefs(healthSystem, "_ambulancePoints", level.Find(GreyboxLevelBuilder.AmbulancePointPath));
+            var healthWater = level.Find(GreyboxLevelBuilder.WaterSourcesName);
+            SetRefs(healthSystem, "_waterBodies", healthWater != null ? healthWater.GetComponentsInChildren<WaterSource>() : new WaterSource[0]);
             BuildWaterAndElectric(gameState.gameObject, level, fire, puddleConfig, electricConfig);
             var debris = gameState.gameObject.AddComponent<DebrisSystem>();
             SetRef(debris, "_config", debrisConfig);
@@ -217,6 +219,9 @@ namespace FireDemo.EditorTools
                 SetRef(health, "_controller", controller);
                 SetRef(health, "_interactor", interactor);
                 SetRef(health, "_carrier", carrier);
+                var burningVfx = root.AddComponent<PlayerBurningVfx>();
+                SetRef(burningVfx, "_health", health);
+                SetRef(burningVfx, "_flamePrefab", AssetDatabase.LoadAssetAtPath<ParticleSystem>("Assets/_Project/VFX/FireFlame.prefab"));
                 SetRef(carrier, "_config", healthConfig);
                 SetRef(carrier, "_input", input);
                 SetRef(carrier, "_interactor", interactor);

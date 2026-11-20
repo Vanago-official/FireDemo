@@ -11223,6 +11223,10 @@ MonoBehaviour:
   _fire: {fileID: 712336267}
   _ambulancePoints:
   - {fileID: 346092417}
+  _waterBodies:
+  - {fileID: 451197347}
+  - {fileID: 615884539}
+  - {fileID: 1106865233}
 --- !u!114 &712336274
 MonoBehaviour:
   m_ObjectHideFlags: 0

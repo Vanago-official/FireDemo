@@ -176,6 +176,7 @@ namespace FireDemo.Extinguish
 
             var end = hasHit ? hit.point : origin + direction * _config.Range;
             var result = Cool(origin, end, used);
+            if (_fire != null) _fire.ReportAgent(origin, end, _config.CoolingRadius, Agent);
 
             // Куди падає вода: у водойму (ставок, колодязь) — без калюжі, інакше на підлогу під точкою.
             bool hasFloor = false;
@@ -200,6 +201,9 @@ namespace FireDemo.Extinguish
         /// Охолодити перший вогонь, повз який проходить струмінь (вузли на підлозі, а приціл
         /// зазвичай у полум'я або стіну за ним); якщо такого немає — точку, куди дістав струмінь.
         /// </summary>
+        // Без води в заряді (порошковий) — порошок; інакше вода.
+        CoolingAgent Agent => _config.WaterPerSecond > 0f ? CoolingAgent.Water : CoolingAgent.Powder;
+
         CoolingResult Cool(Vector3 origin, Vector3 end, float seconds)
         {
             if (_fire == null) return default;
@@ -253,7 +257,11 @@ namespace FireDemo.Extinguish
             PublishCharge();
             Debug.Log($"[Extinguish] {name} burst at {point} ({amount:0.0} s of charge)");
 
-            if (_fire != null) _fire.ApplyCooling(point, _config.BurstRadius, _config.CoolingPerSecond * amount * _config.BurstCoolingMultiplier);
+            if (_fire != null)
+            {
+                _fire.ApplyCooling(point, _config.BurstRadius, _config.CoolingPerSecond * amount * _config.BurstCoolingMultiplier);
+                _fire.ReportAgent(point, point, _config.BurstRadius, Agent);
+            }
             if (_config.WaterPerSecond > 0f && _puddles != null &&
                 Physics.Raycast(point + Vector3.up * 0.3f, Vector3.down, out var down, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 _puddles.AddWater(down.point, _config.WaterPerSecond * amount);

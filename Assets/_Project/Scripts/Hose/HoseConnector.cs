@@ -213,7 +213,10 @@ namespace FireDemo.Hose
         void GeyserTick(float dt)
         {
             if (_fire != null && _config.GeyserCoolingRadius > 0f)
+            {
                 _fire.ApplyCooling(Anchor, _config.GeyserCoolingRadius, _config.GeyserCoolingPerSecond * dt);
+                _fire.ReportAgent(Anchor, Anchor + Vector3.up * 3f, _config.GeyserCoolingRadius, CoolingAgent.Water);
+            }
 
             if (_puddles != null && _config.GeyserWaterPerSecond > 0f)
             {

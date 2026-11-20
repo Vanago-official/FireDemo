@@ -1,5 +1,6 @@
 using FireDemo.Core;
 using FireDemo.Fire;
+using FireDemo.Water;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -15,13 +16,51 @@ namespace FireDemo.Health
         [SerializeField] FireSystem _fire;
         [Tooltip("Точки біля швидкої: сюди несуть товариша, тут він встає (поворот — з Transform).")]
         [SerializeField] Transform[] _ambulancePoints = new Transform[0];
+        [Tooltip("Водойми (ставок, колодязь): гравець, що горить, гасне, коли в них стоїть. Кран — ні.")]
+        [SerializeField] WaterSource[] _waterBodies = new WaterSource[0];
 
         float _heatTimer;
         GameContext _context;
 
         public override void OnNetworkSpawn()
         {
-            if (IsServer) _context = NetworkManager.GetComponent<GameContext>();
+            if (!IsServer) return;
+            _context = NetworkManager.GetComponent<GameContext>();
+            if (_fire != null) _fire.AgentApplied += HandleAgentApplied;
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            if (IsServer && _fire != null) _fire.AgentApplied -= HandleAgentApplied;
+        }
+
+        // [Server] Струмінь води чи порошку влучив у гравця, що горить, — гасне. Пісок — ні.
+        void HandleAgentApplied(Vector3 from, Vector3 to, float radius, CoolingAgent agent)
+        {
+            if (!BurnRules.Extinguishes(agent)) return;
+            foreach (var client in NetworkManager.ConnectedClientsList)
+            {
+                var health = client.PlayerObject != null ? client.PlayerObject.GetComponent<PlayerHealth>() : null;
+                if (health == null || !health.IsBurning) continue;
+                if (BurnRules.HitsBody(health.transform.position, _config.BurnBodyHeight, _config.BurnBodyRadius, from, to, radius))
+                    health.Extinguish(agent.ToString().ToLowerInvariant());
+            }
+        }
+
+        // [Server] Гравець, що горить: у водоймі — гасне, інакше часом підпалює вогонь поруч.
+        void TickBurning(PlayerHealth health, float dt)
+        {
+            var feet = health.transform.position;
+            foreach (var body in _waterBodies)
+            {
+                if (body == null || !body.Conductive) continue;
+                if (!WaterConduction.Contains(body.Body, feet, 0f)) continue;
+                health.Extinguish(body.DisplayName);
+                return;
+            }
+            if (_fire != null && Random.value < BurnRules.ChanceInStep(_config.BurnSpreadPerSecond, dt)
+                && _fire.IgniteAt(feet, _config.BurnSpreadRadius))
+                Debug.Log($"[Fire] Burning player {health.OwnerClientId} set fire nearby");
         }
 
         void Update()
@@ -43,6 +82,7 @@ namespace FireDemo.Health
                 players++;
 
                 if (heatTick && !health.IsDown) health.TickHeat(ExposureAt(health.transform.position), _config.HeatTickInterval);
+                if (heatTick && health.IsBurning) TickBurning(health, _config.HeatTickInterval);
                 if (health.IsDown) down++;
 
                 var carrier = client.PlayerObject.GetComponent<PlayerCarrier>();

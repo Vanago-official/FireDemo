@@ -24,6 +24,7 @@ namespace FireDemo.Health
         readonly NetworkVariable<PlayerCondition> _condition = new(PlayerCondition.Normal);
         readonly NetworkVariable<float> _protection = new(1f);
         readonly NetworkVariable<NetworkObjectReference> _carriedBy = new();
+        readonly NetworkVariable<bool> _burning = new();
 
         // Сервер
         ConditionMachine _machine;
@@ -42,6 +43,9 @@ namespace FireDemo.Health
 
         public float MaxHealth => _config != null ? _config.MaxHealth : 100f;
         public bool IsDown => ConditionMachine.IsDownCondition(_condition.Value);
+
+        /// <summary>Гравець горить (на будь-якій машині): не гасне, доки не залізе у воду чи його не погасять.</summary>
+        public bool IsBurning => _burning.Value;
 
         /// <summary>[Server] Може діяти сам.</summary>
         public bool CanAct => _machine != null ? _machine.CanAct : !IsDown && _condition.Value != PlayerCondition.Knocked;
@@ -122,9 +126,31 @@ namespace FireDemo.Health
         public void TickHeat(float exposure, float dt)
         {
             if (!IsServer) return;
-            float damage = _suit.Step(exposure, dt, _config.SuitDrainRate, _config.SuitRecoverRate, _config.FireDamagePerSecond);
+            bool inFire = exposure >= 1f;
+            // Поки горить — костюм не відновлюється (наче стоїть у вогні).
+            float fireDamage = _suit.Step(_burning.Value ? 1f : exposure, dt,
+                _config.SuitDrainRate, _config.SuitRecoverRate, _config.FireDamagePerSecond);
+            float damage = _burning.Value ? BurnRules.Damage(inFire, fireDamage, _config.BurnDamagePerSecond, dt) : fireDamage;
+            // Вогонь почав віднімати здоров'я — гравець займається.
+            if (!_burning.Value && inFire && fireDamage > 0f) Ignite();
             if (damage > 0f) ApplyDamage(damage);
             if (Mathf.Abs(_protection.Value - _suit.Protection) > 0.004f) _protection.Value = _suit.Protection;
+        }
+
+        /// <summary>[Server] Гравець займається.</summary>
+        public void Ignite()
+        {
+            if (!IsServer || _burning.Value || IsDown) return;
+            _burning.Value = true;
+            Debug.Log($"[Health] Player {OwnerClientId} is on fire");
+        }
+
+        /// <summary>[Server] Погасити гравця.</summary>
+        public void Extinguish(string reason)
+        {
+            if (!IsServer || !_burning.Value) return;
+            _burning.Value = false;
+            Debug.Log($"[Health] Player {OwnerClientId} extinguished ({reason})");
         }
 
         /// <summary>[Server] Товариш підняв збитого.</summary>
@@ -155,6 +181,7 @@ namespace FireDemo.Health
 
         void OnDowned()
         {
+            Extinguish("down");
             _interactor.ForceDropAll();
             _carrier.DropCarried();
             Debug.Log($"[Health] Player {OwnerClientId} is down");
@@ -167,6 +194,7 @@ namespace FireDemo.Health
             _machine.Revive();
             _suit.Reset();
             _protection.Value = 1f;
+            _burning.Value = false;
             _carriedBy.Value = default;
             Publish();
         }
@@ -228,6 +256,7 @@ namespace FireDemo.Health
             PlayerCondition.Downed => "You're down! Wait for a teammate to carry you to the ambulance",
             PlayerCondition.Carried => "A teammate is carrying you to the ambulance",
             PlayerCondition.Stunned => "Stunned...",
+            _ when _burning.Value => "You're on fire! Jump into the pond or the well — or get a teammate to put you out",
             _ => _carrier != null && _carrier.IsCarrying ? "Carry your teammate to the ambulance · Q — Put down" : string.Empty,
         };
     }

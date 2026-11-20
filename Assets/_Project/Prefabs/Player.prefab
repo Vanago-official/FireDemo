@@ -1830,6 +1830,7 @@ GameObject:
   - component: {fileID: 4964617087700141352}
   - component: {fileID: 8537530371264469633}
   - component: {fileID: 2414116643996816001}
+  - component: {fileID: 7742128704862970617}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -2333,6 +2334,23 @@ MonoBehaviour:
   _interactor: {fileID: 6707417045265322557}
   _carrier: {fileID: 8700083772658075636}
   _punch: {fileID: 8537530371264469633}
+--- !u!114 &7742128704862970617
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8484746706450496093}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 595fb7ed21378b68392d1c80dc86a8bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Health.PlayerBurningVfx
+  _health: {fileID: 6854631067311108697}
+  _flamePrefab: {fileID: 7974999056002355663, guid: 5ac8837879d4eb9f588155ef3ea1e02c, type: 3}
+  _offset: {x: 0, y: 0.9, z: 0}
+  _ownerOffset: {x: 0, y: 0.35, z: 0.25}
+  _scale: 0.7
 --- !u!1 &8968481005245076190
 GameObject:
   m_ObjectHideFlags: 0
