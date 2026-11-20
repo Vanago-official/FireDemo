@@ -357,6 +357,8 @@ namespace FireDemo.EditorTools
             SetRef(system, "_fire", fire);
             SetRefs(system, "_computers", electric.GetComponentsInChildren<PowerComputer>());
             SetRefs(system, "_sockets", electric.GetComponentsInChildren<PowerSocket>());
+            var waterSources = level.Find(GreyboxLevelBuilder.WaterSourcesName);
+            SetRefs(system, "_waterBodies", waterSources != null ? waterSources.GetComponentsInChildren<WaterSource>() : new WaterSource[0]);
             SetRef(system, "_wirePanel", level.Find(GreyboxLevelBuilder.PolePanelPath).GetComponent<ElectricPanel>());
             SetRef(system, "_wireAnchor", level.Find(GreyboxLevelBuilder.WireAnchorPath));
             SetRef(system, "_shockSparksPrefab", ElectricVfxBuilder.Sparks);

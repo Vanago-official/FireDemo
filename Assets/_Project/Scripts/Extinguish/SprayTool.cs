@@ -1,0 +1,265 @@
+using FireDemo.Core;
+using FireDemo.Electric;
+using FireDemo.Fire;
+using FireDemo.Health;
+using FireDemo.Tools;
+using FireDemo.Water;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace FireDemo.Extinguish
+{
+    /// <summary>
+    /// Спрей у руках: пульверизатор, водяний або порошковий вогнегасник (різниця — у <see cref="SprayConfig"/>).
+    /// ЛКМ (утримання) — розпилювати. Якщо інструмент заряджається і приціл на джерелі води
+    /// (<see cref="WaterSource"/>) — ЛКМ набирає воду замість розпилення.
+    /// Сервер рахує струмінь (охолодження вогню, калюжі, удар струмом) і заряд;
+    /// клієнти малюють частинки за станом <c>_spraying</c> і напрямком прицілу.
+    /// </summary>
+    public sealed class SprayTool : NetworkBehaviour, ITool
+    {
+        [SerializeField] SprayConfig _config;
+        [Tooltip("Частинки струменя біля сопла (World simulation space).")]
+        [SerializeField] ParticleSystem _particles;
+
+        readonly NetworkVariable<bool> _spraying = new();
+        readonly NetworkVariable<byte> _charge = new(255);
+        readonly NetworkVariable<ulong> _user = new(ulong.MaxValue);
+        readonly NetworkVariable<Vector3> _aimDirection = new(Vector3.forward);
+
+        // Сервер
+        SprayCharge _state;
+        bool _primaryHeld;
+        bool _refilling;
+        ToolUseContext _context;
+        float _nextTick;
+        FireSystem _fire;
+        PuddleSystem _puddles;
+        ElectricSystem _electric;
+
+        // Клієнт
+        Camera _camera;
+
+        public string UsageHint
+        {
+            get
+            {
+                int percent = Mathf.RoundToInt(SprayCharge.Decode(_charge.Value) * 100f);
+                if (_config != null && _config.Refillable)
+                    return $"LMB — Spray · {percent}%\nLMB at tap / well / pond — Refill";
+                return percent > 0 ? $"LMB — Spray · {percent}%" : "Empty";
+            }
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            var context = NetworkManager.GetComponent<GameContext>();
+            _camera = context != null ? context.MainCamera : null;
+
+            if (IsServer)
+            {
+                // Системи гри лежать на одному об'єкті з ігровим циклом.
+                var game = context != null ? context.GameState : null;
+                if (game != null)
+                {
+                    _fire = game.GetComponent<FireSystem>();
+                    _puddles = game.GetComponent<PuddleSystem>();
+                    _electric = game.GetComponent<ElectricSystem>();
+                }
+                float capacity = SprayCharge.RollCapacity(_config.Capacity, _config.CapacitySpread, Random.value);
+                _state = new SprayCharge(capacity);
+                _charge.Value = SprayCharge.Encode(_state.Fraction);
+            }
+            ApplyVfx();
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            if (_particles != null) _particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
+
+        // ---------- ITool (сервер) ----------
+
+        public void Equip(ToolUseContext context)
+        {
+            _context = context;
+            _user.Value = context.UserClientId;
+        }
+
+        public void Unequip()
+        {
+            _primaryHeld = false;
+            _refilling = false;
+            _spraying.Value = false;
+            _user.Value = ulong.MaxValue;
+        }
+
+        public void PrimaryStart(ToolUseContext context)
+        {
+            AimUpdated(context);
+            _primaryHeld = true;
+            _nextTick = 0f;
+        }
+
+        public void PrimaryStop(ToolUseContext context)
+        {
+            _primaryHeld = false;
+            _refilling = false;
+            _spraying.Value = false;
+        }
+
+        public void SecondaryStart(ToolUseContext context) { }
+
+        public void SecondaryStop(ToolUseContext context) { }
+
+        public void AimUpdated(ToolUseContext context)
+        {
+            _context = context;
+            if (IsServer && (_aimDirection.Value - context.AimDirection).sqrMagnitude > 1e-4f)
+                _aimDirection.Value = context.AimDirection;
+        }
+
+        // ---------- Цикл ----------
+
+        void Update()
+        {
+            if (!IsSpawned) return;
+            if (IsServer) ServerTick();
+        }
+
+        void LateUpdate()
+        {
+            if (!IsSpawned) return;
+            ApplyVfx();
+        }
+
+        // ================= Сервер =================
+
+        void ServerTick()
+        {
+            if (!_primaryHeld || Time.time < _nextTick) return;
+            float dt = _config.TickInterval;
+            _nextTick = Time.time + dt;
+
+            var user = UserObject();
+            var origin = _context.AimOrigin;
+            var direction = _context.AimDirection;
+            bool hasHit = PhysicsQueries.RaycastIgnoring(user != null ? user.transform : null, origin, direction,
+                _config.Range, out var hit);
+
+            var health = user != null ? user.GetComponent<PlayerHealth>() : null;
+            var waterSource = hasHit ? WaterSource.Of(hit.collider) : null;
+
+            // Набір води: приціл на джерелі, достатньо близько. Джерело під струмом — удар.
+            if (_config.Refillable && waterSource != null && hit.distance <= _config.RefillReach)
+            {
+                if (!_refilling) Debug.Log($"[Extinguish] {name} refilling from {waterSource.DisplayName}");
+                _refilling = true;
+                _spraying.Value = false;
+                if (_electric != null && health != null && _electric.IsElectrified(waterSource))
+                {
+                    _electric.Shock(health, hit.point);
+                    return;
+                }
+                _state.Refill(_config.RefillPerSecond * dt);
+                PublishCharge();
+                return;
+            }
+            _refilling = false;
+
+            float used = _state.Consume(dt);
+            _spraying.Value = used > 0f;
+            PublishCharge();
+            if (used <= 0f) return;
+
+            var end = hasHit ? hit.point : origin + direction * _config.Range;
+            var result = Cool(origin, end, used);
+
+            // Куди падає вода: у водойму (ставок, колодязь) — без калюжі, інакше на підлогу під точкою.
+            bool hasFloor = false;
+            var floor = end;
+            if (hasHit)
+            {
+                if (waterSource != null) floor = hit.point;
+                else hasFloor = TryFindFloor(hit, out floor);
+            }
+            if (hasFloor && _config.WaterPerSecond > 0f && _puddles != null)
+                _puddles.AddWater(floor, _config.WaterPerSecond * used);
+
+            // Вода проводить струм: електричний вогонь або наелектризована вода на кінці струменя.
+            if (_config.ConductsElectricity && _electric != null && health != null)
+            {
+                if (!_electric.TryShockFromElectricalFire(health, result, used, end) && hasHit)
+                    _electric.TryShockFromWaterStream(health, floor, used);
+            }
+        }
+
+        /// <summary>
+        /// Охолодити перший вогонь, повз який проходить струмінь (вузли на підлозі, а приціл
+        /// зазвичай у полум'я або стіну за ним); якщо такого немає — точку, куди дістав струмінь.
+        /// </summary>
+        CoolingResult Cool(Vector3 origin, Vector3 end, float seconds)
+        {
+            if (_fire == null) return default;
+            float radius = _config.CoolingRadius;
+            var point = end;
+            float bestAlong = float.MaxValue;
+            for (int i = 0; i < _fire.NodeCount; i++)
+            {
+                if (_fire.GetNodeState(i, out _) != FireNodeState.Burning) continue;
+                if (!SprayMath.PassesNear(origin, end, _fire.NodePosition(i), radius, out float along, out var closest)) continue;
+                if (along >= bestAlong) continue;
+                bestAlong = along;
+                point = closest;
+            }
+            return _fire.ApplyCooling(point, radius, _config.CoolingPerSecond * seconds);
+        }
+
+        // Вода падає на підлогу під точкою влучання.
+        static bool TryFindFloor(RaycastHit hit, out Vector3 floor)
+        {
+            if (hit.normal.y > 0.6f)
+            {
+                floor = hit.point;
+                return true;
+            }
+            var start = hit.point + hit.normal * 0.1f;
+            if (Physics.Raycast(start, Vector3.down, out var down, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                floor = down.point;
+                return true;
+            }
+            floor = default;
+            return false;
+        }
+
+        NetworkObject UserObject() =>
+            NetworkManager.ConnectedClients.TryGetValue(_context.UserClientId, out var client) ? client.PlayerObject : null;
+
+        void PublishCharge()
+        {
+            byte value = SprayCharge.Encode(_state.Fraction);
+            if (_charge.Value != value) _charge.Value = value;
+        }
+
+        // ================= Клієнти =================
+
+        // Частинки: у того, хто тримає, — за камерою (без затримки), в інших — за прицілом із сервера.
+        void ApplyVfx()
+        {
+            if (_particles == null) return;
+            bool on = _spraying.Value;
+            if (on)
+            {
+                bool mine = _user.Value == NetworkManager.LocalClientId && _camera != null;
+                var direction = mine ? _camera.transform.forward : _aimDirection.Value;
+                if (direction.sqrMagnitude > 1e-4f) _particles.transform.rotation = Quaternion.LookRotation(direction);
+                if (!_particles.isEmitting) _particles.Play(true);
+            }
+            else if (_particles.isEmitting)
+            {
+                _particles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            }
+        }
+    }
+}

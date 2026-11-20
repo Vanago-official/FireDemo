@@ -10,8 +10,9 @@ namespace FireDemo.Electric
 {
     /// <summary>
     /// [Server] Струм у світі: збирає живі джерела (комп'ютери, фени в розетках, дроти), електризує
-    /// калюжі, у яких лежить джерело, позначає електричний вогонь і б'є струмом гравців.
-    /// Іскри від удару кожна машина малює сама (RPC з точкою).
+    /// воду (калюжі, ставок, колодязь), у якій лежить джерело, і всю воду, що з нею з'єднана
+    /// ланцюжком дотиків; позначає електричний вогонь і б'є струмом гравців.
+    /// Іскри від удару кожна машина малює сама (RPC з точкою), іскри над водоймами — за станом.
     /// </summary>
     public sealed class ElectricSystem : NetworkBehaviour
     {
@@ -20,6 +21,8 @@ namespace FireDemo.Electric
         [SerializeField] FireSystem _fire;
         [SerializeField] PowerComputer[] _computers = new PowerComputer[0];
         [SerializeField] PowerSocket[] _sockets = new PowerSocket[0];
+        [Tooltip("Відкрита вода сцени (ставок, колодязь); непровідні джерела пропускаються.")]
+        [SerializeField] WaterSource[] _waterBodies = new WaterSource[0];
         [Tooltip("Щиток, від якого живиться дріт опори.")]
         [SerializeField] ElectricPanel _wirePanel;
         [Tooltip("Звідки звисає дріт (верх опори).")]
@@ -28,12 +31,18 @@ namespace FireDemo.Electric
         [SerializeField] ParticleSystem _shockSparksPrefab;
         [SerializeField, Min(1)] int _shockBurstCount = 40;
 
+        // Біт i — водойма _waterBodies[i] під струмом.
+        readonly NetworkVariable<int> _electrifiedBodies = new();
+
         // Сервер
         readonly List<Vector3> _sources = new();
+        readonly List<WaterConduction.Body> _bodies = new();
+        bool[] _live = new bool[0];
         readonly Dictionary<ulong, float> _nextShock = new();
         float _tickTimer;
 
         // Усі машини
+        ParticleSystem[] _bodySparks;
         ParticleSystem[] _bursts;
         int _nextBurst;
 
@@ -47,6 +56,9 @@ namespace FireDemo.Electric
                 _bursts[i] = Instantiate(_shockSparksPrefab, transform);
                 _bursts[i].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             }
+            CreateBodySparks();
+            _electrifiedBodies.OnValueChanged += HandleBodiesChanged;
+            HandleBodiesChanged(0, _electrifiedBodies.Value);
 
             if (!IsServer) return;
             GameEvents.RoundStarted += HandleRoundStarted;
@@ -55,6 +67,14 @@ namespace FireDemo.Electric
 
         public override void OnNetworkDespawn()
         {
+            _electrifiedBodies.OnValueChanged -= HandleBodiesChanged;
+            if (_bodySparks != null)
+            {
+                foreach (var s in _bodySparks)
+                {
+                    if (s != null) Destroy(s.gameObject);
+                }
+            }
             if (_bursts != null)
             {
                 foreach (var b in _bursts)
@@ -75,7 +95,7 @@ namespace FireDemo.Electric
             _tickTimer = 0f;
 
             CollectSources();
-            UpdatePuddles();
+            UpdateWater();
             UpdateFire();
             ShockPlayersInPuddles();
         }
@@ -112,11 +132,29 @@ namespace FireDemo.Electric
             return Shock(user, firePoint);
         }
 
-        /// <summary>Чи вода в цій точці під струмом (наелектризована калюжа).</summary>
+        /// <summary>
+        /// [Server] Гравець ллє воду в точку: якщо там наелектризована вода — струм іде по струменю, шанс удару.
+        /// </summary>
+        public bool TryShockFromWaterStream(PlayerHealth user, Vector3 point, float dt)
+        {
+            if (!IsServer || !IsWaterElectrified(point)) return false;
+            if (Random.value >= _config.StreamShockChancePerSecond * dt) return false;
+            return Shock(user, point);
+        }
+
+        /// <summary>Чи вода в цій точці під струмом: калюжа, ставок чи колодязь (на будь-якій машині).</summary>
         public bool IsWaterElectrified(Vector3 point)
         {
             int i = _puddles != null ? _puddles.PuddleAt(point) : -1;
-            return i >= 0 && _puddles.Get(i).Electrified;
+            if (i >= 0 && _puddles.Get(i).Electrified) return true;
+            return ElectrifiedBodyAt(point, 0f) >= 0;
+        }
+
+        /// <summary>Чи водойма під струмом (на будь-якій машині).</summary>
+        public bool IsElectrified(WaterSource body)
+        {
+            int i = System.Array.IndexOf(_waterBodies, body);
+            return i >= 0 && (_electrifiedBodies.Value & (1 << i)) != 0;
         }
 
         // ================= Сервер =================
@@ -145,23 +183,56 @@ namespace FireDemo.Electric
             }
         }
 
-        void UpdatePuddles()
+        /// <summary>
+        /// Водойми з джерелом усередині — під струмом; далі струм іде ланцюжком дотиків
+        /// калюжа ↔ калюжа ↔ ставок (<see cref="WaterConduction"/>).
+        /// </summary>
+        void UpdateWater()
         {
-            if (_puddles == null) return;
-            float margin = _config.SourceInPuddleMargin;
-            for (int i = 0; i < _puddles.Count; i++)
+            int puddleCount = _puddles != null ? _puddles.Count : 0;
+            _bodies.Clear();
+            for (int i = 0; i < puddleCount; i++)
             {
-                bool electrified = false;
+                var p = _puddles.Get(i);
+                _bodies.Add(new WaterConduction.Body
+                {
+                    Position = p.Position,
+                    Radius = p.Radius,
+                    HeightTolerance = _puddles.Config.HeightTolerance,
+                });
+            }
+            foreach (var body in _waterBodies)
+            {
+                // Непровідні теж додаємо (щоб індекси збігалися) — далеко за межами світу.
+                _bodies.Add(body != null && body.Conductive
+                    ? body.Body
+                    : new WaterConduction.Body { Position = Vector3.one * 1e6f });
+            }
+
+            if (_live.Length != _bodies.Count) _live = new bool[_bodies.Count];
+            float margin = _config.SourceInPuddleMargin;
+            for (int i = 0; i < _bodies.Count; i++)
+            {
+                _live[i] = false;
+                if (_bodies[i].Radius <= 0f) continue;
                 foreach (var source in _sources)
                 {
-                    if (_puddles.PuddleAt(source, margin) == i)
+                    if (WaterConduction.Contains(_bodies[i], source, margin))
                     {
-                        electrified = true;
+                        _live[i] = true;
                         break;
                     }
                 }
-                _puddles.SetElectrified(i, electrified);
             }
+            WaterConduction.Propagate(_bodies, _live, _config.WaterContactMargin);
+
+            for (int i = 0; i < puddleCount; i++) _puddles.SetElectrified(i, _live[i]);
+            int mask = 0;
+            for (int j = 0; j < _waterBodies.Length && j < 31; j++)
+            {
+                if (_live[puddleCount + j] && _waterBodies[j] != null && _waterBodies[j].Conductive) mask |= 1 << j;
+            }
+            if (_electrifiedBodies.Value != mask) _electrifiedBodies.Value = mask;
         }
 
         void UpdateFire()
@@ -192,8 +263,15 @@ namespace FireDemo.Electric
                 if (client.PlayerObject == null) continue;
                 var health = client.PlayerObject.GetComponent<PlayerHealth>();
                 if (health == null || health.Condition == PlayerCondition.Carried) continue;
-                int i = _puddles.PuddleAt(health.transform.position);
-                if (i >= 0 && _puddles.Get(i).Electrified) Shock(health, _puddles.Get(i).Position);
+                var feet = health.transform.position;
+                int i = _puddles.PuddleAt(feet);
+                if (i >= 0 && _puddles.Get(i).Electrified)
+                {
+                    Shock(health, _puddles.Get(i).Position);
+                    continue;
+                }
+                int body = ElectrifiedBodyAt(feet, 0f);
+                if (body >= 0) Shock(health, _waterBodies[body].Surface);
             }
         }
 
@@ -214,6 +292,50 @@ namespace FireDemo.Electric
         void HandleRoundReset() => _nextShock.Clear();
 
         // ================= Усі машини =================
+
+        /// <summary>Наелектризована водойма (ставок, колодязь), у якій точка, або -1.</summary>
+        int ElectrifiedBodyAt(Vector3 point, float margin)
+        {
+            int mask = _electrifiedBodies.Value;
+            for (int i = 0; i < _waterBodies.Length && i < 31; i++)
+            {
+                if ((mask & (1 << i)) == 0 || _waterBodies[i] == null || !_waterBodies[i].Conductive) continue;
+                if (WaterConduction.Contains(_waterBodies[i].Body, point, margin)) return i;
+            }
+            return -1;
+        }
+
+        // Іскри над кожною провідною водоймою — коло радіусом водойми, вмикаються за станом.
+        void CreateBodySparks()
+        {
+            _bodySparks = new ParticleSystem[_waterBodies.Length];
+            for (int i = 0; i < _waterBodies.Length; i++)
+            {
+                var body = _waterBodies[i];
+                if (body == null || !body.Conductive) continue;
+                var sparks = Instantiate(_shockSparksPrefab, transform);
+                sparks.transform.position = body.Surface + Vector3.up * 0.03f;
+                var shape = sparks.shape;
+                shape.radius = body.Radius;
+                var emission = sparks.emission;
+                emission.rateOverTime = Mathf.Clamp(body.Radius * 15f, 10f, 40f);
+                sparks.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                _bodySparks[i] = sparks;
+            }
+        }
+
+        void HandleBodiesChanged(int previous, int current)
+        {
+            if (_bodySparks == null) return;
+            for (int i = 0; i < _bodySparks.Length; i++)
+            {
+                var sparks = _bodySparks[i];
+                if (sparks == null) continue;
+                bool on = (current & (1 << i)) != 0;
+                if (on && !sparks.isEmitting) sparks.Play();
+                else if (!on && sparks.isEmitting) sparks.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            }
+        }
 
         [Rpc(SendTo.ClientsAndHost)]
         void ShockRpc(Vector3 position)

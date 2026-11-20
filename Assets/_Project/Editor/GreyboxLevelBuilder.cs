@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using FireDemo.Electric;
 using FireDemo.Fire;
 using FireDemo.Interaction;
+using FireDemo.Water;
 using Unity.Netcode;
 using UnityEditor;
 using UnityEngine;
@@ -34,6 +35,7 @@ namespace FireDemo.EditorTools
         public const string PolePanelPath = "Electric/PolePanel";
         public const string WireAnchorPath = "Electric/WireAnchor";
         public const string ElectricGroupName = "Electric";
+        public const string WaterSourcesName = "WaterSources";
 
         // Будинок: x -6..6, z 2..11 (вхід з півдня, з боку спавну).
         const float HouseMinX = -6f, HouseMaxX = 6f, HouseMinZ = 2f, HouseMaxZ = 11f;
@@ -113,6 +115,7 @@ namespace FireDemo.EditorTools
             BuildHouse();
             BuildFireNodes();
             BuildElectric();
+            BuildWaterSources();
             BuildTestCorner();
             BuildPropPoints();
             return _root;
@@ -563,8 +566,88 @@ namespace FireDemo.EditorTools
             // Фен — у східній кімнаті біля розетки; кінець дроту — під опорою у дворі.
             Point("HairDryer", 0, new Vector3(5.2f, 0.3f, 4.6f));
             Point("LiveWire", 0, new Vector3(-10.5f, 0.2f, 3.8f));
+            // Спреї біля спавну; ще один водяний вогнегасник — у коридорі будинку.
+            Point("Sprayer", 0, new Vector3(-1f, 0.3f, -11.5f));
+            Point("WaterExtinguisher", 0, new Vector3(0f, 0.4f, -11.5f));
+            Point("PowderExtinguisher", 0, new Vector3(1f, 0.4f, -11.5f));
+            Point("WaterExtinguisher", 1, new Vector3(0f, 0.4f, 3f));
             // Камінь на полиці західної шафки.
             Point("Rock", 3, new Vector3(HouseMinX + _config.WallThickness * 0.5f + 0.27f, 1.05f, 5.5f));
+        }
+
+        // ---------- Джерела води ----------
+
+        /// <summary>
+        /// Великі джерела води (<see cref="WaterSource"/>): кран-раковина у східній кімнаті,
+        /// колодязь на схід від будинку, ставок на заході двору біля опори.
+        /// Ставок і колодязь проводять струм.
+        /// </summary>
+        void BuildWaterSources()
+        {
+            var group = Group(WaterSourcesName);
+            var water = LoadOrCreateMaterial("Greybox_Water", new Color(0.25f, 0.5f, 0.85f));
+            var stone = LoadOrCreateMaterial("Greybox_Stone", new Color(0.45f, 0.43f, 0.4f));
+            var metal = LoadOrCreateMaterial("Greybox_Dark", new Color(0.12f, 0.12f, 0.14f));
+
+            // Кран: тумба з раковиною біля східної стіни, кран над нею.
+            float eastFace = HouseMaxX - _config.WallThickness * 0.5f;
+            var sink = Source(group, "Tap", "tap", new Vector3(eastFace - 0.3f, 0f, 7.5f), conductive: false);
+            BoxAt(sink, "Cabinet", new Vector3(0f, 0.42f, 0f), new Vector3(0.6f, 0.84f, 0.8f), _leaf);
+            BoxAt(sink, "Basin", new Vector3(-0.02f, 0.86f, 0f), new Vector3(0.45f, 0.04f, 0.6f), water);
+            BoxAt(sink, "Faucet", new Vector3(0.22f, 1.0f, 0f), new Vector3(0.06f, 0.24f, 0.06f), metal);
+            BoxAt(sink, "Spout", new Vector3(0.14f, 1.1f, 0f), new Vector3(0.18f, 0.04f, 0.04f), metal);
+
+            // Колодязь: кам'яний циліндр з водою зверху і дашком на стовпчиках.
+            var well = Source(group, "Well", "well", new Vector3(10f, 0f, 4f), conductive: true,
+                surface: new Vector3(0f, 0.91f, 0f), radius: 0.55f, heightTolerance: 0.6f);
+            Cylinder(well, "Ring", new Vector3(0f, 0.45f, 0f), new Vector3(1.4f, 0.45f, 1.4f), stone, collider: true);
+            Cylinder(well, "Water", new Vector3(0f, 0.91f, 0f), new Vector3(1.1f, 0.01f, 1.1f), water, collider: false);
+            BoxAt(well, "PostLeft", new Vector3(-0.65f, 1.2f, 0f), new Vector3(0.1f, 1.5f, 0.1f), _leaf);
+            BoxAt(well, "PostRight", new Vector3(0.65f, 1.2f, 0f), new Vector3(0.1f, 1.5f, 0.1f), _leaf);
+            BoxAt(well, "Roof", new Vector3(0f, 2f, 0f), new Vector3(1.6f, 0.08f, 1.2f), _roof);
+
+            // Ставок: пласка вода врівень із землею (по ній можна ходити) з кам'яним бортиком.
+            // Поруч з опорою — дріт дістає до води.
+            var pond = Source(group, "Pond", "pond", new Vector3(-10f, 0f, 1.5f), conductive: true,
+                surface: new Vector3(0f, 0.04f, 0f), radius: 1.9f, heightTolerance: 0.4f);
+            BoxAt(pond, "Water", new Vector3(0f, 0.02f, 0f), new Vector3(4f, 0.04f, 3f), water);
+            BoxAt(pond, "RimNorth", new Vector3(0f, 0.1f, 1.6f), new Vector3(4.4f, 0.2f, 0.2f), stone);
+            BoxAt(pond, "RimSouth", new Vector3(0f, 0.1f, -1.6f), new Vector3(4.4f, 0.2f, 0.2f), stone);
+            BoxAt(pond, "RimWest", new Vector3(-2.1f, 0.1f, 0f), new Vector3(0.2f, 0.2f, 3f), stone);
+            BoxAt(pond, "RimEast", new Vector3(2.1f, 0.1f, 0f), new Vector3(0.2f, 0.2f, 3f), stone);
+        }
+
+        static Transform Source(Transform parent, string name, string displayName, Vector3 position, bool conductive,
+            Vector3 surface = default, float radius = 1f, float heightTolerance = 0.4f)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = position;
+            var source = go.AddComponent<WaterSource>();
+            var so = new SerializedObject(source);
+            so.FindProperty("_displayName").stringValue = displayName;
+            so.FindProperty("_conductive").boolValue = conductive;
+            so.FindProperty("_surfaceOffset").vector3Value = surface;
+            so.FindProperty("_radius").floatValue = radius;
+            so.FindProperty("_heightTolerance").floatValue = heightTolerance;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return go.transform;
+        }
+
+        // Box ставить світову позицію; тут — відносно джерела.
+        static void BoxAt(Transform parent, string name, Vector3 local, Vector3 size, Material material) =>
+            Box(parent, name, parent.position + local, size, material);
+
+        static void Cylinder(Transform parent, string name, Vector3 localCenter, Vector3 scale, Material material, bool collider)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            go.name = name;
+            if (!collider) Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localCenter;
+            go.transform.localScale = scale;
+            go.GetComponent<MeshRenderer>().sharedMaterial = material;
+            go.isStatic = true;
         }
 
         WallOpening Door(float center) =>

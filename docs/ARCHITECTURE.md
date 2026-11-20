@@ -17,7 +17,7 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
   до ядра через інтерфейси (`IInteractable`, `ITool`, `IHandsBlocker`, `IMovementModifier`,
   `ILocalPlayerStatus`) і події `GameEvents`.
 - **Фічі** можуть залежати від ядра і від інших фіч, але без циклів:
-  `Health → Fire`, `Water → Fire`, `Electric → Fire, Water, Health`.
+  `Health → Fire`, `Water → Fire`, `Electric → Fire, Water, Health`, `Extinguish → Fire, Water, Electric, Health`.
 - `UI` читає дані через `GameContext` та інтерфейси; посилання на системи фіч (напр. `FireSystem`) — серіалізовані поля.
 
 ## Мережа (Netcode for GameObjects 2.x)
@@ -51,6 +51,8 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 | `PlayerHealth`, `PlayerCarrier`, `HealthSystem` | Health | Здоров'я, нокдаун, захист костюма, перенесення до швидкої, поразка |
 | `PuddleSystem` (+ `PuddleSimulation`, `PuddleVfx`) | Water | Калюжі: розтікання, гасіння вогню; `NetworkList<PuddleState>` |
 | `ElectricSystem` | Electric | Живі джерела → наелектризовані калюжі, електричний вогонь, удари струмом |
+| `WaterSource` | Water | Маркер великого джерела води (кран, колодязь, ставок) |
+| `SprayTool` (+ `SprayCharge`, `SprayConfig`) | Extinguish | Пульверизатор і вогнегасники: струмінь, заряд, набір води |
 
 Системи фіч (`FireSystem`, `HealthSystem`, `PuddleSystem`, `ElectricSystem`) лежать на мережевому об'єкті `[Game]`
 разом з `GameStateController`.
@@ -59,7 +61,7 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 Сцену `Main` і префаби збирають editor-білдери (YAML руками не правимо):
 - `M1SceneBuilder` — меню **FireDemo/Setup/Build Main Scene**: конфіги, префаб гравця, `[Network]`, `[Game]`, UI;
 - `GreyboxLevelBuilder` — сіра локація, вузли вогню, електрика, точки спавну предметів (розміри — `GreyboxConfig`);
-- `PropPrefabBuilder` — префаби предметів; `FireVfxBuilder`, `ElectricVfxBuilder` — матеріали й ефекти.
+- `PropPrefabBuilder` — префаби предметів (спреї — з `SprayConfigBuilder`, `SprayVfxBuilder`); `FireVfxBuilder`, `ElectricVfxBuilder` — матеріали й ефекти.
 
 Після перезбирання змінюється `GlobalObjectIdHash` префабів — білд і редактор для кооп-тесту мають бути з однієї версії.
 

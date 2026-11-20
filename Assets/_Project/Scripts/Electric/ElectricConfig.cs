@@ -16,12 +16,16 @@ namespace FireDemo.Electric
         [Min(0f)] public float ShockCooldown = 2f;
         [Tooltip("Шанс удару за секунду гасіння електричного вогню водою.")]
         [Range(0f, 1f)] public float FireShockChancePerSecond = 0.3f;
+        [Tooltip("Шанс удару за секунду, поки струмінь води б'є в наелектризовану воду.")]
+        [Range(0f, 1f)] public float StreamShockChancePerSecond = 0.3f;
 
         [Header("Джерела")]
         [Tooltip("Вогонь ближче за це до живого джерела — електричний, м.")]
         [Min(0.1f)] public float ElectricalFireRadius = 1.5f;
         [Tooltip("Джерело, що лежить ближче за це від краю калюжі, теж її електризує, м.")]
         [Min(0f)] public float SourceInPuddleMargin = 0.2f;
+        [Tooltip("Водойми (калюжі, ставок) з зазором між краями не більше цього — з'єднані, струм іде далі, м.")]
+        [Min(0f)] public float WaterContactMargin = 0.1f;
         [Tooltip("Довжина шнура фена: далі вилка висмикується з розетки, м.")]
         [Min(0.5f)] public float DryerCordLength = 2.5f;
         [Tooltip("Довжина дроту від опори: далі дріт вириває з рук і тягне назад, м.")]

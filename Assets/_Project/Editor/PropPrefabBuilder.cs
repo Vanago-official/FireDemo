@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FireDemo.Electric;
+using FireDemo.Extinguish;
 using FireDemo.Interaction;
 using FireDemo.Tools;
 using Unity.Netcode;
@@ -22,6 +23,8 @@ namespace FireDemo.EditorTools
         public static Dictionary<string, GameObject> BuildAll(InteractionConfig config, ElectricConfig electricConfig)
         {
             if (!AssetDatabase.IsValidFolder(PrefabFolder)) AssetDatabase.CreateFolder(Root + "/Prefabs", "Props");
+            SprayConfigBuilder.LoadOrCreate();
+            SprayVfxBuilder.BuildAll();
 
             var rockMat = LitMaterial("Prop_Rock", new Color(0.36f, 0.36f, 0.38f));
             var crateMat = LitMaterial("Prop_Crate", new Color(0.66f, 0.5f, 0.32f));
@@ -38,6 +41,11 @@ namespace FireDemo.EditorTools
                 ["TestTool"] = BuildTestTool(config, toolMat, markerMat),
                 ["HairDryer"] = BuildHairDryer(config, dryerMat),
                 ["LiveWire"] = BuildLiveWire(config, electricConfig, wireMat, copperMat),
+                ["Sprayer"] = BuildSprayer(config),
+                ["WaterExtinguisher"] = BuildExtinguisher(config, "WaterExtinguisher", "water extinguisher",
+                    SprayConfigBuilder.Water, new Color(0.3f, 0.55f, 1f)),
+                ["PowderExtinguisher"] = BuildExtinguisher(config, "PowderExtinguisher", "powder extinguisher",
+                    SprayConfigBuilder.Powder, new Color(0.95f, 0.95f, 0.9f)),
             };
         }
 
@@ -149,6 +157,63 @@ namespace FireDemo.EditorTools
             so.FindProperty("_tail").objectReferenceValue = tail;
             so.ApplyModifiedPropertiesWithoutUndo();
             return Save(root);
+        }
+
+        // ---------- Спреї ----------
+
+        /// <summary>Пульверизатор: пляшечка з головкою і соплом уперед.</summary>
+        static GameObject BuildSprayer(InteractionConfig config)
+        {
+            var bottleMat = LitMaterial("Prop_Sprayer", new Color(0.55f, 0.85f, 0.95f));
+            var headMat = LitMaterial("Prop_SprayerHead", new Color(0.95f, 0.95f, 0.95f));
+
+            var root = NewNetworkBody("Sprayer", mass: 0.4f, pickup: true, CollisionDetectionMode.ContinuousDynamic);
+            var capsule = root.AddComponent<CapsuleCollider>();
+            capsule.direction = 1;
+            capsule.radius = 0.05f;
+            capsule.height = 0.28f;
+            Visual(root.transform, PrimitiveType.Cylinder, new Vector3(0f, -0.03f, 0f), new Vector3(0.09f, 0.1f, 0.09f), bottleMat);
+            Visual(root.transform, PrimitiveType.Cube, new Vector3(0f, 0.1f, 0.01f), new Vector3(0.05f, 0.06f, 0.08f), headMat);
+            Visual(root.transform, PrimitiveType.Cube, new Vector3(0f, 0.05f, -0.01f), new Vector3(0.02f, 0.06f, 0.02f), headMat);
+            AddPickup(root, config, "sprayer");
+            AddSpray(root, SprayConfigBuilder.Sprayer, SprayVfxBuilder.Mist, new Vector3(0f, 0.11f, 0.06f));
+            return Save(root);
+        }
+
+        /// <summary>Вогнегасник: червоний балон, смуга кольору агента, головка з соплом уперед.</summary>
+        static GameObject BuildExtinguisher(InteractionConfig config, string name, string displayName,
+            SprayConfig sprayConfig, Color bandColor)
+        {
+            var bodyMat = LitMaterial("Prop_Extinguisher", new Color(0.85f, 0.1f, 0.08f));
+            var headMat = LitMaterial("Prop_ExtinguisherHead", new Color(0.15f, 0.15f, 0.16f));
+            var bandMat = LitMaterial($"Prop_{name}Band", bandColor);
+
+            var root = NewNetworkBody(name, mass: 4f, pickup: true, CollisionDetectionMode.ContinuousDynamic);
+            var capsule = root.AddComponent<CapsuleCollider>();
+            capsule.direction = 1;
+            capsule.radius = 0.09f;
+            capsule.height = 0.5f;
+            Visual(root.transform, PrimitiveType.Cylinder, new Vector3(0f, -0.03f, 0f), new Vector3(0.16f, 0.2f, 0.16f), bodyMat);
+            Visual(root.transform, PrimitiveType.Cylinder, new Vector3(0f, 0f, 0f), new Vector3(0.165f, 0.04f, 0.165f), bandMat);
+            Visual(root.transform, PrimitiveType.Cube, new Vector3(0f, 0.2f, 0.02f), new Vector3(0.05f, 0.06f, 0.1f), headMat);
+            Visual(root.transform, PrimitiveType.Cube, new Vector3(0f, 0.2f, 0.1f), new Vector3(0.03f, 0.03f, 0.08f), headMat);
+            AddPickup(root, config, displayName);
+            var vfx = sprayConfig.WaterPerSecond > 0f ? SprayVfxBuilder.Water : SprayVfxBuilder.Powder;
+            AddSpray(root, sprayConfig, vfx, new Vector3(0f, 0.2f, 0.15f));
+            return Save(root);
+        }
+
+        static void AddSpray(GameObject root, SprayConfig sprayConfig, ParticleSystem vfxPrefab, Vector3 nozzle)
+        {
+            var particles = (ParticleSystem)PrefabUtility.InstantiatePrefab(vfxPrefab, root.transform);
+            particles.transform.localPosition = nozzle;
+            particles.transform.localRotation = Quaternion.identity;
+
+            var tool = root.AddComponent<SprayTool>();
+            var so = new SerializedObject(tool);
+            so.FindProperty("_config").objectReferenceValue = sprayConfig;
+            so.FindProperty("_particles").objectReferenceValue = particles;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // ---------- Спільне ----------
