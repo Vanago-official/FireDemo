@@ -1,0 +1,229 @@
+using FireDemo.Core;
+using FireDemo.Interaction;
+using FireDemo.Player;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace FireDemo.Health
+{
+    /// <summary>
+    /// Здоров'я і стан гравця (<see cref="ConditionMachine"/>) + захист костюма від вогню
+    /// (<see cref="SuitHeat"/>). Змінює лише сервер; стан іде всім через NetworkVariable,
+    /// і з нього кожна машина ставить режим тіла (<see cref="PlayerPhysicsBody"/>).
+    /// Збитий гравець — <see cref="IInteractable"/>: товариш піднімає його на E.
+    /// </summary>
+    public sealed class PlayerHealth : NetworkBehaviour, IInteractable, IMovementModifier, ILocalPlayerStatus
+    {
+        [SerializeField] HealthConfig _config;
+        [SerializeField] PlayerPhysicsBody _physicsBody;
+        [SerializeField] PlayerController _controller;
+        [SerializeField] PlayerInteractor _interactor;
+        [SerializeField] PlayerCarrier _carrier;
+
+        readonly NetworkVariable<float> _health = new(100f);
+        readonly NetworkVariable<PlayerCondition> _condition = new(PlayerCondition.Normal);
+        readonly NetworkVariable<float> _protection = new(1f);
+        readonly NetworkVariable<NetworkObjectReference> _carriedBy = new();
+
+        // Сервер
+        ConditionMachine _machine;
+        readonly SuitHeat _suit = new();
+
+        // Власник
+        GameContext _context;
+        bool _hasPendingTeleport;
+        Vector3 _pendingPosition;
+        float _pendingYaw;
+
+        public PlayerCondition Condition => _condition.Value;
+        public bool IsDown => ConditionMachine.IsDownCondition(_condition.Value);
+
+        /// <summary>[Server] Може діяти сам.</summary>
+        public bool CanAct => _machine != null ? _machine.CanAct : !IsDown && _condition.Value != PlayerCondition.Knocked;
+
+        public override void OnNetworkSpawn()
+        {
+            _condition.OnValueChanged += HandleConditionChanged;
+            ApplyBodyMode(_condition.Value);
+
+            if (IsServer)
+            {
+                _machine = new ConditionMachine(_config.MaxHealth, _config.StunDuration);
+                GameEvents.RoundReset += HandleRoundReset;
+                Publish();
+            }
+
+            if (IsOwner)
+            {
+                _context = NetworkManager.GetComponent<GameContext>();
+                if (_context != null) _context.LocalStatus = this;
+            }
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _condition.OnValueChanged -= HandleConditionChanged;
+            if (IsServer) GameEvents.RoundReset -= HandleRoundReset;
+            if (IsOwner && _context != null && ReferenceEquals(_context.LocalStatus, this)) _context.LocalStatus = null;
+        }
+
+        void Update()
+        {
+            if (!IsSpawned) return;
+
+            if (IsServer && _machine.Tick(Time.deltaTime)) Publish();
+
+            // Відновлення біля швидкої: телепорт, коли стан уже не «на плечі»
+            // (RPC може прийти раніше за NetworkVariable).
+            if (IsOwner && _hasPendingTeleport && !IsDown)
+            {
+                _hasPendingTeleport = false;
+                _controller.TeleportLocal(_pendingPosition, _pendingYaw);
+            }
+        }
+
+        void LateUpdate()
+        {
+            // Несуть на плечі: кожна машина сама ставить тіло на свого (інтерпольованого) носія.
+            if (!IsSpawned || _condition.Value != PlayerCondition.Carried) return;
+            if (!_carriedBy.Value.TryGet(out NetworkObject carrier, NetworkManager)) return;
+            var c = carrier.transform;
+            // Лежить поперек плечей: «вгору» тіла — вліво від носія, центр — на плечах.
+            var rotation = c.rotation * Quaternion.Euler(0f, 0f, 90f);
+            var position = c.TransformPoint(_config.CarryOffset) + c.right * 0.9f;
+            transform.SetPositionAndRotation(position, rotation);
+        }
+
+        // ================= Сервер =================
+
+        /// <summary>[Server] Відняти здоров'я.</summary>
+        public void ApplyDamage(float amount)
+        {
+            if (!IsServer) return;
+            if (_machine.Damage(amount)) OnDowned();
+            Publish();
+        }
+
+        /// <summary>[Server] Збити з ніг: фізичний стан на <paramref name="seconds"/>, поштовх, далі оглушення.</summary>
+        public void Knock(Vector3 impulse, float seconds)
+        {
+            if (!IsServer || !_machine.Knock(seconds)) return;
+            _carrier.DropCarried();
+            Publish();
+            _physicsBody.SendImpulse(impulse);
+        }
+
+        /// <summary>[Server] Нагрів від вогню (0..1) за <paramref name="dt"/> с.</summary>
+        public void TickHeat(float exposure, float dt)
+        {
+            if (!IsServer) return;
+            float damage = _suit.Step(exposure, dt, _config.SuitDrainRate, _config.SuitRecoverRate, _config.FireDamagePerSecond);
+            if (damage > 0f) ApplyDamage(damage);
+            if (Mathf.Abs(_protection.Value - _suit.Protection) > 0.004f) _protection.Value = _suit.Protection;
+        }
+
+        /// <summary>[Server] Товариш підняв збитого.</summary>
+        public bool PickUpBy(NetworkObject carrier)
+        {
+            if (!IsServer || !_machine.PickUp()) return false;
+            _carriedBy.Value = new NetworkObjectReference(carrier);
+            Publish();
+            return true;
+        }
+
+        /// <summary>[Server] Товариш поклав збитого.</summary>
+        public void PutDown()
+        {
+            if (!IsServer || !_machine.PutDown()) return;
+            _carriedBy.Value = default;
+            Publish();
+        }
+
+        /// <summary>[Server] Швидка: повне здоров'я, гравець стоїть у вказаній точці.</summary>
+        public void ReviveAt(Vector3 position, float yaw)
+        {
+            if (!IsServer) return;
+            ReviveState();
+            ReviveRpc(position, yaw);
+            Debug.Log($"[Health] Player {OwnerClientId} revived at ambulance");
+        }
+
+        void OnDowned()
+        {
+            _interactor.ForceDropAll();
+            _carrier.DropCarried();
+            Debug.Log($"[Health] Player {OwnerClientId} is down");
+        }
+
+        void HandleRoundReset() => ReviveState();
+
+        void ReviveState()
+        {
+            _machine.Revive();
+            _suit.Reset();
+            _protection.Value = 1f;
+            _carriedBy.Value = default;
+            Publish();
+        }
+
+        void Publish()
+        {
+            _health.Value = _machine.Health;
+            _condition.Value = _machine.Condition;
+        }
+
+        [Rpc(SendTo.Owner)]
+        void ReviveRpc(Vector3 position, float yaw)
+        {
+            _pendingPosition = position;
+            _pendingYaw = yaw;
+            _hasPendingTeleport = true;
+        }
+
+        // ================= Усі машини =================
+
+        void HandleConditionChanged(PlayerCondition previous, PlayerCondition current) => ApplyBodyMode(current);
+
+        void ApplyBodyMode(PlayerCondition condition)
+        {
+            var mode = condition switch
+            {
+                PlayerCondition.Knocked or PlayerCondition.Downed => BodyMode.Ragdoll,
+                PlayerCondition.Carried => BodyMode.Attached,
+                _ => BodyMode.Walking,
+            };
+            _physicsBody.SetMode(mode);
+        }
+
+        // ---------- IInteractable (товариш піднімає збитого) ----------
+
+        public string Prompt => "Pick up teammate";
+        public bool CanInteract => _condition.Value == PlayerCondition.Downed;
+
+        public void Interact(InteractionContext context)
+        {
+            if (!IsServer || context.ClientId == OwnerClientId) return;
+            if (!NetworkManager.ConnectedClients.TryGetValue(context.ClientId, out var client) || client.PlayerObject == null) return;
+            var carrier = client.PlayerObject.GetComponent<PlayerCarrier>();
+            if (carrier != null) carrier.TryCarry(this);
+        }
+
+        // ---------- IMovementModifier ----------
+
+        public float SpeedMultiplier => _condition.Value == PlayerCondition.Stunned ? _config.StunSpeedMultiplier : 1f;
+        public bool CanSprint => _condition.Value != PlayerCondition.Stunned;
+
+        // ---------- ILocalPlayerStatus ----------
+
+        public float Health01 => _config != null ? Mathf.Clamp01(_health.Value / _config.MaxHealth) : 0f;
+        public float Protection01 => _protection.Value;
+
+        public string Message => _condition.Value switch
+        {
+            PlayerCondition.Downed => "You're down! Wait for a teammate to carry you to the ambulance",
+            PlayerCondition.Carried => "A teammate is carrying you to the ambulance",
+            PlayerCondition.Stunned => "Stunned...",
+            _ => _carrier != null && _carrier.IsCarrying ? "Carry your teammate to the ambulance · Q — Put down" : string.Empty,
+        };
+    }
+}

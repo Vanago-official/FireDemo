@@ -27,6 +27,13 @@ namespace FireDemo.UI
         [SerializeField] Text _resultsText;
         [Tooltip("Система вогню — для рядка «скільки горить». Може бути порожнім.")]
         [SerializeField] FireSystem _fire;
+        [Header("Здоров'я")]
+        [SerializeField] GameObject _vitalsRoot;
+        [Tooltip("Смужка здоров'я: масштаб по X = здоров'я.")]
+        [SerializeField] RectTransform _healthFill;
+        [Tooltip("Смужка захисту костюма від вогню: масштаб по X = захист.")]
+        [SerializeField] RectTransform _protectionFill;
+        [SerializeField] Text _playerMessage;
 
         void Update()
         {
@@ -44,6 +51,19 @@ namespace FireDemo.UI
             float charge = player?.ThrowCharge ?? 0f;
             _chargeRoot.SetActive(playing && charge > 0f);
             _chargeFill.localScale = new Vector3(charge, 1f, 1f);
+
+            var status = _context.LocalStatus;
+            _vitalsRoot.SetActive(status != null);
+            if (status != null)
+            {
+                _healthFill.localScale = new Vector3(status.Health01, 1f, 1f);
+                _protectionFill.localScale = new Vector3(status.Protection01, 1f, 1f);
+                _playerMessage.text = status.Message;
+            }
+            else
+            {
+                _playerMessage.text = string.Empty;
+            }
 
             UpdateGameState(gameState);
         }

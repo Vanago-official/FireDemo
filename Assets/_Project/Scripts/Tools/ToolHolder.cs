@@ -16,6 +16,8 @@ namespace FireDemo.Tools
         [SerializeField] Transform _eyes;
         [Tooltip("Як часто слати приціл, поки кнопка затиснута, с.")]
         [SerializeField, Min(0.02f)] float _aimSendInterval = 0.05f;
+        [Tooltip("Фізичний стан гравця: збитий з ніг не натискає кнопки інструмента.")]
+        [SerializeField] Player.PlayerPhysicsBody _physicsBody;
 
         // Сервер: що в руках. Власник: чи є інструмент (щоб знати, куди йде ЛКМ).
         readonly NetworkVariable<NetworkBehaviourReference> _tool = new();
@@ -64,7 +66,7 @@ namespace FireDemo.Tools
             // Лише власник читає ввід.
             if (!IsSpawned || !IsOwner || !_input.IsEnabled) return;
 
-            bool active = CursorLock.IsLocked && Current != null;
+            bool active = CursorLock.IsLocked && Current != null && (_physicsBody == null || _physicsBody.IsWalking);
             if (!active)
             {
                 // Меню відкрили чи інструмент зник — відпускаємо кнопки.

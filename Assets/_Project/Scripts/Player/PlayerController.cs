@@ -18,11 +18,15 @@ namespace FireDemo.Player
         [SerializeField] Transform _head;
         [Tooltip("Візуальне тіло (капсула), масштабується під зріст.")]
         [SerializeField] Transform _body;
+        [Tooltip("Фізичний стан (нокдаун): поки не Walking, керування вимкнене.")]
+        [SerializeField] PlayerPhysicsBody _physicsBody;
 
         CharacterController _characterController;
         PlayerMotor _motor;
         float _yaw;
         float _pitch;
+        IMovementModifier[] _modifiers;
+        bool _wasWalking = true;
 
         public Transform Head => _head;
 
@@ -30,6 +34,7 @@ namespace FireDemo.Player
         {
             _characterController = GetComponent<CharacterController>();
             _motor = new PlayerMotor(_config);
+            _modifiers = GetComponents<IMovementModifier>();
             ApplyHeight(_motor.CurrentHeight);
         }
 
@@ -70,11 +75,17 @@ namespace FireDemo.Player
         }
 
         [Rpc(SendTo.Owner)]
-        void TeleportRpc(Vector3 position, float yaw)
+        void TeleportRpc(Vector3 position, float yaw) => TeleportLocal(position, yaw);
+
+        /// <summary>[Owner] Перемістити свого гравця (спавн, відновлення біля швидкої).</summary>
+        public void TeleportLocal(Vector3 position, float yaw)
         {
+            if (!IsOwner) return;
+            bool wasEnabled = _characterController.enabled;
             _characterController.enabled = false;
             transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
-            _characterController.enabled = true;
+            // У фізичному стані чи «на плечі» CharacterController вимкнений — не вмикаємо його тут.
+            _characterController.enabled = wasEnabled;
             _yaw = yaw;
             _pitch = 0f;
         }
@@ -92,8 +103,28 @@ namespace FireDemo.Player
                     context.GameState.RequestStartRoundRpc();
             }
 
+            // Нокдаун / несуть на плечі — тілом керує PlayerPhysicsBody.
+            bool walking = _physicsBody == null || _physicsBody.IsWalking;
+            if (!walking)
+            {
+                _wasWalking = false;
+                return;
+            }
+            if (!_wasWalking)
+            {
+                _wasWalking = true;
+                _yaw = transform.eulerAngles.y;
+            }
+
             float dt = Time.deltaTime;
             bool controlsActive = CursorLock.IsLocked;
+            float speedMultiplier = 1f;
+            bool canSprint = true;
+            foreach (var m in _modifiers)
+            {
+                speedMultiplier *= m.SpeedMultiplier;
+                canSprint &= m.CanSprint;
+            }
 
             if (controlsActive)
             {
@@ -107,13 +138,15 @@ namespace FireDemo.Player
                 ? new MotorInput
                 {
                     Move = _input.Move,
-                    Sprint = _input.Sprint,
+                    Sprint = _input.Sprint && canSprint,
                     Crouch = _input.Crouch,
                     JumpPressed = _input.JumpPressed,
                 }
                 : default;
 
             Vector3 localVelocity = _motor.Step(motorInput, _characterController.isGrounded, CanStandUp(), dt);
+            localVelocity.x *= speedMultiplier;
+            localVelocity.z *= speedMultiplier;
             ApplyHeight(_motor.CurrentHeight);
 
             var flags = _characterController.Move(transform.TransformDirection(localVelocity) * dt);

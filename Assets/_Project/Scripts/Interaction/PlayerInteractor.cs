@@ -20,6 +20,8 @@ namespace FireDemo.Interaction
         [SerializeField] ToolHolder _toolHolder;
         [Tooltip("Точка очей гравця (Head): звідси raycast і приціл.")]
         [SerializeField] Transform _eyes;
+        [Tooltip("Фізичний стан гравця: збитий з ніг не взаємодіє (лише Q — відпустити).")]
+        [SerializeField] PlayerPhysicsBody _physicsBody;
 
         readonly NetworkVariable<NetworkObjectReference> _held = new();
 
@@ -34,6 +36,7 @@ namespace FireDemo.Interaction
         float _nextAimSend;
         GameContext _context;
         readonly Collider[] _assistBuffer = new Collider[16];
+        IHandsBlocker[] _handsBlockers;
 
         public string TargetPrompt { get; private set; } = string.Empty;
         public string HeldPrompt { get; private set; } = string.Empty;
@@ -42,6 +45,20 @@ namespace FireDemo.Interaction
         /// <summary>Предмет у руках (на будь-якій машині), або null.</summary>
         public PickupItem HeldItem =>
             _held.Value.TryGet(out NetworkObject obj, NetworkManager) ? obj.GetComponent<PickupItem>() : null;
+
+        /// <summary>Руки зайняті не предметом (несе товариша тощо).</summary>
+        public bool HandsBlocked
+        {
+            get
+            {
+                _handsBlockers ??= GetComponents<IHandsBlocker>();
+                foreach (var b in _handsBlockers)
+                {
+                    if (b.HandsBlocked) return true;
+                }
+                return false;
+            }
+        }
 
         public override void OnNetworkSpawn()
         {
@@ -71,9 +88,10 @@ namespace FireDemo.Interaction
             if (!IsSpawned || !IsOwner || !_input.IsEnabled) return;
 
             var held = HeldItem;
-            bool handsFull = held != null;
-            bool holdingTool = handsFull && held.Tool != null;
+            bool handsFull = held != null || HandsBlocked;
+            bool holdingTool = held != null && held.Tool != null;
             bool active = CursorLock.IsLocked;
+            bool canAct = _physicsBody == null || _physicsBody.IsWalking;
 
             ScanTarget(handsFull);
 
@@ -81,12 +99,19 @@ namespace FireDemo.Interaction
             {
                 StopCarrying();
                 _throwCharge.Cancel();
-                UpdatePrompts(held, holdingTool);
+                UpdatePrompts(held, handsFull, holdingTool);
                 return;
             }
 
+            if (!canAct)
+            {
+                // Збитий з ніг: ні E, ні ЛКМ; Q (відпустити предмет) працює нижче.
+                ClearTarget();
+                StopCarrying();
+            }
+
             // E: двері/вікна/вимикачі або підбір.
-            if (_input.InteractPressed)
+            if (canAct && _input.InteractPressed)
             {
                 switch (InteractionRules.ResolveUse(_targetKind, handsFull))
                 {
@@ -101,7 +126,7 @@ namespace FireDemo.Interaction
             }
 
             // ЛКМ з порожніми руками: нести предмет перед прицілом.
-            if (_input.PrimaryPressed &&
+            if (canAct && _input.PrimaryPressed &&
                 InteractionRules.ResolvePrimary(_targetKind, handsFull, holdingTool) == PrimaryAction.Carry)
             {
                 _carrying = _targetCarryable;
@@ -119,13 +144,13 @@ namespace FireDemo.Interaction
 
             // Q: коротко — скинути, утримання — заряд і кидок.
             // Працює і для предмета в руках, і для того, що несеш на ЛКМ.
-            if (handsFull || _carrying != null)
+            if (held != null || _carrying != null)
             {
                 if (_input.DropPressed) _throwCharge.Press(Time.unscaledTimeAsDouble);
                 if (_input.DropReleased && _throwCharge.IsHolding)
                 {
                     var release = _throwCharge.Release(Time.unscaledTimeAsDouble);
-                    if (handsFull)
+                    if (held != null)
                     {
                         ThrowRpc(release.IsThrow, release.Charge, _eyes.forward);
                     }
@@ -142,7 +167,7 @@ namespace FireDemo.Interaction
                 _throwCharge.Cancel();
             }
 
-            UpdatePrompts(held, holdingTool);
+            UpdatePrompts(held, handsFull, holdingTool);
         }
 
         void ScanTarget(bool handsFull)
@@ -174,11 +199,12 @@ namespace FireDemo.Interaction
             if (bestCollider != null) Resolve(bestCollider);
         }
 
-        // Стіни, підлога й гравці «магнітом» не цікаві — лише те, з чим можна щось зробити.
+        // Стіни, підлога й гравці «магнітом» не цікаві — лише те, з чим можна щось зробити
+        // (гравець — IInteractable, але лише коли збитий).
         static bool IsInteractiveCollider(Collider c) =>
             c.GetComponentInParent<PickupItem>() != null ||
             c.GetComponentInParent<CarryableBody>() != null ||
-            c.GetComponentInParent<IInteractable>() != null;
+            c.GetComponentInParent<IInteractable>() is { CanInteract: true };
 
         void ClearTarget()
         {
@@ -222,17 +248,17 @@ namespace FireDemo.Interaction
             EndCarryRpc();
         }
 
-        void UpdatePrompts(PickupItem held, bool holdingTool)
+        void UpdatePrompts(PickupItem held, bool handsFull, bool holdingTool)
         {
             string target = string.Empty;
-            switch (InteractionRules.ResolveUse(_targetKind, held != null))
+            switch (InteractionRules.ResolveUse(_targetKind, handsFull))
             {
                 case UseAction.Interact: target = "E — " + _interactable.Prompt; break;
                 case UseAction.PickUp: target = "E — Pick up " + _targetPickup.DisplayName; break;
                 case UseAction.HandsFull: target = "Hands full"; break;
             }
             if (_carrying == null &&
-                InteractionRules.ResolvePrimary(_targetKind, held != null, holdingTool) == PrimaryAction.Carry)
+                InteractionRules.ResolvePrimary(_targetKind, handsFull, holdingTool) == PrimaryAction.Carry)
             {
                 string carry = "Hold LMB — Carry " + _targetCarryable.DisplayName;
                 target = string.IsNullOrEmpty(target) ? carry : target + "\n" + carry;
@@ -253,6 +279,7 @@ namespace FireDemo.Interaction
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         void InteractRpc(NetworkBehaviourReference target)
         {
+            if (!CanActOnServer()) return;
             if (!target.TryGet(out NetworkBehaviour nb, NetworkManager) || nb is not IInteractable interactable) return;
             if (!interactable.CanInteract || !InReach(nb.gameObject)) return;
             interactable.Interact(new InteractionContext { ClientId = OwnerClientId, EyePosition = _eyes.position });
@@ -261,7 +288,7 @@ namespace FireDemo.Interaction
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         void PickupRpc(NetworkObjectReference target)
         {
-            if (HeldItem != null) return;
+            if (HeldItem != null || HandsBlocked || !CanActOnServer()) return;
             if (!target.TryGet(out NetworkObject obj, NetworkManager)) return;
             var item = obj.GetComponent<PickupItem>();
             if (item == null || item.IsHeld || !InReach(obj.gameObject)) return;
@@ -308,7 +335,7 @@ namespace FireDemo.Interaction
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         void BeginCarryRpc(NetworkBehaviourReference target, Vector3 origin, Vector3 direction)
         {
-            if (HeldItem != null) return;
+            if (HeldItem != null || HandsBlocked || !CanActOnServer()) return;
             if (!target.TryGet(out CarryableBody carryable, NetworkManager)) return;
             if (!InReach(carryable.gameObject)) return;
             carryable.TryBeginCarry(OwnerClientId, origin, direction);
@@ -329,6 +356,18 @@ namespace FireDemo.Interaction
         }
 
         CarryableBody _serverCarrying;
+
+        /// <summary>[Server] Випустити все з рук (гравець упав без сил).</summary>
+        public void ForceDropAll()
+        {
+            if (!IsServer) return;
+            DropHeld(Vector3.zero);
+            if (_serverCarrying != null) _serverCarrying.ForceRelease();
+            _serverCarrying = null;
+        }
+
+        // Режим тіла однаковий на всіх машинах (з мережевого стану), тож сервер теж його знає.
+        bool CanActOnServer() => _physicsBody == null || _physicsBody.IsWalking;
 
         /// <summary>[Server] Відпустити предмет з рук з указаною швидкістю.</summary>
         void DropHeld(Vector3 velocity)

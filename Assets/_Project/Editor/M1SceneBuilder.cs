@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using FireDemo.Core;
 using FireDemo.Fire;
+using FireDemo.Health;
 using FireDemo.Interaction;
 using FireDemo.Net;
 using FireDemo.Player;
@@ -49,13 +50,14 @@ namespace FireDemo.EditorTools
             }
 
             var movementConfig = LoadOrCreateAsset<PlayerMovementConfig>(Root + "/Settings/PlayerMovementConfig.asset");
+            var healthConfig = LoadOrCreateAsset<HealthConfig>(Root + "/Settings/HealthConfig.asset");
             var lanConfig = LoadOrCreateAsset<LanConfig>(Root + "/Settings/LanConfig.asset");
             var interactionConfig = LoadOrCreateAsset<InteractionConfig>(Root + "/Settings/InteractionConfig.asset");
             var gameLoopConfig = LoadOrCreateAsset<GameLoopConfig>(Root + "/Settings/GameLoopConfig.asset");
             var playerMaterial = LoadOrCreateMaterial(Root + "/Materials/Player.mat", Color.white);
             var visorMaterial = LoadOrCreateMaterial(Root + "/Materials/PlayerVisor.mat", new Color(0.1f, 0.1f, 0.12f));
 
-            var playerPrefab = BuildPlayerPrefab(movementConfig, interactionConfig, actions, playerMaterial, visorMaterial);
+            var playerPrefab = BuildPlayerPrefab(movementConfig, interactionConfig, healthConfig, actions, playerMaterial, visorMaterial);
             var prefabsList = RegisterNetworkPrefab(playerPrefab);
             var propPrefabs = PropPrefabBuilder.BuildAll(interactionConfig);
             foreach (var prefab in propPrefabs.Values) RegisterNetworkPrefab(prefab);
@@ -92,6 +94,10 @@ namespace FireDemo.EditorTools
             var gameState = BuildGame(gameLoopConfig, propPrefabs, level.Find(GreyboxLevelBuilder.PropPointsName));
             var (bootstrap, context) = BuildNetwork(playerPrefab, prefabsList, lanConfig, camera, spawnPoints, gameState);
             var fire = BuildFire(gameState.gameObject, level.Find(GreyboxLevelBuilder.FireNodesName), context);
+            var healthSystem = gameState.gameObject.AddComponent<HealthSystem>();
+            SetRef(healthSystem, "_config", healthConfig);
+            SetRef(healthSystem, "_fire", fire);
+            SetRefs(healthSystem, "_ambulancePoints", level.Find(GreyboxLevelBuilder.AmbulancePointPath));
             BuildUi(bootstrap, context, fire);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -103,7 +109,7 @@ namespace FireDemo.EditorTools
         // ---------- Префаб гравця ----------
 
         static GameObject BuildPlayerPrefab(PlayerMovementConfig config, InteractionConfig interactionConfig,
-            InputActionAsset actions, Material bodyMaterial, Material visorMaterial)
+            HealthConfig healthConfig, InputActionAsset actions, Material bodyMaterial, Material visorMaterial)
         {
             var root = new GameObject("Player");
             try
@@ -120,11 +126,10 @@ namespace FireDemo.EditorTools
 
                 root.AddComponent<NetworkObject>();
 
-                // Рух owner-authoritative; синхронізуємо позицію і yaw, без масштабу.
+                // Рух owner-authoritative; синхронізуємо позицію і повний поворот (у нокдауні тіло
+                // перевертається), без масштабу.
                 var nt = root.AddComponent<NetworkTransform>();
                 nt.AuthorityMode = NetworkTransform.AuthorityModes.Owner;
-                nt.SyncRotAngleX = false;
-                nt.SyncRotAngleZ = false;
                 nt.SyncScaleX = nt.SyncScaleY = nt.SyncScaleZ = false;
                 nt.Interpolate = true;
 
@@ -151,6 +156,20 @@ namespace FireDemo.EditorTools
                 var visorRenderer = visor.GetComponent<MeshRenderer>();
                 visorRenderer.sharedMaterial = visorMaterial;
 
+                // Фізичний стан (нокдаун): кінематичне тіло + вимкнена капсула, вмикає PlayerPhysicsBody.
+                var rigidbody = root.AddComponent<Rigidbody>();
+                rigidbody.isKinematic = true;
+                rigidbody.mass = 70f;
+                rigidbody.interpolation = RigidbodyInterpolation.Interpolate;
+                rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+                var ragdollCollider = root.AddComponent<CapsuleCollider>();
+                ragdollCollider.radius = cc.radius;
+                ragdollCollider.height = height;
+                ragdollCollider.center = cc.center;
+                ragdollCollider.enabled = false;
+                var physicsBody = root.AddComponent<PlayerPhysicsBody>();
+                SetRef(physicsBody, "_ragdollCollider", ragdollCollider);
+
                 var input = root.AddComponent<PlayerInputReader>();
                 SetRef(input, "_actions", actions);
 
@@ -159,6 +178,7 @@ namespace FireDemo.EditorTools
                 SetRef(controller, "_input", input);
                 SetRef(controller, "_head", head);
                 SetRef(controller, "_body", body.transform);
+                SetRef(controller, "_physicsBody", physicsBody);
 
                 var playerCamera = root.AddComponent<PlayerCamera>();
                 SetRef(playerCamera, "_controller", controller);
@@ -167,12 +187,26 @@ namespace FireDemo.EditorTools
                 var toolHolder = root.AddComponent<ToolHolder>();
                 SetRef(toolHolder, "_input", input);
                 SetRef(toolHolder, "_eyes", head);
+                SetRef(toolHolder, "_physicsBody", physicsBody);
 
                 var interactor = root.AddComponent<PlayerInteractor>();
                 SetRef(interactor, "_config", interactionConfig);
                 SetRef(interactor, "_input", input);
                 SetRef(interactor, "_toolHolder", toolHolder);
                 SetRef(interactor, "_eyes", head);
+                SetRef(interactor, "_physicsBody", physicsBody);
+
+                var health = root.AddComponent<PlayerHealth>();
+                var carrier = root.AddComponent<PlayerCarrier>();
+                SetRef(health, "_config", healthConfig);
+                SetRef(health, "_physicsBody", physicsBody);
+                SetRef(health, "_controller", controller);
+                SetRef(health, "_interactor", interactor);
+                SetRef(health, "_carrier", carrier);
+                SetRef(carrier, "_config", healthConfig);
+                SetRef(carrier, "_input", input);
+                SetRef(carrier, "_interactor", interactor);
+                SetRef(carrier, "_health", health);
 
                 var appearance = root.AddComponent<PlayerAppearance>();
                 SetRefs(appearance, "_coloredRenderers", bodyRenderer);
@@ -388,6 +422,17 @@ namespace FireDemo.EditorTools
             fillImage.color = new Color(1f, 0.55f, 0.15f);
             fillImage.raycastTarget = false;
 
+            // Здоров'я і захист костюма — зліва внизу; повідомлення гравцю — під прицілом.
+            var vitals = new GameObject("Vitals", typeof(RectTransform)).GetComponent<RectTransform>();
+            vitals.SetParent(root, false);
+            vitals.anchorMin = vitals.anchorMax = vitals.pivot = Vector2.zero;
+            vitals.anchoredPosition = new Vector2(30f, 30f);
+            vitals.sizeDelta = new Vector2(320f, 60f);
+            var healthFill = HudBar(vitals, "Health", new Vector2(0f, 34f), new Color(0.85f, 0.2f, 0.2f));
+            var protectionFill = HudBar(vitals, "SuitProtection", new Vector2(0f, 0f), new Color(0.25f, 0.7f, 1f));
+            var playerMessage = HudText(root, "PlayerMessage", 28, font, new Vector2(0.5f, 0.5f), new Vector2(0f, -150f),
+                new Vector2(1200f, 50f), TextAnchor.MiddleCenter);
+
             var resultsPanel = CreatePanel(root, "ResultsPanel", new Vector2(520f, 240f));
             var resultsText = CreateLabel(resultsPanel, "ResultsText", "", 34, font);
             resultsText.GetComponent<LayoutElement>().preferredHeight = 200f;
@@ -406,6 +451,35 @@ namespace FireDemo.EditorTools
             SetRef(hud, "_resultsPanel", resultsPanel.gameObject);
             SetRef(hud, "_resultsText", resultsText);
             SetRef(hud, "_fire", fire);
+            SetRef(hud, "_vitalsRoot", vitals.gameObject);
+            SetRef(hud, "_healthFill", healthFill);
+            SetRef(hud, "_protectionFill", protectionFill);
+            SetRef(hud, "_playerMessage", playerMessage);
+        }
+
+        /// <summary>Смужка (фон + заливка, pivot зліва): повертає заливку, масштаб по X = значення.</summary>
+        static RectTransform HudBar(RectTransform parent, string name, Vector2 position, Color color)
+        {
+            var bg = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+            bg.SetParent(parent, false);
+            bg.anchorMin = bg.anchorMax = bg.pivot = Vector2.zero;
+            bg.anchoredPosition = position;
+            bg.sizeDelta = new Vector2(320f, 22f);
+            var bgImage = bg.GetComponent<Image>();
+            bgImage.color = new Color(0f, 0f, 0f, 0.55f);
+            bgImage.raycastTarget = false;
+
+            var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+            fill.SetParent(bg, false);
+            fill.anchorMin = Vector2.zero;
+            fill.anchorMax = Vector2.one;
+            fill.pivot = new Vector2(0f, 0.5f);
+            fill.offsetMin = new Vector2(3f, 3f);
+            fill.offsetMax = new Vector2(-3f, -3f);
+            var fillImage = fill.GetComponent<Image>();
+            fillImage.color = color;
+            fillImage.raycastTarget = false;
+            return fill;
         }
 
         static Text HudText(Transform parent, string name, int size, Font font, Vector2 anchor, Vector2 position,

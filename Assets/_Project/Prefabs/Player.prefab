@@ -224,11 +224,16 @@ GameObject:
   - component: {fileID: 5023108087092352904}
   - component: {fileID: 8420734109343904909}
   - component: {fileID: 6915739506171894864}
+  - component: {fileID: 1104412016002750502}
+  - component: {fileID: 4485765112278100628}
+  - component: {fileID: 5560711036896000466}
   - component: {fileID: 531916560314167862}
   - component: {fileID: 676823175367143991}
   - component: {fileID: 365881649651920957}
   - component: {fileID: 1208991602807631523}
   - component: {fileID: 6707417045265322557}
+  - component: {fileID: 6854631067311108697}
+  - component: {fileID: 8700083772658075636}
   - component: {fileID: 5793604630918072198}
   m_Layer: 0
   m_Name: Player
@@ -291,7 +296,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 593826037
+  GlobalObjectIdHash: 3098126954
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -336,9 +341,9 @@ MonoBehaviour:
   SyncPositionX: 1
   SyncPositionY: 1
   SyncPositionZ: 1
-  SyncRotAngleX: 0
+  SyncRotAngleX: 1
   SyncRotAngleY: 1
-  SyncRotAngleZ: 0
+  SyncRotAngleZ: 1
   SyncScaleX: 0
   SyncScaleY: 0
   SyncScaleZ: 0
@@ -352,6 +357,72 @@ MonoBehaviour:
   SwitchTransformSpaceWhenParented: 0
   Interpolate: 1
   SlerpPosition: 0
+--- !u!54 &1104412016002750502
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8484746706450496093}
+  serializedVersion: 5
+  m_Mass: 70
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 1
+  m_Interpolate: 1
+  m_Constraints: 0
+  m_CollisionDetection: 3
+--- !u!136 &4485765112278100628
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8484746706450496093}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 0
+  serializedVersion: 2
+  m_Radius: 0.35
+  m_Height: 1.8
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.9, z: 0}
+--- !u!114 &5560711036896000466
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8484746706450496093}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36da63bd4b349ce6cbde571be57845ce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Player.PlayerPhysicsBody
+  ShowTopMostFoldoutHeaderGroup: 1
+  _ragdollCollider: {fileID: 4485765112278100628}
+  _pendingImpulseTimeout: 1
+  _tumble: 4
 --- !u!114 &531916560314167862
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -382,6 +453,7 @@ MonoBehaviour:
   _input: {fileID: 531916560314167862}
   _head: {fileID: 3325948277882792270}
   _body: {fileID: 8443291948005220958}
+  _physicsBody: {fileID: 5560711036896000466}
 --- !u!114 &365881649651920957
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -413,6 +485,7 @@ MonoBehaviour:
   _input: {fileID: 531916560314167862}
   _eyes: {fileID: 3325948277882792270}
   _aimSendInterval: 0.05
+  _physicsBody: {fileID: 5560711036896000466}
 --- !u!114 &6707417045265322557
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -430,6 +503,42 @@ MonoBehaviour:
   _input: {fileID: 531916560314167862}
   _toolHolder: {fileID: 1208991602807631523}
   _eyes: {fileID: 3325948277882792270}
+  _physicsBody: {fileID: 5560711036896000466}
+--- !u!114 &6854631067311108697
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8484746706450496093}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd1cd28f7eeb86db9a816167f5ed0ed4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Health.PlayerHealth
+  ShowTopMostFoldoutHeaderGroup: 1
+  _config: {fileID: 11400000, guid: 7761040c21aa00af6b8f9b3dd2054ee3, type: 2}
+  _physicsBody: {fileID: 5560711036896000466}
+  _controller: {fileID: 676823175367143991}
+  _interactor: {fileID: 6707417045265322557}
+  _carrier: {fileID: 8700083772658075636}
+--- !u!114 &8700083772658075636
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8484746706450496093}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8744424476af5477bd12fb9591afb8b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Health.PlayerCarrier
+  ShowTopMostFoldoutHeaderGroup: 1
+  _config: {fileID: 11400000, guid: 7761040c21aa00af6b8f9b3dd2054ee3, type: 2}
+  _input: {fileID: 531916560314167862}
+  _interactor: {fileID: 6707417045265322557}
+  _health: {fileID: 6854631067311108697}
 --- !u!114 &5793604630918072198
 MonoBehaviour:
   m_ObjectHideFlags: 0

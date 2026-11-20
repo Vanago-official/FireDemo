@@ -25,6 +25,9 @@ namespace FireDemo.EditorTools
         /// <summary>Назва групи з вузлами вогню (<see cref="FireNode"/>).</summary>
         public const string FireNodesName = "FireNodes";
 
+        /// <summary>Шлях (від кореня Level) до точки біля швидкої, куди несуть збитого товариша.</summary>
+        public const string AmbulancePointPath = "Yard/AmbulancePoint";
+
         // Будинок: x -6..6, z 2..11 (вхід з півдня, з боку спавну).
         const float HouseMinX = -6f, HouseMaxX = 6f, HouseMinZ = 2f, HouseMaxZ = 11f;
         const float CorridorHalfWidth = 1f;
@@ -119,6 +122,13 @@ namespace FireDemo.EditorTools
 
             // Заглушка пожежної машини: 3 × 2.5 × 7 m.
             Box(yard, "FireTruckPlaceholder", new Vector3(-8f, 1.25f, -8f), new Vector3(3f, 2.5f, 7f), _accent);
+
+            // Швидка (заглушка) у південно-східному куті двору; точка — біля бічних дверей, обличчям у двір.
+            var ambulanceMaterial = LoadOrCreateMaterial("Greybox_Ambulance", new Color(0.92f, 0.92f, 0.9f));
+            Box(yard, "AmbulancePlaceholder", new Vector3(9f, 1.2f, -9f), new Vector3(2.4f, 2.4f, 5.5f), ambulanceMaterial);
+            var ambulancePoint = new GameObject("AmbulancePoint").transform;
+            ambulancePoint.SetParent(yard, false);
+            ambulancePoint.SetPositionAndRotation(new Vector3(7f, 0.05f, -9f), Quaternion.Euler(0f, -90f, 0f));
         }
 
         // ---------- Будинок ----------

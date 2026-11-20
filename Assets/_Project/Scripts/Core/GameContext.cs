@@ -25,5 +25,8 @@ namespace FireDemo.Core
 
         /// <summary>Локальний гравець (лише на його машині). null, поки не заспавнився.</summary>
         public ILocalPlayerInfo LocalPlayer { get; set; }
+
+        /// <summary>Здоров'я локального гравця (лише на його машині). null, поки не заспавнився.</summary>
+        public ILocalPlayerStatus LocalStatus { get; set; }
     }
 }
