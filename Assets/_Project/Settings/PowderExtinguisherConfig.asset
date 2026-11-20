@@ -23,3 +23,8 @@ MonoBehaviour:
   RefillReach: 2.5
   WaterPerSecond: 0
   ConductsElectricity: 0
+  BurstImpulse: 35
+  BurstChance: 0.3
+  BurstRadius: 2
+  BurstCoolingMultiplier: 2
+  BurstKick: 8

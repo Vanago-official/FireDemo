@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 980625757563415247}
   - component: {fileID: 6330964768440546764}
   - component: {fileID: 3328000962472248358}
+  - component: {fileID: 8986703448591296157}
   m_Layer: 0
   m_Name: Rock
   m_TagString: Untagged
@@ -207,6 +208,20 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 5728235b5908a5d1aa1ada22b2f8df28, type: 2}
   _displayName: rock
+--- !u!114 &8986703448591296157
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 632436272432790758}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d261ecff2395d1cf686cc0da2501e26a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Impact.ImpactDamage
+  ShowTopMostFoldoutHeaderGroup: 1
+  _config: {fileID: 11400000, guid: 08e700ae0b1001c64ab0f9171f2ef45b, type: 2}
 --- !u!1 &2012361465060497843
 GameObject:
   m_ObjectHideFlags: 0

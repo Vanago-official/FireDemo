@@ -13,7 +13,7 @@ namespace FireDemo.Interaction
     /// Кут рахує сервер і шле клієнтам (NetworkVariable); клієнти згладжують.
     /// Стулка — кінематичне тіло: штовхає предмети й лишається перешкодою для вогню.
     /// </summary>
-    public sealed class Openable : ToggleInteractable, IGrabbable
+    public sealed class Openable : ToggleInteractable, IGrabbable, IShoveable
     {
         public const ulong NoGrabber = ulong.MaxValue;
 
@@ -254,6 +254,18 @@ namespace FireDemo.Interaction
         public void AddImpulse(Vector3 impulse, Vector3 point)
         {
             if (!IsServer || impulse.magnitude < _config.MinHitImpulse) return;
+            ApplyImpulse(impulse, point);
+        }
+
+        /// <summary>[Server] Гравець уперся в стулку тілом: штовхаємо без порогу удару, щоб двері відчинялися навалом.</summary>
+        public void Shove(ulong byClient, Vector3 impulse, Vector3 point, Vector3 pusherVelocity)
+        {
+            if (!IsServer || !IsSpawned) return;
+            ApplyImpulse(impulse, point);
+        }
+
+        void ApplyImpulse(Vector3 impulse, Vector3 point)
+        {
             var axis = _hinge.parent != null ? _hinge.parent.up : Vector3.up;
             var r = point - _hinge.position;
             // Момент інерції стулки навколо шарніра — як у пластини: m·w²/3.

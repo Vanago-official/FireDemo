@@ -45,5 +45,17 @@ namespace FireDemo.Extinguish
 
         [Tooltip("Вода проводить струм: гасіння електричного вогню може вдарити гравця.")]
         public bool ConductsElectricity = true;
+
+        [Header("Тріскання від удару (кинули чи впустили)")]
+        [Tooltip("Імпульс удару, з якого балон може тріснути, Н·с. 0 — не тріскає (пульверизатор).")]
+        [Min(0f)] public float BurstImpulse;
+        [Tooltip("Шанс тріснути при такому ударі.")]
+        [Range(0f, 1f)] public float BurstChance = 0.3f;
+        [Tooltip("Радіус, де гасить залишок заряду, м.")]
+        [Min(0.1f)] public float BurstRadius = 2f;
+        [Tooltip("Скільки «секунд струменя» охолодження дає кожна секунда залишку при трісканні (усе разом — сильніше).")]
+        [Min(0f)] public float BurstCoolingMultiplier = 2f;
+        [Tooltip("Балон відлітає, як ракета, м/с.")]
+        [Min(0f)] public float BurstKick = 8f;
     }
 }

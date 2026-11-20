@@ -17,6 +17,7 @@ GameObject:
   - component: {fileID: 7864614378819789412}
   - component: {fileID: 3809165887995878307}
   - component: {fileID: 3756874315513885995}
+  - component: {fileID: 7654413674924335650}
   m_Layer: 0
   m_Name: Bucket
   m_TagString: Untagged
@@ -235,6 +236,20 @@ MonoBehaviour:
   _sandMaterial: {fileID: 2100000, guid: c5461355c395a2f6eae200c8e585eb93, type: 2}
   _waterSplash: {fileID: 399100905646642398}
   _sandSplash: {fileID: 5919247499204816845}
+--- !u!114 &7654413674924335650
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1066785980468207265}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d261ecff2395d1cf686cc0da2501e26a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Impact.ImpactDamage
+  ShowTopMostFoldoutHeaderGroup: 1
+  _config: {fileID: 11400000, guid: 08e700ae0b1001c64ab0f9171f2ef45b, type: 2}
 --- !u!1 &2437262870528179862
 GameObject:
   m_ObjectHideFlags: 0

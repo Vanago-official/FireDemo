@@ -13,7 +13,10 @@ namespace FireDemo.Player
         [SerializeField] PlayerController _controller;
         [SerializeField] PlayerInputReader _input;
 
+        [SerializeField] PlayerMovementConfig _config;
+
         Camera _camera;
+        CameraSpring _spring;
         Transform _originalParent;
         Vector3 _originalPosition;
         Quaternion _originalRotation;
@@ -37,6 +40,7 @@ namespace FireDemo.Player
             t.SetParent(_controller.Head, false);
             t.localPosition = Vector3.zero;
             t.localRotation = Quaternion.identity;
+            _spring = _config != null ? new CameraSpring(_config) : null;
 
             CursorLock.Lock();
         }
@@ -54,6 +58,25 @@ namespace FireDemo.Player
         {
             if (!IsSpawned || !IsOwner || _camera == null) return;
             if (_input.PausePressed) CursorLock.Toggle();
+        }
+
+        // Після руху контролера: пружинна камера (нахил, присідання при приземленні, похитування).
+        void LateUpdate()
+        {
+            if (!IsSpawned || !IsOwner || _camera == null || _spring == null) return;
+            var t = _camera.transform;
+            var motor = _controller.Motor;
+            if (motor == null || !_controller.IsWalking)
+            {
+                _spring.Reset();
+            }
+            else
+            {
+                var local = _controller.transform.InverseTransformDirection(motor.HorizontalVelocity);
+                _spring.Step(local, motor.Skid, motor.LandingSpeed, _controller.IsGrounded, Time.deltaTime);
+            }
+            t.localPosition = _spring.Offset;
+            t.localRotation = Quaternion.Euler(0f, 0f, _spring.Roll);
         }
 
         void ReleaseCamera()

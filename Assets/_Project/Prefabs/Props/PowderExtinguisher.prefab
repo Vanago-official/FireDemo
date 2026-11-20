@@ -197,6 +197,7 @@ GameObject:
   - component: {fileID: 98424817342005113}
   - component: {fileID: 7707441043107905922}
   - component: {fileID: 1288523762665103291}
+  - component: {fileID: 7628988917132826752}
   m_Layer: 0
   m_Name: PowderExtinguisher
   m_TagString: Untagged
@@ -409,6 +410,20 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 267c81373a6cb70bf95c3e467c8a51f8, type: 2}
   _particles: {fileID: 5963040879315338187}
+--- !u!114 &7628988917132826752
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6323850407258392445}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d261ecff2395d1cf686cc0da2501e26a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Impact.ImpactDamage
+  ShowTopMostFoldoutHeaderGroup: 1
+  _config: {fileID: 11400000, guid: 08e700ae0b1001c64ab0f9171f2ef45b, type: 2}
 --- !u!1 &6793059621670415207
 GameObject:
   m_ObjectHideFlags: 0

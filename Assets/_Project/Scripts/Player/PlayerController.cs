@@ -28,8 +28,19 @@ namespace FireDemo.Player
         IMovementModifier[] _modifiers;
         IMovementConstraint[] _constraints;
         bool _wasWalking = true;
+        // [Owner] Нормалі стін, у які вперлися за останній Move.
+        readonly System.Collections.Generic.List<Vector3> _wallNormals = new();
 
         public Transform Head => _head;
+
+        /// <summary>[Owner] Стан руху для «живої» камери.</summary>
+        public PlayerMotor Motor => _motor;
+
+        /// <summary>Чи гравець ходить (не нокдаун і не «на плечі»).</summary>
+        public bool IsWalking => _physicsBody == null || _physicsBody.IsWalking;
+
+        /// <summary>[Owner] Чи стоїть на землі (за CharacterController).</summary>
+        public bool IsGrounded => _characterController.enabled && _characterController.isGrounded;
 
         void Awake()
         {
@@ -88,6 +99,7 @@ namespace FireDemo.Player
             transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             // У фізичному стані чи «на плечі» CharacterController вимкнений — не вмикаємо його тут.
             _characterController.enabled = wasEnabled;
+            _motor.ResetVelocity();
             _yaw = yaw;
             _pitch = 0f;
         }
@@ -116,6 +128,7 @@ namespace FireDemo.Player
             {
                 _wasWalking = true;
                 _yaw = transform.eulerAngles.y;
+                _motor.ResetVelocity();
             }
 
             float dt = Time.deltaTime;
@@ -146,15 +159,24 @@ namespace FireDemo.Player
                 }
                 : default;
 
-            Vector3 localVelocity = _motor.Step(motorInput, _characterController.isGrounded, CanStandUp(), dt);
-            localVelocity.x *= speedMultiplier;
-            localVelocity.z *= speedMultiplier;
+            Vector3 velocity = _motor.Step(motorInput, _yaw, _characterController.isGrounded, CanStandUp(), dt, speedMultiplier);
             ApplyHeight(_motor.CurrentHeight);
 
-            var delta = transform.TransformDirection(localVelocity) * dt;
+            var delta = velocity * dt;
             foreach (var c in _constraints) delta = c.Constrain(transform.position, delta);
+            _wallNormals.Clear();
             var flags = _characterController.Move(delta);
             if ((flags & CollisionFlags.Above) != 0) _motor.CancelUpwardVelocity();
+            // Вперся в стіну — прибираємо лише складову в стіну (ковзаємо вздовж без ривка).
+            foreach (var normal in _wallNormals) _motor.ClipAgainst(normal);
+            // Рукав не пускає — інерція не накопичується «в повідець».
+            if (delta != velocity * dt) _motor.LimitHorizontal(_characterController.velocity);
+        }
+
+        // [Owner] Викликається з CharacterController.Move. Збираємо нормалі стін (не підлоги й не стелі).
+        void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            if (Mathf.Abs(hit.normal.y) < 0.7f && _wallNormals.Count < 8) _wallNormals.Add(hit.normal);
         }
 
         bool CanStandUp()

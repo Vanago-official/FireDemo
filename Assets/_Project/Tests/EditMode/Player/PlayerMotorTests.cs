@@ -23,37 +23,152 @@ namespace FireDemo.Tests.Player
         static MotorInput Forward(bool sprint = false, bool crouch = false, bool jump = false) =>
             new MotorInput { Move = Vector2.up, Sprint = sprint, Crouch = crouch, JumpPressed = jump };
 
-        [Test]
-        public void Walk_UsesWalkSpeed()
+        // Крутимо симуляцію, доки швидкість не встановиться.
+        static Vector3 Settle(PlayerMotor motor, MotorInput input, float yaw = 0f, bool grounded = true, float seconds = 3f)
         {
-            var motor = new PlayerMotor(_config);
-            var v = motor.Step(Forward(), true, true, 0.02f);
-            Assert.AreEqual(_config.WalkSpeed, v.z, 1e-4f);
+            Vector3 v = default;
+            for (float t = 0f; t < seconds; t += 0.02f) v = motor.Step(input, yaw, grounded, true, 0.02f);
+            return v;
         }
 
         [Test]
-        public void SprintForward_UsesSprintSpeed()
+        public void Walk_ReachesWalkSpeed()
+        {
+            var v = Settle(new PlayerMotor(_config), Forward());
+            Assert.AreEqual(_config.WalkSpeed, v.z, 1e-3f);
+        }
+
+        [Test]
+        public void Walk_AcceleratesGradually()
         {
             var motor = new PlayerMotor(_config);
-            var v = motor.Step(Forward(sprint: true), true, true, 0.02f);
-            Assert.AreEqual(_config.SprintSpeed, v.z, 1e-4f);
+            var v = motor.Step(Forward(), 0f, true, true, 0.02f);
+            Assert.AreEqual(_config.GroundAcceleration * 0.02f, v.z, 1e-4f);
+        }
+
+        [Test]
+        public void ReleaseInput_DeceleratesGradually()
+        {
+            var motor = new PlayerMotor(_config);
+            Settle(motor, Forward());
+            var v = motor.Step(default, 0f, true, true, 0.02f);
+            Assert.AreEqual(_config.WalkSpeed - _config.GroundDeceleration * 0.02f, v.z, 1e-4f);
+            v = Settle(motor, default);
+            Assert.AreEqual(0f, v.z, 1e-4f);
+        }
+
+        [Test]
+        public void Yaw_RotatesVelocityToWorld()
+        {
+            var v = Settle(new PlayerMotor(_config), Forward(), yaw: 90f);
+            Assert.AreEqual(_config.WalkSpeed, v.x, 1e-3f);
+            Assert.AreEqual(0f, v.z, 1e-3f);
+        }
+
+        [Test]
+        public void Inertia_StaysInWorld_WhenLookTurns()
+        {
+            var motor = new PlayerMotor(_config);
+            Settle(motor, Forward(sprint: true));
+            // Різко глянули вбік — перший крок ще несе в старому напрямку.
+            var v = motor.Step(Forward(sprint: true), 90f, true, true, 0.02f);
+            Assert.Greater(v.z, _config.SprintSpeed * 0.9f);
+        }
+
+        [Test]
+        public void SharpTurnAtSprint_Skids()
+        {
+            var motor = new PlayerMotor(_config);
+            Settle(motor, Forward(sprint: true));
+            motor.Step(Forward(sprint: true), 120f, true, true, 0.02f);
+            Assert.Greater(motor.Skid, 0.3f);
+        }
+
+        [Test]
+        public void SlowTurn_DoesNotSkid()
+        {
+            var motor = new PlayerMotor(_config);
+            Settle(motor, Forward());
+            motor.Step(Forward(), 20f, true, true, 0.02f);
+            Assert.AreEqual(0f, motor.Skid, 1e-4f);
+        }
+
+        [Test]
+        public void Air_KeepsMomentum_AndControlIsWeak()
+        {
+            var motor = new PlayerMotor(_config);
+            Settle(motor, Forward(sprint: true));
+            var v = motor.Step(default, 0f, false, true, 0.1f);
+            Assert.Greater(v.z, _config.SprintSpeed * 0.95f);
+
+            var back = new MotorInput { Move = Vector2.down };
+            v = motor.Step(back, 0f, false, true, 0.1f);
+            Assert.AreEqual(v.z, motor.HorizontalVelocity.z, 1e-4f);
+            Assert.Greater(v.z, _config.SprintSpeed - _config.AirAcceleration * 0.2f - 1e-3f);
+        }
+
+        [Test]
+        public void Landing_ReportsFallSpeed_Once()
+        {
+            var motor = new PlayerMotor(_config);
+            motor.Step(default, 0f, false, true, 0.5f);
+            motor.Step(default, 0f, true, true, 0.02f);
+            Assert.AreEqual(_config.Gravity * 0.5f, motor.LandingSpeed, 1e-3f);
+            motor.Step(default, 0f, true, true, 0.02f);
+            Assert.AreEqual(0f, motor.LandingSpeed);
+        }
+
+        [Test]
+        public void LimitHorizontal_CutsToActual()
+        {
+            var motor = new PlayerMotor(_config);
+            Settle(motor, Forward(sprint: true));
+            motor.LimitHorizontal(new Vector3(0f, -1f, 1f));
+            Assert.AreEqual(1f, motor.HorizontalVelocity.magnitude, 1e-4f);
+            motor.LimitHorizontal(new Vector3(0f, 0f, 5f));
+            Assert.AreEqual(1f, motor.HorizontalVelocity.magnitude, 1e-4f);
+        }
+
+        [Test]
+        public void ClipAgainst_KeepsSlideAlongWall()
+        {
+            var motor = new PlayerMotor(_config);
+            Settle(motor, new MotorInput { Move = new Vector2(1f, 1f) });
+            // Стіна попереду (нормаль -Z): вперед — зрізано, вбік — лишилось.
+            motor.ClipAgainst(Vector3.back);
+            Assert.AreEqual(0f, motor.HorizontalVelocity.z, 1e-4f);
+            Assert.Greater(motor.HorizontalVelocity.x, 2f);
+        }
+
+        [Test]
+        public void SpeedMultiplier_ScalesTarget()
+        {
+            var motor = new PlayerMotor(_config);
+            Vector3 v = default;
+            for (int i = 0; i < 200; i++) v = motor.Step(Forward(), 0f, true, true, 0.02f, 0.5f);
+            Assert.AreEqual(_config.WalkSpeed * 0.5f, v.z, 1e-3f);
+        }
+
+        [Test]
+        public void SprintForward_ReachesSprintSpeed()
+        {
+            var v = Settle(new PlayerMotor(_config), Forward(sprint: true));
+            Assert.AreEqual(_config.SprintSpeed, v.z, 1e-3f);
         }
 
         [Test]
         public void SprintBackward_UsesWalkSpeed()
         {
-            var motor = new PlayerMotor(_config);
-            var input = new MotorInput { Move = Vector2.down, Sprint = true };
-            var v = motor.Step(input, true, true, 0.02f);
-            Assert.AreEqual(-_config.WalkSpeed, v.z, 1e-4f);
+            var v = Settle(new PlayerMotor(_config), new MotorInput { Move = Vector2.down, Sprint = true });
+            Assert.AreEqual(-_config.WalkSpeed, v.z, 1e-3f);
         }
 
         [Test]
         public void Crouch_UsesCrouchSpeed_AndLowersHeight()
         {
             var motor = new PlayerMotor(_config);
-            var v = motor.Step(Forward(sprint: true, crouch: true), true, true, 1f);
-            Assert.AreEqual(_config.CrouchSpeed, v.z, 1e-4f);
+            var v = Settle(motor, Forward(sprint: true, crouch: true));
+            Assert.AreEqual(_config.CrouchSpeed, v.z, 1e-3f);
             Assert.AreEqual(_config.CrouchHeight, motor.CurrentHeight, 1e-4f);
             Assert.IsTrue(motor.IsCrouching);
         }
@@ -62,8 +177,8 @@ namespace FireDemo.Tests.Player
         public void CannotStandUp_UnderCeiling()
         {
             var motor = new PlayerMotor(_config);
-            motor.Step(Forward(crouch: true), true, true, 1f);
-            motor.Step(Forward(), true, false, 1f);
+            motor.Step(Forward(crouch: true), 0f, true, true, 1f);
+            motor.Step(Forward(), 0f, true, false, 1f);
             Assert.IsTrue(motor.IsCrouching);
             Assert.AreEqual(_config.CrouchHeight, motor.CurrentHeight, 1e-4f);
         }
@@ -71,16 +186,15 @@ namespace FireDemo.Tests.Player
         [Test]
         public void DiagonalInput_IsClamped()
         {
-            var motor = new PlayerMotor(_config);
-            var v = motor.Step(new MotorInput { Move = new Vector2(1f, 1f) }, true, true, 0.02f);
-            Assert.AreEqual(_config.WalkSpeed, new Vector2(v.x, v.z).magnitude, 1e-4f);
+            var v = Settle(new PlayerMotor(_config), new MotorInput { Move = new Vector2(1f, 1f) });
+            Assert.AreEqual(_config.WalkSpeed, new Vector2(v.x, v.z).magnitude, 1e-3f);
         }
 
         [Test]
         public void Jump_OnGround_GivesExpectedVelocity()
         {
             var motor = new PlayerMotor(_config);
-            var v = motor.Step(Forward(jump: true), true, true, 0.02f);
+            var v = motor.Step(Forward(jump: true), 0f, true, true, 0.02f);
             Assert.AreEqual(Mathf.Sqrt(2f * _config.Gravity * _config.JumpHeight), v.y, 1e-4f);
         }
 
@@ -88,7 +202,7 @@ namespace FireDemo.Tests.Player
         public void Jump_InAir_IsIgnored()
         {
             var motor = new PlayerMotor(_config);
-            var v = motor.Step(Forward(jump: true), false, true, 0.1f);
+            var v = motor.Step(Forward(jump: true), 0f, false, true, 0.1f);
             Assert.Less(v.y, 0f);
         }
 
@@ -96,7 +210,7 @@ namespace FireDemo.Tests.Player
         public void Jump_WhileCrouching_IsIgnored()
         {
             var motor = new PlayerMotor(_config);
-            var v = motor.Step(Forward(crouch: true, jump: true), true, true, 0.02f);
+            var v = motor.Step(Forward(crouch: true, jump: true), 0f, true, true, 0.02f);
             Assert.Less(v.y, 0f);
         }
 
@@ -104,8 +218,8 @@ namespace FireDemo.Tests.Player
         public void Gravity_AccumulatesInAir()
         {
             var motor = new PlayerMotor(_config);
-            motor.Step(default, false, true, 0.5f);
-            var v = motor.Step(default, false, true, 0.5f);
+            motor.Step(default, 0f, false, true, 0.5f);
+            var v = motor.Step(default, 0f, false, true, 0.5f);
             Assert.AreEqual(-_config.Gravity, v.y, 1e-4f);
         }
     }

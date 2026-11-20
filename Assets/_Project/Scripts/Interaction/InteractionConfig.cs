@@ -46,6 +46,16 @@ namespace FireDemo.Interaction
         [Tooltip("Без оновлень прицілу довше за це — відпустити, с.")]
         [Min(0.1f)] public float CarryTimeout = 0.5f;
 
+        [Header("Штовхання тілом (вбіг у предмет чи двері)")]
+        [Tooltip("Найбільший імпульс одного поштовху, Н·с. Легке летить зі швидкістю гравця, важке ледь зсувається.")]
+        [Min(0f)] public float ShoveMaxImpulse = 40f;
+        [Tooltip("Як часто власник шле поштовх одній і тій самій цілі, с.")]
+        [Min(0.02f)] public float ShoveInterval = 0.1f;
+        [Tooltip("Повільніше за це (м/с) у ціль не штовхаємо.")]
+        [Min(0f)] public float ShoveMinSpeed = 0.3f;
+        [Tooltip("Сервер не приймає поштовх, якщо точка далі за це від гравця, м.")]
+        [Min(0.5f)] public float ShoveReach = 3f;
+
         [Header("Мережа")]
         [Tooltip("Як часто власник шле напрямок прицілу, поки щось тягне чи використовує, с.")]
         [Min(0.02f)] public float AimSendInterval = 0.05f;

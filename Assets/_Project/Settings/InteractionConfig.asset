@@ -23,9 +23,14 @@ MonoBehaviour:
   ThrowSpeedMax: 16
   ThrowReferenceMass: 2
   CarryMinDistance: 1.2
-  CarryGain: 8
-  CarryMaxSpeed: 6
-  CarryReferenceMass: 4
+  GrabStiffness: 150
+  GrabDamping: 12
+  GrabMaxForce: 300
+  GrabAngularDamping: 3
   CarryBreakDistance: 3
   CarryTimeout: 0.5
+  ShoveMaxImpulse: 40
+  ShoveInterval: 0.1
+  ShoveMinSpeed: 0.3
+  ShoveReach: 3
   AimSendInterval: 0.05

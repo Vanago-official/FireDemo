@@ -39,6 +39,7 @@ namespace FireDemo.Extinguish
 
         // Клієнт
         Camera _camera;
+        Rigidbody _body;
 
         public string UsageHint
         {
@@ -55,6 +56,7 @@ namespace FireDemo.Extinguish
         {
             var context = NetworkManager.GetComponent<GameContext>();
             _camera = context != null ? context.MainCamera : null;
+            _body = GetComponent<Rigidbody>();
 
             if (IsServer)
             {
@@ -231,6 +233,53 @@ namespace FireDemo.Extinguish
             }
             floor = default;
             return false;
+        }
+
+        // ================= Тріскання =================
+
+        // [Server] Сильний удар (кинули, впав, хтось влетів) — балон може тріснути: увесь залишок виходить разом.
+        void OnCollisionEnter(Collision collision)
+        {
+            if (!IsServer || !IsSpawned || _state == null || _config.BurstImpulse <= 0f || _state.IsEmpty) return;
+            float impulse = collision.impulse.magnitude;
+            if (impulse < 1e-3f && _body != null) impulse = _body.mass * collision.relativeVelocity.magnitude;
+            if (impulse < _config.BurstImpulse || Random.value >= _config.BurstChance) return;
+            Burst(collision.contactCount > 0 ? collision.GetContact(0).point : transform.position);
+        }
+
+        void Burst(Vector3 point)
+        {
+            float amount = _state.Consume(_state.Amount);
+            PublishCharge();
+            Debug.Log($"[Extinguish] {name} burst at {point} ({amount:0.0} s of charge)");
+
+            if (_fire != null) _fire.ApplyCooling(point, _config.BurstRadius, _config.CoolingPerSecond * amount * _config.BurstCoolingMultiplier);
+            if (_config.WaterPerSecond > 0f && _puddles != null &&
+                Physics.Raycast(point + Vector3.up * 0.3f, Vector3.down, out var down, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                _puddles.AddWater(down.point, _config.WaterPerSecond * amount);
+
+            // Балон відлітає, як ракета.
+            if (_body != null && !_body.isKinematic)
+            {
+                _body.AddForce((Random.onUnitSphere + Vector3.up * 0.5f).normalized * _config.BurstKick, ForceMode.VelocityChange);
+                _body.AddTorque(Random.insideUnitSphere * 15f, ForceMode.VelocityChange);
+            }
+            BurstRpc(point);
+        }
+
+        // Бризки / хмара порошку на всі боки — кожна машина випускає сама.
+        [Rpc(SendTo.Everyone)]
+        void BurstRpc(Vector3 point)
+        {
+            if (_particles == null) return;
+            float speed = _particles.main.startSpeed.constantMax;
+            var emit = new ParticleSystem.EmitParams { applyShapeToPosition = false };
+            for (int i = 0; i < 60; i++)
+            {
+                emit.position = point;
+                emit.velocity = Random.onUnitSphere * speed * Random.Range(0.3f, 1f);
+                _particles.Emit(emit, 1);
+            }
         }
 
         NetworkObject UserObject() =>

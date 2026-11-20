@@ -106,6 +106,7 @@ GameObject:
   - component: {fileID: 5654333824727179880}
   - component: {fileID: 6959838099780347690}
   - component: {fileID: 7638735744213587492}
+  - component: {fileID: 1545438111267063553}
   m_Layer: 0
   m_Name: Crate
   m_TagString: Untagged
@@ -305,3 +306,18 @@ MonoBehaviour:
   _debrisCount: 35
   _despawnOnBreak: 1
   _fragmentCount: 4
+  _minImpactImpulse: 20
+--- !u!114 &1545438111267063553
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8126384186236745206}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d261ecff2395d1cf686cc0da2501e26a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Impact.ImpactDamage
+  ShowTopMostFoldoutHeaderGroup: 1
+  _config: {fileID: 11400000, guid: 08e700ae0b1001c64ab0f9171f2ef45b, type: 2}

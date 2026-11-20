@@ -27,11 +27,16 @@ namespace FireDemo.Axe
         [SerializeField] bool _despawnOnBreak;
         [Tooltip("Скільки фізичних уламків-дошок лишає (0 — лише тріски). Розміри — від першого рендерера (куб).")]
         [SerializeField, Min(0)] int _fragmentCount;
+        [Tooltip("Імпульс удару кинутим предметом, що рахується як один удар сокирою, Н·с (удвічі сильніший — два). 0 — предметами не ламається.")]
+        [SerializeField, Min(0f)] float _minImpactImpulse;
 
         readonly NetworkVariable<byte> _hits = new();
 
         public bool IsBroken => AxeRules.IsBroken(_hits.Value, _hitsToBreak);
         public int FragmentCount => _fragmentCount;
+
+        /// <summary>Імпульс удару предметом, що рахується як один удар сокирою, Н·с; 0 — предметами не ламається.</summary>
+        public float MinImpactImpulse => _minImpactImpulse;
 
         /// <summary>Коробка, яку ріжемо на уламки: трансформ першого рендерера (куб, масштаб = розмір), або null.</summary>
         public Transform FragmentBox

@@ -237,6 +237,8 @@ GameObject:
   - component: {fileID: 6971812199682108613}
   - component: {fileID: 4346768810418397408}
   - component: {fileID: 5793604630918072198}
+  - component: {fileID: 7402385092785602404}
+  - component: {fileID: 1502632709714332322}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -471,6 +473,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _controller: {fileID: 676823175367143991}
   _input: {fileID: 531916560314167862}
+  _config: {fileID: 11400000, guid: 612d32166d5a5fb6aa071f341c2bf3f3, type: 2}
 --- !u!114 &1208991602807631523
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -600,3 +603,33 @@ MonoBehaviour:
   - {r: 0.2, g: 0.5, b: 0.95, a: 1}
   - {r: 0.95, g: 0.8, b: 0.2, a: 1}
   - {r: 0.3, g: 0.8, b: 0.35, a: 1}
+--- !u!114 &7402385092785602404
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8484746706450496093}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0ee7bb68d7200ae994dd8db22178c87, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Interaction.PlayerShove
+  ShowTopMostFoldoutHeaderGroup: 1
+  _config: {fileID: 11400000, guid: 5728235b5908a5d1aa1ada22b2f8df28, type: 2}
+  _controller: {fileID: 676823175367143991}
+--- !u!114 &1502632709714332322
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8484746706450496093}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be338bbf5a5e3942882e25e88f25c732, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Impact.PlayerBump
+  ShowTopMostFoldoutHeaderGroup: 1
+  _config: {fileID: 11400000, guid: 08e700ae0b1001c64ab0f9171f2ef45b, type: 2}
+  _health: {fileID: 6854631067311108697}

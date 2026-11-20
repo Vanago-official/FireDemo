@@ -280,6 +280,7 @@ GameObject:
   - component: {fileID: 4128505163739721579}
   - component: {fileID: 3690914435980466562}
   - component: {fileID: 3386586500301838841}
+  - component: {fileID: 2934969027432101360}
   m_Layer: 0
   m_Name: HairDryer
   m_TagString: Untagged
@@ -491,6 +492,20 @@ MonoBehaviour:
   _cordAnchor: {fileID: 3316676588070077684}
   _danglingCord: {fileID: 8972441959615354601}
   _danglingLength: 0.7
+--- !u!114 &2934969027432101360
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5284632654894697912}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d261ecff2395d1cf686cc0da2501e26a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Impact.ImpactDamage
+  ShowTopMostFoldoutHeaderGroup: 1
+  _config: {fileID: 11400000, guid: 08e700ae0b1001c64ab0f9171f2ef45b, type: 2}
 --- !u!1 &6891420756774572833
 GameObject:
   m_ObjectHideFlags: 0

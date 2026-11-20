@@ -16,21 +16,36 @@ namespace FireDemo.Player
     }
 
     /// <summary>
-    /// Чиста логіка руху FP-гравця: швидкість, стрибок, гравітація, присід.
+    /// Чиста логіка руху FP-гравця: розгін з інерцією, занос, керування в повітрі, стрибок, гравітація, присід.
+    /// Горизонтальна швидкість живе у світових осях — інерція не крутиться разом із поглядом.
     /// Не знає про CharacterController — адаптер передає стан землі й стелі.
     /// </summary>
     public sealed class PlayerMotor
     {
         readonly PlayerMovementConfig _config;
+        Vector3 _horizontal;
+        bool _wasGrounded = true;
 
         /// <summary>Вертикальна швидкість, м/с (вгору — додатна).</summary>
         public float VerticalVelocity { get; private set; }
+
+        /// <summary>Горизонтальна швидкість у світових осях (y = 0), м/с.</summary>
+        public Vector3 HorizontalVelocity => _horizontal;
+
+        /// <summary>Куди гравець хоче бігти (цільова горизонтальна швидкість останнього кроку), м/с.</summary>
+        public Vector3 TargetVelocity { get; private set; }
 
         /// <summary>Поточний зріст капсули, м.</summary>
         public float CurrentHeight { get; private set; }
 
         /// <summary>Чи гравець зараз присів (або не може встати через стелю).</summary>
         public bool IsCrouching { get; private set; }
+
+        /// <summary>Наскільки зараз заносить: 0 — тримає дорогу, 1 — повний занос.</summary>
+        public float Skid { get; private set; }
+
+        /// <summary>Швидкість падіння в момент приземлення, м/с (додатна); 0 — у цьому кроці не приземлився.</summary>
+        public float LandingSpeed { get; private set; }
 
         public PlayerMotor(PlayerMovementConfig config)
         {
@@ -45,11 +60,13 @@ namespace FireDemo.Player
         /// Крок симуляції.
         /// </summary>
         /// <param name="input">Намір гравця.</param>
+        /// <param name="yaw">Куди дивиться гравець (кут навколо Y), градуси.</param>
         /// <param name="isGrounded">Чи стоїть на землі.</param>
         /// <param name="canStandUp">Чи є місце над головою, щоб встати.</param>
         /// <param name="deltaTime">Час кадру, с.</param>
-        /// <returns>Швидкість у локальних осях гравця (x — вбік, y — вгору, z — вперед), м/с.</returns>
-        public Vector3 Step(MotorInput input, bool isGrounded, bool canStandUp, float deltaTime)
+        /// <param name="speedMultiplier">Множник цільової швидкості (оглушення, ноша).</param>
+        /// <returns>Швидкість у світових осях, м/с.</returns>
+        public Vector3 Step(MotorInput input, float yaw, bool isGrounded, bool canStandUp, float deltaTime, float speedMultiplier = 1f)
         {
             // Присід: тримаємо Ctrl або не можемо встати через стелю.
             IsCrouching = input.Crouch || (CurrentHeight < _config.StandingHeight - 0.001f && !canStandUp);
@@ -57,11 +74,18 @@ namespace FireDemo.Player
             CurrentHeight = Mathf.MoveTowards(CurrentHeight, targetHeight, _config.CrouchTransitionSpeed * deltaTime);
 
             Vector2 move = Vector2.ClampMagnitude(input.Move, 1f);
-            float speed = SelectSpeed(move, input.Sprint);
+            float speed = SelectSpeed(move, input.Sprint) * speedMultiplier;
+            var rotation = Quaternion.Euler(0f, yaw, 0f);
+            Vector3 target = rotation * new Vector3(move.x, 0f, move.y) * speed;
+
+            TargetVelocity = target;
+            StepHorizontal(target, isGrounded, deltaTime);
 
             // Вертикаль: стрибок лише з землі і не в присіді.
+            LandingSpeed = 0f;
             if (isGrounded && VerticalVelocity <= 0f)
             {
+                if (!_wasGrounded) LandingSpeed = Mathf.Max(0f, -VerticalVelocity);
                 VerticalVelocity = -_config.GroundStickSpeed;
                 if (input.JumpPressed && !IsCrouching)
                     VerticalVelocity = Mathf.Sqrt(2f * _config.Gravity * _config.JumpHeight);
@@ -70,8 +94,74 @@ namespace FireDemo.Player
             {
                 VerticalVelocity -= _config.Gravity * deltaTime;
             }
+            _wasGrounded = isGrounded;
 
-            return new Vector3(move.x * speed, VerticalVelocity, move.y * speed);
+            return new Vector3(_horizontal.x, VerticalVelocity, _horizontal.z);
+        }
+
+        void StepHorizontal(Vector3 target, bool isGrounded, float deltaTime)
+        {
+            float accel;
+            Skid = 0f;
+            if (!isGrounded)
+            {
+                // У повітрі: слабке керування, без вводу — майже зберігаємо розбіг.
+                accel = target.sqrMagnitude > 1e-4f ? _config.AirAcceleration : _config.AirDeceleration;
+            }
+            else if (target.sqrMagnitude < 1e-4f)
+            {
+                accel = _config.GroundDeceleration;
+            }
+            else
+            {
+                Skid = SkidAmount(_horizontal, target, _config);
+                accel = _config.GroundAcceleration * Mathf.Lerp(1f, _config.SkidGrip, Skid);
+            }
+            _horizontal = Vector3.MoveTowards(_horizontal, target, accel * deltaTime);
+        }
+
+        /// <summary>
+        /// Сила заносу 0..1: що різкіший поворот відносно поточної швидкості і що вона більша — то сильніше.
+        /// </summary>
+        public static float SkidAmount(Vector3 current, Vector3 target, PlayerMovementConfig config)
+        {
+            float speed = current.magnitude;
+            if (speed < 1e-3f || target.sqrMagnitude < 1e-6f) return 0f;
+            float angle = Vector3.Angle(current, target);
+            float byAngle = Mathf.InverseLerp(config.SkidStartAngle, 180f, angle);
+            float bySpeed = Mathf.InverseLerp(config.SkidMinSpeed, config.SprintSpeed, speed);
+            return byAngle * bySpeed;
+        }
+
+        /// <summary>
+        /// Фактичний рух виявився меншим (вперся в стіну) — зрізаємо накопичену швидкість до фактичної,
+        /// щоб після перешкоди не було ривка.
+        /// </summary>
+        public void LimitHorizontal(Vector3 actual)
+        {
+            actual.y = 0f;
+            if (actual.sqrMagnitude < _horizontal.sqrMagnitude) _horizontal = actual;
+        }
+
+        /// <summary>
+        /// Вперся в стіну з нормаллю <paramref name="normal"/>: прибираємо лише складову швидкості в стіну —
+        /// вздовж стіни гравець ковзає далі без втрати темпу.
+        /// </summary>
+        public void ClipAgainst(Vector3 normal)
+        {
+            normal.y = 0f;
+            if (normal.sqrMagnitude < 1e-4f) return;
+            normal.Normalize();
+            float into = Vector3.Dot(_horizontal, normal);
+            if (into < 0f) _horizontal -= normal * into;
+        }
+
+        /// <summary>Скинути інерцію (телепорт, вихід із фізичного стану).</summary>
+        public void ResetVelocity()
+        {
+            _horizontal = Vector3.zero;
+            TargetVelocity = Vector3.zero;
+            VerticalVelocity = 0f;
         }
 
         /// <summary>

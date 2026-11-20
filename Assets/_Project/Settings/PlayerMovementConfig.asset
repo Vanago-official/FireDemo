@@ -15,6 +15,13 @@ MonoBehaviour:
   WalkSpeed: 4
   SprintSpeed: 7
   CrouchSpeed: 2
+  GroundAcceleration: 30
+  GroundDeceleration: 22
+  AirAcceleration: 8
+  AirDeceleration: 1
+  SkidStartAngle: 45
+  SkidMinSpeed: 3
+  SkidGrip: 0.3
   JumpHeight: 1.1
   Gravity: 20
   GroundStickSpeed: 2
@@ -24,3 +31,13 @@ MonoBehaviour:
   EyeOffsetFromTop: 0.15
   MouseSensitivity: 0.1
   MaxPitch: 85
+  CameraSpringStiffness: 120
+  CameraSpringDamping: 0.55
+  CameraTiltStiffnessScale: 0.3
+  CameraTiltPerSpeed: 0.6
+  CameraSkidTilt: 6
+  CameraMaxTilt: 8
+  CameraLandingKick: 0.25
+  CameraMaxDip: 0.35
+  CameraBobAmplitude: 0.035
+  CameraBobPerMeter: 0.55

@@ -1,0 +1,51 @@
+using UnityEngine;
+
+namespace FireDemo.Impact
+{
+    /// <summary>
+    /// Чиста логіка ударів предметами й зіткнень гравців.
+    /// </summary>
+    public static class ImpactRules
+    {
+        /// <summary>Чи зіткнення досить швидке, щоб бути ударом.</summary>
+        public static bool IsHit(float relativeSpeed, ImpactConfig config) => relativeSpeed >= config.MinImpactSpeed;
+
+        /// <summary>Шкода гравцеві від удару з імпульсом <paramref name="impulse"/> (Н·с).</summary>
+        public static float PlayerDamage(float impulse, ImpactConfig config) =>
+            Mathf.Clamp((impulse - config.PlayerDamageThreshold) * config.DamagePerImpulse, 0f, config.MaxDamage);
+
+        /// <summary>Чи удар збиває гравця з ніг.</summary>
+        public static bool Knocks(float impulse, ImpactConfig config) => impulse >= config.KnockImpulseThreshold;
+
+        /// <summary>
+        /// Скільки ударів сокирою дає удар предметом по цілі з порогом <paramref name="minImpulse"/> (Н·с за удар):
+        /// удвічі сильніший — два удари, але не більше <paramref name="maxHits"/>. Поріг 0 — предметами не ламається.
+        /// </summary>
+        public static int HitCount(float impulse, float minImpulse, int maxHits)
+        {
+            if (minImpulse <= 0f || impulse < minImpulse) return 0;
+            return Mathf.Clamp(Mathf.FloorToInt(impulse / minImpulse), 1, Mathf.Max(1, maxHits));
+        }
+
+        /// <summary>
+        /// Чи предмет може вдарити гравця <paramref name="playerId"/>: того, хто тримає чи щойно кинув, — ні.
+        /// </summary>
+        public static bool CanHitPlayer(ulong playerId, ulong holder, bool isHeld, float sinceRelease, float graceSeconds)
+        {
+            if (playerId != holder) return true;
+            return !isHeld && sinceRelease >= graceSeconds;
+        }
+
+        /// <summary>Поштовх збитому гравцеві: від удару, трохи вгору, м/с.</summary>
+        public static Vector3 KnockVelocity(Vector3 hitDirection, float speed)
+        {
+            hitDirection.y = 0f;
+            hitDirection = hitDirection.sqrMagnitude > 1e-4f ? hitDirection.normalized : Vector3.forward;
+            return (hitDirection + Vector3.up * 0.4f).normalized * speed;
+        }
+
+        /// <summary>Чи гравець, що вбіг зі швидкістю <paramref name="closingSpeed"/> (м/с), збиває товариша.</summary>
+        public static bool BumpKnocks(float closingSpeed, float sinceLastBump, ImpactConfig config) =>
+            closingSpeed >= config.BumpKnockSpeed && sinceLastBump >= config.BumpCooldown;
+    }
+}
