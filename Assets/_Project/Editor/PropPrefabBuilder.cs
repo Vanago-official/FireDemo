@@ -21,6 +21,9 @@ namespace FireDemo.EditorTools
         const string Root = "Assets/_Project";
         const string PrefabFolder = Root + "/Prefabs/Props";
 
+        /// <summary>Ключ префаба уламка в словнику <see cref="BuildAll"/>.</summary>
+        public const string WoodFragmentKey = "WoodFragment";
+
         /// <summary>Будує всі префаби. Ключ — префікс імені точки в PropPoints.</summary>
         public static Dictionary<string, GameObject> BuildAll(InteractionConfig config, ElectricConfig electricConfig,
             HoseConfig hoseConfig, AxeConfig axeConfig)
@@ -52,6 +55,8 @@ namespace FireDemo.EditorTools
                 ["Bucket"] = BuildBucket(config),
                 ["Hose"] = BuildHose(config, hoseConfig),
                 ["Axe"] = BuildAxe(config, axeConfig),
+                // Без точок спавну: уламки спавнить DebrisSystem.
+                [WoodFragmentKey] = BuildWoodFragment(config, crateMat),
             };
         }
 
@@ -80,6 +85,7 @@ namespace FireDemo.EditorTools
             so.FindProperty("_despawnOnBreak").boolValue = true;
             so.FindProperty("_debris").objectReferenceValue = SprayVfxBuilder.WoodChips;
             so.FindProperty("_debrisCount").intValue = 35;
+            so.FindProperty("_fragmentCount").intValue = 4;
             var renderers = so.FindProperty("_renderers");
             renderers.arraySize = 1;
             renderers.GetArrayElementAtIndex(0).objectReferenceValue = root.GetComponentInChildren<MeshRenderer>();
@@ -87,6 +93,21 @@ namespace FireDemo.EditorTools
             colliders.arraySize = 1;
             colliders.GetArrayElementAtIndex(0).objectReferenceValue = collider;
             so.ApplyModifiedPropertiesWithoutUndo();
+            return Save(root);
+        }
+
+        /// <summary>
+        /// Уламок-дошка: куб 1×1×1, розмір задає масштаб при спавні (<c>DebrisSystem</c>), тож масштаб синхронізується.
+        /// Можна підняти, кинути, покласти в інвентар.
+        /// </summary>
+        static GameObject BuildWoodFragment(InteractionConfig config, Material material)
+        {
+            var root = NewNetworkBody(WoodFragmentKey, mass: 1f, pickup: true, CollisionDetectionMode.ContinuousSpeculative);
+            var nt = root.GetComponent<NetworkTransform>();
+            nt.SyncScaleX = nt.SyncScaleY = nt.SyncScaleZ = true;
+            root.AddComponent<BoxCollider>().size = Vector3.one;
+            Visual(root.transform, PrimitiveType.Cube, Vector3.zero, Vector3.one, material);
+            AddPickup(root, config, "plank");
             return Save(root);
         }
 

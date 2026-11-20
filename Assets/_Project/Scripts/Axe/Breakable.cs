@@ -1,3 +1,4 @@
+using System;
 using FireDemo.Core;
 using Unity.Netcode;
 using UnityEngine;
@@ -8,7 +9,8 @@ namespace FireDemo.Axe
     /// Те, що ламається сокирою: дошки, скло вікон, двері, дверцята шафок (in-scene) і ящики (предмети).
     /// Після потрібної кількості ударів ховає меші й вимикає колайдери (прохід і вогонь вільні) або,
     /// для предметів, зникає (<c>_despawnOnBreak</c>; <c>PropSpawner</c> поверне їх наступного раунду).
-    /// Уламки кожна машина випускає сама (<c>BreakRpc</c>). Стан — лічильник ударів у NetworkVariable;
+    /// Дрібні тріски кожна машина випускає сама (<c>BreakRpc</c>); фізичні уламки-дошки, які можна підняти,
+    /// спавнить <see cref="DebrisSystem"/> за подією <see cref="Broken"/>. Стан — лічильник ударів у NetworkVariable;
     /// скидання раунду відновлює.
     /// </summary>
     public sealed class Breakable : NetworkBehaviour
@@ -23,10 +25,29 @@ namespace FireDemo.Axe
         [SerializeField, Min(0)] int _debrisCount = 25;
         [Tooltip("Предмет (ящик): зламаний — зникає.")]
         [SerializeField] bool _despawnOnBreak;
+        [Tooltip("Скільки фізичних уламків-дошок лишає (0 — лише тріски). Розміри — від першого рендерера (куб).")]
+        [SerializeField, Min(0)] int _fragmentCount;
 
         readonly NetworkVariable<byte> _hits = new();
 
         public bool IsBroken => AxeRules.IsBroken(_hits.Value, _hitsToBreak);
+        public int FragmentCount => _fragmentCount;
+
+        /// <summary>Коробка, яку ріжемо на уламки: трансформ першого рендерера (куб, масштаб = розмір), або null.</summary>
+        public Transform FragmentBox
+        {
+            get
+            {
+                foreach (var r in _renderers)
+                {
+                    if (r != null) return r.transform;
+                }
+                return null;
+            }
+        }
+
+        /// <summary>[Server] Щойно зламано: (що, напрямок удару). До despawn предмета — трансформи ще живі.</summary>
+        public static event Action<Breakable, Vector3> Broken;
 
         public override void OnNetworkSpawn()
         {
@@ -41,14 +62,15 @@ namespace FireDemo.Axe
             if (IsServer) GameEvents.RoundReset -= Repair;
         }
 
-        /// <summary>[Server] Удар. true — саме цей удар зламав.</summary>
-        public bool Hit()
+        /// <summary>[Server] Удар. <paramref name="push"/> — напрямок удару (куди полетять уламки). true — саме цей удар зламав.</summary>
+        public bool Hit(Vector3 push = default)
         {
             if (!IsServer || IsBroken) return false;
             _hits.Value = (byte)Mathf.Min(255, _hits.Value + 1);
             if (!IsBroken) return false;
             Debug.Log($"[Axe] {_displayName} broken ({name})");
             BreakRpc(DebrisPoint());
+            if (_fragmentCount > 0) Broken?.Invoke(this, push);
             if (_despawnOnBreak) NetworkObject.Despawn(destroy: true);
             return true;
         }

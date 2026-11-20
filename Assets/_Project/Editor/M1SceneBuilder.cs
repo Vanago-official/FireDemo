@@ -59,6 +59,7 @@ namespace FireDemo.EditorTools
             var puddleConfig = LoadOrCreateAsset<PuddleConfig>(Root + "/Settings/PuddleConfig.asset");
             var hoseConfig = LoadOrCreateAsset<HoseConfig>(Root + "/Settings/HoseConfig.asset");
             var axeConfig = LoadOrCreateAsset<AxeConfig>(Root + "/Settings/AxeConfig.asset");
+            var debrisConfig = LoadOrCreateAsset<DebrisConfig>(Root + "/Settings/DebrisConfig.asset");
             ElectricVfxBuilder.BuildAll();
             var lanConfig = LoadOrCreateAsset<LanConfig>(Root + "/Settings/LanConfig.asset");
             var interactionConfig = LoadOrCreateAsset<InteractionConfig>(Root + "/Settings/InteractionConfig.asset");
@@ -108,6 +109,9 @@ namespace FireDemo.EditorTools
             SetRef(healthSystem, "_fire", fire);
             SetRefs(healthSystem, "_ambulancePoints", level.Find(GreyboxLevelBuilder.AmbulancePointPath));
             BuildWaterAndElectric(gameState.gameObject, level, fire, puddleConfig, electricConfig);
+            var debris = gameState.gameObject.AddComponent<DebrisSystem>();
+            SetRef(debris, "_config", debrisConfig);
+            SetRef(debris, "_fragmentPrefab", propPrefabs[PropPrefabBuilder.WoodFragmentKey].GetComponent<NetworkObject>());
             BuildUi(bootstrap, context, fire);
 
             EditorSceneManager.MarkSceneDirty(scene);

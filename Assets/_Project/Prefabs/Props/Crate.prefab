@@ -141,7 +141,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 2397750210
+  GlobalObjectIdHash: 3330703728
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -304,3 +304,4 @@ MonoBehaviour:
   _debris: {fileID: 8477500237418491393, guid: a7178b2e5058fc62eaa223d84397aa51, type: 3}
   _debrisCount: 35
   _despawnOnBreak: 1
+  _fragmentCount: 4

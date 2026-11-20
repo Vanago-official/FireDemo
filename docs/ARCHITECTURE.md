@@ -60,7 +60,8 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 | `HoseConnector` (+ `HoseCoupling`, `HydrantBurst`, `HoseWater`) | Hose | Гідрант / патрубок машини: підключення, вентиль, від'єднання (E на з'єднанні), струмінь відкритого патрубка, розрив гідранта і гейзер |
 | `HoseUser` | Hose | На гравці: рукав не пускає далі 15 м, допомога товариша (E / Q) |
 | `AxeTool` (+ `AxeRules`, `AxeConfig`) | Axe | Сокира: удар, шкода «30% / добити», розрив гідранта, кидок із закрутом |
-| `Breakable` | Axe | Дошки і скло вікон: ламаються ударами, `RoundReset` відновлює |
+| `Breakable` | Axe | Дошки і скло вікон: ламаються ударами, `RoundReset` відновлює; подія `Broken` для уламків |
+| `DebrisSystem` (+ `FragmentSlicer`, `DebrisConfig`) | Axe | Фізичні уламки-дошки (`WoodFragment`): спавн при руйнуванні, прибирання на `RoundReset` |
 
 Системи фіч (`FireSystem`, `HealthSystem`, `PuddleSystem`, `ElectricSystem`) лежать на мережевому об'єкті `[Game]`
 разом з `GameStateController`.

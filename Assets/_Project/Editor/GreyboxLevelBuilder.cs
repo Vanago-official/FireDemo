@@ -217,9 +217,9 @@ namespace FireDemo.EditorTools
                 bool isDoor = o.Bottom <= 0.001f;
                 var leaf = Leaf(parent, $"{(isDoor ? "Door" : "Window")}_{name}_{i}", from, to, o, openings[i].openAngle,
                     isDoor ? "door" : "window", isDoor ? _leaf : _window, pushAway: isDoor);
-                // Сокирою: скло вікна — 1 удар, двері — 3.
+                // Сокирою: скло вікна — 1 удар (лише скалки), двері — 3 (5 дощок-уламків).
                 var mesh = leaf.GetComponentInChildren<MeshRenderer>();
-                if (isDoor) AddBreakable(leaf, "door", 3, mesh, mesh.GetComponent<Collider>(), SprayVfxBuilder.WoodChips);
+                if (isDoor) AddBreakable(leaf, "door", 3, mesh, mesh.GetComponent<Collider>(), SprayVfxBuilder.WoodChips, fragments: 5);
                 else AddBreakable(leaf, "window", 1, mesh, mesh.GetComponent<Collider>(), SprayVfxBuilder.GlassShards);
             }
         }
@@ -303,7 +303,7 @@ namespace FireDemo.EditorTools
                 new Vector3(w, h, t), -100f, "cabinet", _leaf);
             // Дверцята шафки — 2 удари сокирою.
             var doorMesh = door.GetComponentInChildren<MeshRenderer>();
-            AddBreakable(door, "cabinet door", 2, doorMesh, doorMesh.GetComponent<Collider>(), SprayVfxBuilder.WoodChips);
+            AddBreakable(door, "cabinet door", 2, doorMesh, doorMesh.GetComponent<Collider>(), SprayVfxBuilder.WoodChips, fragments: 3);
         }
 
         /// <summary>Точкове світло кімнати + вимикач на стіні.</summary>
@@ -595,6 +595,8 @@ namespace FireDemo.EditorTools
             Point("Axe", 1, new Vector3(-6f, 0.3f, -11.2f), 90f);
             // Камінь на полиці західної шафки.
             Point("Rock", 3, new Vector3(HouseMinX + _config.WallThickness * 0.5f + 0.27f, 1.05f, 5.5f));
+            // Ящик у кутку з перешкодами (був статичним) — тепер звичайний динамічний.
+            Point("Crate", 3, new Vector3(7f, 0.45f, -4f));
         }
 
         // ---------- Дошки ----------
@@ -639,17 +641,18 @@ namespace FireDemo.EditorTools
             plank.transform.localRotation = Quaternion.Euler(0f, 0f, (index * 37 % 13 - 6) * 0.8f);
             var renderer = plank.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
-            AddBreakable(root, "boards", 2, renderer, plank.GetComponent<Collider>(), SprayVfxBuilder.WoodChips);
+            AddBreakable(root, "boards", 2, renderer, plank.GetComponent<Collider>(), SprayVfxBuilder.WoodChips, fragments: 2);
         }
 
         static void AddBreakable(GameObject root, string displayName, int hits, Renderer renderer, Collider collider,
-            ParticleSystem debris)
+            ParticleSystem debris, int fragments = 0)
         {
             var breakable = root.AddComponent<Breakable>();
             var so = new SerializedObject(breakable);
             so.FindProperty("_displayName").stringValue = displayName;
             so.FindProperty("_hitsToBreak").intValue = hits;
             so.FindProperty("_debris").objectReferenceValue = debris;
+            so.FindProperty("_fragmentCount").intValue = fragments;
             var renderers = so.FindProperty("_renderers");
             renderers.arraySize = 1;
             renderers.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
@@ -880,8 +883,6 @@ namespace FireDemo.EditorTools
             foreach (float dx in new[] { -0.45f, 0.45f })
                 Box(corner, "BeamPost", beamCenter + new Vector3(dx, 0.65f, dz), new Vector3(0.1f, 1.3f, 0.1f), _accent);
 
-            // Ящик 1 × 1 × 1 m — орієнтир масштабу і для стрибка.
-            Box(corner, "Crate", new Vector3(7f, 0.5f, -4f), Vector3.one, _accent);
         }
 
         // ---------- Примітиви ----------

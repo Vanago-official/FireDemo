@@ -130,7 +130,8 @@ namespace FireDemo.Axe
             var breakable = collider.GetComponentInParent<Breakable>();
             if (breakable != null)
             {
-                breakable.Hit();
+                var push = collider.ClosestPoint(from) - from;
+                breakable.Hit(push.sqrMagnitude > 1e-6f ? push.normalized : Vector3.zero);
                 return;
             }
 
