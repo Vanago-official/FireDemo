@@ -15,7 +15,9 @@ MonoBehaviour:
   Reach: 3
   AimAssistRadius: 0.35
   ServerReachTolerance: 0.75
-  HoldOffset: {x: 0.3, y: 1.2, z: 0.55}
+  HoldOffset: {x: 0.28, y: 1.38, z: 0.6}
+  PickupFlyDelay: 0.075
+  PickupFlySeconds: 0.15
   TapThreshold: 0.2
   MaxChargeTime: 1
   DropSpeed: 1

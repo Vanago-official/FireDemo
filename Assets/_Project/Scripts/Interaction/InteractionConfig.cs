@@ -16,7 +16,13 @@ namespace FireDemo.Interaction
 
         [Header("Предмет у руках")]
         [Tooltip("Де висить предмет у руках, відносно ніг гравця (x — вправо, z — вперед).")]
-        public Vector3 HoldOffset = new Vector3(0.3f, 1.2f, 0.55f);
+        public Vector3 HoldOffset = new Vector3(0.28f, 1.38f, 0.6f);
+
+        [Tooltip("Підбір: скільки предмет лежить на місці, поки рука до нього тягнеться, с.")]
+        [Min(0f)] public float PickupFlyDelay = 0.075f;
+
+        [Tooltip("Підбір: за скільки предмет долітає з місця в руки, с.")]
+        [Min(0.01f)] public float PickupFlySeconds = 0.15f;
 
         [Header("Скинути / кинути (Q)")]
         [Tooltip("Коротше за це — просто скинути, довше — заряджати кидок, с.")]

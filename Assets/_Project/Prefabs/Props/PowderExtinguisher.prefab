@@ -198,7 +198,6 @@ GameObject:
   - component: {fileID: 7707441043107905922}
   - component: {fileID: 1288523762665103291}
   - component: {fileID: 7628988917132826752}
-  - component: {fileID: 8421112541605588956}
   m_Layer: 0
   m_Name: PowderExtinguisher
   m_TagString: Untagged
@@ -426,21 +425,6 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 08e700ae0b1001c64ab0f9171f2ef45b, type: 2}
   _playerHitScale: 1
---- !u!114 &8421112541605588956
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6323850407258392445}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 70e7f2c436ca1bcf5b986193a20f5cb1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: FireDemo::FireDemo.Jelly.JellyBody
-  _config: {fileID: 11400000, guid: bbc6ca3aa3a832d1192e88c7205615b6, type: 2}
-  _renderers: []
-  _amount: 1
 --- !u!1 &6793059621670415207
 GameObject:
   m_ObjectHideFlags: 0

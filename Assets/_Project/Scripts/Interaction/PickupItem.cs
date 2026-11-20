@@ -22,6 +22,14 @@ namespace FireDemo.Interaction
         readonly NetworkVariable<bool> _isHeld = new();
         readonly NetworkVariable<Vector3> _holdLocalPosition = new();
         readonly NetworkVariable<bool> _isStowed = new();
+        PlayerInteractor _holder;
+
+        // Підбір (косметика, кожна машина сама): предмет летить у руки з місця, де лежав.
+        Vector3 _freePosition;
+        Quaternion _freeRotation;
+        int _freeFrame = -100;
+        float _heldSince = float.NegativeInfinity;
+        bool _wasHeld;
 
         Rigidbody _body;
         NetworkRigidbody _networkBody;
@@ -127,7 +135,38 @@ namespace FireDemo.Interaction
         {
             // У руках позу задаємо самі (після NetworkTransform): предмет точно в руках
             // того гравця, якого бачить ця машина.
-            if (!IsSpawned || !IsHeld || transform.parent == null) return;
+            if (!IsSpawned) return;
+            if (!IsHeld || transform.parent == null)
+            {
+                // Остання поза у світі — звідси предмет полетить у руки.
+                _freePosition = transform.position;
+                _freeRotation = transform.rotation;
+                _freeFrame = Time.frameCount;
+                _wasHeld = false;
+                return;
+            }
+            if (!_wasHeld)
+            {
+                _wasHeld = true;
+                // Лише щойно підібраний (а не той, що вже був у руках при підключенні).
+                _heldSince = Time.frameCount - _freeFrame <= 5 ? Time.time : float.NegativeInfinity;
+            }
+
+            // Предмет іде за поглядом тримача (pitch голови синхронізується).
+            if (_holder == null || _holder.transform != transform.parent) _holder = transform.parent.GetComponent<PlayerInteractor>();
+            if (_holder != null)
+            {
+                _holder.GetHoldPose(_holdLocalPosition.Value, out var position, out var rotation);
+                float t = (Time.time - _heldSince - _holder.PickupFlyDelay) / _holder.PickupFlySeconds;
+                if (t < 1f)
+                {
+                    float s = Mathf.SmoothStep(0f, 1f, t);
+                    position = Vector3.Lerp(_freePosition, position, s);
+                    rotation = Quaternion.Slerp(_freeRotation, rotation, s);
+                }
+                transform.SetPositionAndRotation(position, rotation);
+                return;
+            }
             transform.localPosition = _holdLocalPosition.Value;
             transform.localRotation = Quaternion.identity;
         }

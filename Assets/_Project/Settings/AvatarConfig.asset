@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 34441b90fa1f5f2929e8c07aa0a10a45, type: 3}
+  m_Name: AvatarConfig
+  m_EditorClassIdentifier: FireDemo::FireDemo.Avatar.AvatarConfig
+  Stride: 1.5
+  FullSwingSpeed: 6
+  FootStride: 0.3
+  FootLift: 0.16
+  HandSwing: 0.22
+  BodyBob: 0.06
+  LeanPerSpeed: 2.2
+  MaxLean: 14
+  VelocitySmoothing: 0.08
+  AirborneSpeed: 1.5
+  FlailFrequency: 14
+  FlailAmount: 0.12
+  CrouchDrop: 0.5
+  CrouchSpeed: 10
+  HandStiffness: 320
+  HandDamping: 22
+  FootStiffness: 600
+  FootDamping: 40
+  LimpStiffness: 60
+  LimpDamping: 5
+  LimpGravity: 6
+  MaxLimbLag: 0.6
+  HandRest: {x: 0.44, y: 0.85, z: 0.06}
+  FootRest: {x: 0.15, y: 0.08, z: 0.02}
+  CarryRaise: {x: -0.12, y: 0.6, z: 0.05}
+  GrabReach: {x: 0.18, y: -0.2, z: 0.6}
+  GripHalfWidth: 0.14
+  ReachSeconds: 0.25
+  ReachMaxDistance: 0.85
+  ViewHandRest: {x: 0.3, y: -0.25, z: 0.45}
+  ViewBob: 0.025
+  ViewPunchStart: {x: 0.2, y: -0.22, z: 0.35}

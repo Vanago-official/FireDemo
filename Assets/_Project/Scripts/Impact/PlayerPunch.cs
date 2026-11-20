@@ -47,6 +47,13 @@ namespace FireDemo.Impact
 
         public Vector3 PushAcceleration => Time.time < _pushUntil ? _pushAcceleration : Vector3.zero;
 
+        /// <summary>Наскільки кулак зараз висунутий, 0..1 (на всіх машинах) — для анімації рукавиці.</summary>
+        public float FistExtension => _config == null ? 0f
+            : PunchRules.FistExtension((Time.time - _swingStart) / _config.PunchDuration);
+
+        /// <summary>На скільки метрів вилітає кулак.</summary>
+        public float FistTravel => _config != null ? _config.PunchFistTravel : 0f;
+
         void Awake()
         {
             if (_fist == null) return;

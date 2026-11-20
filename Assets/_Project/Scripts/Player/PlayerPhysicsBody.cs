@@ -70,6 +70,9 @@ namespace FireDemo.Player
             _body = GetComponent<Rigidbody>();
             _characterController = GetComponent<CharacterController>();
             _body.isKinematic = true;
+            // Інтерполяція — лише в нокдауні: на ходьбі kinematic-тіло з інтерполяцією щокадру повертало
+            // трансформ до своєї інтерпольованої пози поверх руху CharacterController — гравця смикало на бігу.
+            _body.interpolation = RigidbodyInterpolation.None;
             _body.maxAngularVelocity = _maxAngularVelocity;
             _ragdollForces = GetComponents<IRagdollForce>();
             if (_ragdollCollider != null)
@@ -105,6 +108,7 @@ namespace FireDemo.Player
             {
                 case BodyMode.Walking:
                     _body.isKinematic = true;
+                    _body.interpolation = RigidbodyInterpolation.None;
                     _ragdollCollider.enabled = false;
                     if (previous == BodyMode.Ragdoll && _getUpSeconds > 0f) BeginGetUp();
                     else
@@ -122,6 +126,7 @@ namespace FireDemo.Player
                     _characterController.enabled = false;
                     _ragdollCollider.enabled = true;
                     _body.isKinematic = false;
+                    _body.interpolation = RigidbodyInterpolation.Interpolate;
                     _body.position = transform.position;
                     _body.rotation = transform.rotation;
                     _body.linearVelocity = velocity;
@@ -132,6 +137,7 @@ namespace FireDemo.Player
                     _characterController.enabled = false;
                     _ragdollCollider.enabled = false;
                     _body.isKinematic = true;
+                    _body.interpolation = RigidbodyInterpolation.None;
                     break;
             }
         }

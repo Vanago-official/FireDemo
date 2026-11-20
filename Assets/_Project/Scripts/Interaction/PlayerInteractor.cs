@@ -110,8 +110,52 @@ namespace FireDemo.Interaction
             }
         }
 
+        // [Owner] Точка, куди влучив приціл на цілі (для анімації руки).
+        Vector3 _targetPoint;
+
+        /// <summary>
+        /// [Owner] Гравець натиснув E на цілі: точка цілі у світі й чи це підбір предмета.
+        /// Лише косметика (анімація руки); стан змінює сервер окремо.
+        /// </summary>
+        public event System.Action<Vector3, bool> Reached;
+
+        // Очі стоячи (у корені гравця) — від них відкладається поза предмета в руках.
+        Vector3 _eyesRest;
+        bool _hasEyesRest;
+
+        /// <summary>
+        /// Поза предмета в руках: <paramref name="holdLocal"/> задано в осях гравця стоячи, а предмет повертається
+        /// разом із поглядом (pitch голови) навколо очей і опускається з ними в присіді. На всіх машинах.
+        /// </summary>
+        /// <summary>Підбір: затримка й тривалість польоту предмета в руки, с (лише косметика).</summary>
+        public float PickupFlyDelay => _config != null ? _config.PickupFlyDelay : 0f;
+        public float PickupFlySeconds => _config != null ? _config.PickupFlySeconds : 0.01f;
+
+        public void GetHoldPose(Vector3 holdLocal, out Vector3 position, out Quaternion rotation)
+        {
+            if (_eyes == null)
+            {
+                position = transform.TransformPoint(holdLocal);
+                rotation = transform.rotation;
+                return;
+            }
+            if (!_hasEyesRest)
+            {
+                _hasEyesRest = true;
+                _eyesRest = transform.InverseTransformPoint(_eyes.position);
+            }
+            rotation = _eyes.rotation;
+            position = _eyes.position + rotation * (holdLocal - _eyesRest);
+        }
+
         public override void OnNetworkSpawn()
         {
+            // Гравець щойно з'явився й стоїть — запам'ятовуємо висоту очей.
+            if (_eyes != null)
+            {
+                _eyesRest = transform.InverseTransformPoint(_eyes.position);
+                _hasEyesRest = true;
+            }
             if (IsServer) GameEvents.RoundReset += HandleRoundReset;
             if (!IsOwner) return;
 
@@ -171,10 +215,12 @@ namespace FireDemo.Interaction
                 {
                     case UseAction.Interact:
                         InteractRpc(new NetworkBehaviourReference(_interactableBehaviour));
+                        Reached?.Invoke(_targetPoint, false);
                         break;
                     case UseAction.PickUp:
                         StopCarrying();
                         PickupRpc(new NetworkObjectReference(_targetPickup.NetworkObject));
+                        Reached?.Invoke(_targetPoint, true);
                         break;
                 }
             }
@@ -259,6 +305,7 @@ namespace FireDemo.Interaction
                 return;
 
             // Точне влучання — пріоритет.
+            _targetPoint = hit.point;
             if (Resolve(hit.collider)) return;
 
             // «Магніт»: промінь влучив у підлогу чи стіну поруч із предметом — беремо найближчий.
@@ -277,7 +324,11 @@ namespace FireDemo.Interaction
                     bestCollider = c;
                 }
             }
-            if (bestCollider != null) Resolve(bestCollider);
+            if (bestCollider != null)
+            {
+                _targetPoint = bestCollider.ClosestPoint(hit.point);
+                Resolve(bestCollider);
+            }
         }
 
         // Стіни, підлога й гравці «магнітом» не цікаві — лише те, з чим можна щось зробити
@@ -579,8 +630,8 @@ namespace FireDemo.Interaction
             // Зі слота — слот звільняється, активним лишається (руки порожні).
             _inventory.Value = InventoryRules.Remove(_inventory.Value, item.NetworkObjectId);
 
-            var position = transform.TransformPoint(_config.HoldOffset);
-            item.Release(position, transform.rotation, velocity);
+            // Звідти, де предмет зараз у руках (з урахуванням погляду), — без стрибка при кидку.
+            item.Release(item.transform.position, item.transform.rotation, velocity);
         }
 
         void HandleRoundReset()

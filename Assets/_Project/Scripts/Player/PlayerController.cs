@@ -30,6 +30,10 @@ namespace FireDemo.Player
         IMovementPush[] _pushes;
         ILookDisturbance[] _lookDisturbances;
         bool _wasWalking = true;
+        // Нахил голови (pitch) для інших машин: предмет у руках і рукавиці йдуть за поглядом. Пише власник.
+        readonly NetworkVariable<float> _syncedPitch = new(0f,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        float _remotePitch;
         // [Owner] Нормалі стін, у які вперлися за останній Move.
         readonly System.Collections.Generic.List<Vector3> _wallNormals = new();
 
@@ -111,8 +115,15 @@ namespace FireDemo.Player
 
         void Update()
         {
-            // Лише власник симулює свого гравця.
-            if (!IsSpawned || !IsOwner) return;
+            if (!IsSpawned) return;
+            // Чужий гравець: лише згладжений нахил голови з мережі.
+            if (!IsOwner)
+            {
+                _remotePitch = Mathf.Lerp(_remotePitch, _syncedPitch.Value, 1f - Mathf.Exp(-20f * Time.deltaTime));
+                _head.localRotation = Quaternion.Euler(_remotePitch, 0f, 0f);
+                return;
+            }
+            // Далі — лише власник симулює свого гравця.
 
             // Хост починає раунд з лобі (Enter).
             if (IsHost && _input.StartRoundPressed && CursorLock.IsLocked)
@@ -157,6 +168,7 @@ namespace FireDemo.Player
                 }
                 transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
                 _head.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+                if (Mathf.Abs(_pitch - _syncedPitch.Value) > 0.5f) _syncedPitch.Value = _pitch;
             }
 
             // Меню відкрите — ввід ігноруємо, але гравітація працює далі.

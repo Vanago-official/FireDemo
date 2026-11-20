@@ -284,14 +284,6 @@ namespace FireDemo.EditorTools
             so.FindProperty("_pushAway").boolValue = pushAway;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            // Стулка желейна: від удару й ляскання об упор труситься.
-            var jellyConfig = AssetDatabase.LoadAssetAtPath<FireDemo.Jelly.JellyConfig>(Root + "/Settings/JellyConfig.asset");
-            if (jellyConfig != null)
-            {
-                var jelly = new SerializedObject(root.AddComponent<FireDemo.Jelly.JellyBody>());
-                jelly.FindProperty("_config").objectReferenceValue = jellyConfig;
-                jelly.ApplyModifiedPropertiesWithoutUndo();
-            }
             return root;
         }
 
