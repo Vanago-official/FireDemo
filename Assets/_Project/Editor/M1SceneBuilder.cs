@@ -495,6 +495,27 @@ namespace FireDemo.EditorTools
             var playerMessage = HudText(root, "PlayerMessage", 28, font, new Vector2(0.5f, 0.5f), new Vector2(0f, -150f),
                 new Vector2(1200f, 50f), TextAnchor.MiddleCenter);
 
+            // Інвентар — 3 слоти справа внизу.
+            var inventory = new GameObject("Inventory", typeof(RectTransform)).GetComponent<RectTransform>();
+            inventory.SetParent(root, false);
+            inventory.anchorMin = inventory.anchorMax = inventory.pivot = new Vector2(1f, 0f);
+            inventory.anchoredPosition = new Vector2(-30f, 30f);
+            inventory.sizeDelta = new Vector2(3 * 150f + 2 * 8f, 56f);
+            var slotBackgrounds = new Image[3];
+            var slotLabels = new Text[3];
+            for (int i = 0; i < 3; i++)
+            {
+                var slot = new GameObject($"Slot{i + 1}", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+                slot.SetParent(inventory, false);
+                slot.anchorMin = slot.anchorMax = slot.pivot = Vector2.zero;
+                slot.anchoredPosition = new Vector2(i * 158f, 0f);
+                slot.sizeDelta = new Vector2(150f, 56f);
+                slotBackgrounds[i] = slot.GetComponent<Image>();
+                slotBackgrounds[i].color = new Color(0f, 0f, 0f, 0.55f);
+                slotBackgrounds[i].raycastTarget = false;
+                slotLabels[i] = HudText(slot, "Label", 20, font, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(140f, 50f), TextAnchor.MiddleCenter);
+            }
+
             var resultsPanel = CreatePanel(root, "ResultsPanel", new Vector2(520f, 240f));
             var resultsText = CreateLabel(resultsPanel, "ResultsText", "", 34, font);
             resultsText.GetComponent<LayoutElement>().preferredHeight = 200f;
@@ -519,6 +540,9 @@ namespace FireDemo.EditorTools
             SetRef(hud, "_healthFill", healthFill);
             SetRef(hud, "_protectionFill", protectionFill);
             SetRef(hud, "_playerMessage", playerMessage);
+            SetRef(hud, "_inventoryRoot", inventory.gameObject);
+            SetRefs(hud, "_slotBackgrounds", slotBackgrounds);
+            SetRefs(hud, "_slotLabels", slotLabels);
         }
 
         /// <summary>Смужка (фон + заливка, pivot зліва): повертає заливку, масштаб по X = значення.</summary>

@@ -7,7 +7,7 @@ namespace FireDemo.Electric
 {
     /// <summary>
     /// Розетка. E з феном у руках — вставити вилку (фен лишається в руках, на шнурі);
-    /// E на розетці з феном — вилка вискакує. Відійти далі за шнур — вилка висмикується.
+    /// E на розетці з феном — вилка вискакує. Відійти далі за шнур або сховати фен в інвентар — вилка виймається.
     /// Шнур від розетки до фена кожна машина малює сама.
     /// </summary>
     public sealed class PowerSocket : NetworkBehaviour, IInteractable
@@ -77,6 +77,13 @@ namespace FireDemo.Electric
             if (dryer == null)
             {
                 _plugged.Value = default;
+                return;
+            }
+            // Сховали фен в інвентар — вилка одразу виймається.
+            var pickup = dryer.GetComponent<PickupItem>();
+            if (pickup != null && pickup.IsStowed)
+            {
+                Unplug();
                 return;
             }
             // Відійшли далі за шнур — вилка висмикується.

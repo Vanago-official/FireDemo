@@ -156,7 +156,7 @@ namespace FireDemo.EditorTools
             tip.transform.localScale = new Vector3(0.06f, 0.14f, 0.06f);
             tip.GetComponent<MeshRenderer>().sharedMaterial = material;
             Visual(root.transform, PrimitiveType.Sphere, new Vector3(0f, 0f, 0.16f), Vector3.one * 0.07f, copper);
-            AddPickup(root, config, "live wire");
+            AddPickup(root, config, "live wire", canStow: false);
 
             var tail = new GameObject("Tail").transform;
             tail.SetParent(root.transform, false);
@@ -293,7 +293,7 @@ namespace FireDemo.EditorTools
             nozzleMesh.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             nozzleMesh.transform.localScale = new Vector3(0.07f, 0.12f, 0.07f);
             nozzleMesh.GetComponent<MeshRenderer>().sharedMaterial = brassMat;
-            AddPickup(root, config, "fire hose");
+            AddPickup(root, config, "fire hose", canStow: false);
 
             var nozzle = new GameObject("Nozzle").transform;
             nozzle.SetParent(root.transform, false);
@@ -390,11 +390,13 @@ namespace FireDemo.EditorTools
             return root;
         }
 
-        static void AddPickup(GameObject root, InteractionConfig config, string displayName)
+        static void AddPickup(GameObject root, InteractionConfig config, string displayName, bool canStow = true)
         {
             var pickup = root.AddComponent<PickupItem>();
             var so = new SerializedObject(pickup);
             so.FindProperty("_displayName").stringValue = displayName;
+            // Шланг і кінець дроту (на прив'язі) в інвентар не лягають.
+            so.FindProperty("_canStow").boolValue = canStow;
             so.ApplyModifiedPropertiesWithoutUndo();
             // Предмет з руки теж можна нести перед прицілом (ЛКМ) — напр. передати другу.
             AddCarryable(root, config, displayName);

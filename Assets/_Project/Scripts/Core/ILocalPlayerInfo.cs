@@ -17,5 +17,14 @@ namespace FireDemo.Core
 
         /// <summary>Смуга інструмента в руках 0..1 (напір шланга), або від'ємне — смуги немає.</summary>
         float ToolGauge { get; }
+
+        /// <summary>Скільки слотів в інвентарі.</summary>
+        int InventorySlotCount { get; }
+
+        /// <summary>Активний слот (у руках), або -1 — руки порожні.</summary>
+        int ActiveSlot { get; }
+
+        /// <summary>Назва предмета в слоті, або порожньо.</summary>
+        string SlotLabel(int index);
     }
 }

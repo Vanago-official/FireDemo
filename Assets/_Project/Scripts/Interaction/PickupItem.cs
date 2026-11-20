@@ -9,25 +9,34 @@ namespace FireDemo.Interaction
     /// Предмет, який можна взяти в руки (E). У руках сервер чіпляє його до гравця
     /// (NetworkObject-парентинг), а кожна машина сама ставить предмет у точку рук відносно
     /// свого (інтерпольованого) гравця — без затримки й розсинхрону. Фізику симулює лише сервер.
+    /// У неактивному слоті інвентаря предмет теж почеплений на гравця, але схований (<see cref="IsStowed"/>).
     /// </summary>
     [RequireComponent(typeof(Rigidbody), typeof(NetworkRigidbody))]
     public sealed class PickupItem : NetworkBehaviour
     {
         [Tooltip("Назва для підказки: rock, axe, extinguisher.")]
         [SerializeField] string _displayName = "item";
+        [Tooltip("Лягає в інвентар. Шланг і кінець дроту — ні: їх носять лише в руках.")]
+        [SerializeField] bool _canStow = true;
 
         readonly NetworkVariable<bool> _isHeld = new();
         readonly NetworkVariable<Vector3> _holdLocalPosition = new();
+        readonly NetworkVariable<bool> _isStowed = new();
 
         Rigidbody _body;
         NetworkRigidbody _networkBody;
         NetworkTransform _networkTransform;
         Collider[] _colliders;
+        Renderer[] _renderers;
         CarryableBody _carryable;
         IReleaseHandler[] _releaseHandlers;
 
         public string DisplayName => _displayName;
         public bool IsHeld => _isHeld.Value;
+        public bool CanStow => _canStow;
+
+        /// <summary>Лежить у неактивному слоті інвентаря (схований на гравці).</summary>
+        public bool IsStowed => _isStowed.Value;
         public Rigidbody Body => _body;
 
         /// <summary>Інструмент на цьому предметі, якщо є.</summary>
@@ -39,6 +48,7 @@ namespace FireDemo.Interaction
             _networkBody = GetComponent<NetworkRigidbody>();
             _networkTransform = GetComponent<NetworkTransform>();
             _colliders = GetComponentsInChildren<Collider>(true);
+            _renderers = GetComponentsInChildren<Renderer>(true);
             _carryable = GetComponent<CarryableBody>();
             Tool = GetComponent<ITool>();
             _releaseHandlers = GetComponents<IReleaseHandler>();
@@ -47,12 +57,22 @@ namespace FireDemo.Interaction
         public override void OnNetworkSpawn()
         {
             _isHeld.OnValueChanged += HandleHeldChanged;
+            _isStowed.OnValueChanged += HandleStowedChanged;
             ApplyHeld(_isHeld.Value);
+            ApplyStowed(_isStowed.Value);
         }
 
         public override void OnNetworkDespawn()
         {
             _isHeld.OnValueChanged -= HandleHeldChanged;
+            _isStowed.OnValueChanged -= HandleStowedChanged;
+        }
+
+        /// <summary>[Server] Сховати в слот (true) або дістати в руки (false). Лише для почепленого предмета.</summary>
+        public void SetStowed(bool stowed)
+        {
+            if (!IsServer || !IsHeld || _isStowed.Value == stowed) return;
+            _isStowed.Value = stowed;
         }
 
         /// <summary>[Server] Почепити предмет на гравця.</summary>
@@ -73,6 +93,7 @@ namespace FireDemo.Interaction
                 return false;
             }
 
+            _isStowed.Value = false;
             _holdLocalPosition.Value = localOffset;
             transform.localPosition = localOffset;
             transform.localRotation = Quaternion.identity;
@@ -88,6 +109,7 @@ namespace FireDemo.Interaction
             NetworkObject.TryRemoveParent(worldPositionStays: true);
             transform.SetPositionAndRotation(position, rotation);
             _isHeld.Value = false;
+            _isStowed.Value = false;
             // Телепорт: клієнти ставлять предмет у нову точку одразу, без інтерполяції зі старої.
             if (_networkTransform != null) _networkTransform.Teleport(position, rotation, transform.localScale);
 
@@ -111,6 +133,17 @@ namespace FireDemo.Interaction
         }
 
         void HandleHeldChanged(bool previous, bool current) => ApplyHeld(current);
+        void HandleStowedChanged(bool previous, bool current) => ApplyStowed(current);
+
+        // Схований предмет не малюється. forceRenderingOff не чіпає enabled, яким керують самі
+        // інструменти (вода у відрі, частинки), — після «дістати» все як було.
+        void ApplyStowed(bool stowed)
+        {
+            foreach (var r in _renderers)
+            {
+                if (r != null) r.forceRenderingOff = stowed;
+            }
+        }
 
         // Колайдери вимкнені в руках на всіх машинах: предмет не штовхає власника
         // і не перекриває приціл.

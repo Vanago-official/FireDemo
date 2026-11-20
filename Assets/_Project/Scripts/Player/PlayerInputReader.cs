@@ -14,6 +14,7 @@ namespace FireDemo.Player
         InputActionAsset _instance;
         InputAction _move, _look, _sprint, _crouch, _jump, _pause;
         InputAction _interact, _primary, _secondary, _drop, _startRound;
+        InputAction _slot1, _slot2, _slot3, _slotScroll;
 
         public bool IsEnabled => _instance != null;
 
@@ -39,6 +40,22 @@ namespace FireDemo.Player
         /// <summary>Q: коротко — скинути, затиснути — кинути з силою.</summary>
         public bool DropPressed => _drop?.WasPressedThisFrame() ?? false;
         public bool DropReleased => _drop?.WasReleasedThisFrame() ?? false;
+
+        /// <summary>1/2/3: вибрати слот інвентаря (0..2), або -1 — нічого не натиснуто.</summary>
+        public int SlotPressed =>
+            _slot1 != null && _slot1.WasPressedThisFrame() ? 0 :
+            _slot2 != null && _slot2.WasPressedThisFrame() ? 1 :
+            _slot3 != null && _slot3.WasPressedThisFrame() ? 2 : -1;
+
+        /// <summary>Коліщатко: +1 — наступний слот, -1 — попередній, 0 — не крутили.</summary>
+        public int SlotScroll
+        {
+            get
+            {
+                float v = _slotScroll?.ReadValue<float>() ?? 0f;
+                return v > 0.01f ? -1 : v < -0.01f ? 1 : 0;
+            }
+        }
 
         /// <summary>Enter: хост починає раунд із лобі.</summary>
         public bool StartRoundPressed => _startRound?.WasPressedThisFrame() ?? false;
@@ -69,6 +86,10 @@ namespace FireDemo.Player
             _secondary = map.FindAction("Secondary", true);
             _drop = map.FindAction("Drop", true);
             _startRound = map.FindAction("StartRound", true);
+            _slot1 = map.FindAction("Slot1", true);
+            _slot2 = map.FindAction("Slot2", true);
+            _slot3 = map.FindAction("Slot3", true);
+            _slotScroll = map.FindAction("SlotScroll", true);
             map.Enable();
         }
 
@@ -80,6 +101,7 @@ namespace FireDemo.Player
             _instance = null;
             _move = _look = _sprint = _crouch = _jump = _pause = null;
             _interact = _primary = _secondary = _drop = _startRound = null;
+            _slot1 = _slot2 = _slot3 = _slotScroll = null;
         }
 
         void OnDestroy() => Disable();

@@ -11,7 +11,10 @@ namespace FireDemo.Interaction
     /// Власник: raycast з очей, вибір дії (<see cref="InteractionRules"/>), RPC з наміром.
     /// Сервер: перевірка дальності, підбір/скидання/кидок, перенесення перед прицілом.
     /// E — взаємодія або підбір; ЛКМ (порожні руки) — нести; Q — скинути, утримання Q — кинути.
+    /// 1/2/3, коліщатко — слот інвентаря (повторне натискання активного — порожні руки).
     /// ЛКМ/ПКМ з інструментом обробляє <see cref="ToolHolder"/>.
+    /// Руки (<see cref="HeldItem"/>) — предмет активного слота або те, що не лягає в інвентар (шланг).
+    /// Решта предметів слотів почеплені на гравця схованими (<see cref="PickupItem.IsStowed"/>).
     /// </summary>
     public sealed class PlayerInteractor : NetworkBehaviour, ILocalPlayerInfo
     {
@@ -24,6 +27,7 @@ namespace FireDemo.Interaction
         [SerializeField] PlayerPhysicsBody _physicsBody;
 
         readonly NetworkVariable<NetworkObjectReference> _held = new();
+        readonly NetworkVariable<InventoryState> _inventory = new(InventoryState.New);
 
         // --- Власник ---
         ThrowCharge _throwCharge;
@@ -56,6 +60,35 @@ namespace FireDemo.Interaction
         public PickupItem HeldItem =>
             _held.Value.TryGet(out NetworkObject obj, NetworkManager) ? obj.GetComponent<PickupItem>() : null;
 
+        /// <summary>Інвентар (на будь-якій машині).</summary>
+        public InventoryState Inventory => _inventory.Value;
+
+        public int InventorySlotCount => InventoryState.SlotCount;
+        public int ActiveSlot => _inventory.Value.Active;
+
+        public string SlotLabel(int index)
+        {
+            var item = ItemById(_inventory.Value[index]);
+            return item != null ? item.DisplayName : string.Empty;
+        }
+
+        /// <summary>Чим зайняті руки: предмет слота, шланг / товариш або нічим.</summary>
+        public HandsState Hands
+        {
+            get
+            {
+                var held = HeldItem;
+                if (held != null) return held.CanStow ? HandsState.SlotItem : HandsState.Occupied;
+                return HandsBlocked ? HandsState.Occupied : HandsState.Empty;
+            }
+        }
+
+        PickupItem ItemById(ulong id)
+        {
+            if (id == InventoryState.Empty || NetworkManager == null) return null;
+            return NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(id, out var obj) ? obj.GetComponent<PickupItem>() : null;
+        }
+
         /// <summary>Руки зайняті не предметом (несе товариша тощо).</summary>
         public bool HandsBlocked
         {
@@ -85,8 +118,9 @@ namespace FireDemo.Interaction
             if (IsServer)
             {
                 GameEvents.RoundReset -= HandleRoundReset;
-                // Гравець вийшов з предметом — кладемо предмет у світ, щоб не зник разом із ним.
+                // Гравець вийшов з предметами — кладемо їх у світ, щоб не зникли разом із ним.
                 DropHeld(Vector3.zero);
+                DropStowed();
             }
             if (IsOwner && _context != null && ReferenceEquals(_context.LocalPlayer, this)) _context.LocalPlayer = null;
         }
@@ -120,10 +154,13 @@ namespace FireDemo.Interaction
                 StopCarrying();
             }
 
+            // 1/2/3, коліщатко: слот інвентаря.
+            if (canAct) HandleSlotInput();
+
             // E: двері/вікна/вимикачі або підбір.
             if (canAct && _input.InteractPressed)
             {
-                switch (InteractionRules.ResolveUse(_targetKind, handsFull))
+                switch (InteractionRules.ResolveUse(_targetKind, !CanPickUpTarget()))
                 {
                     case UseAction.Interact:
                         InteractRpc(new NetworkBehaviourReference(_interactableBehaviour));
@@ -179,6 +216,33 @@ namespace FireDemo.Interaction
 
             UpdatePrompts(held, handsFull, holdingTool);
         }
+
+        void HandleSlotInput()
+        {
+            var state = _inventory.Value;
+            var hands = Hands;
+            int next = state.Active;
+            int pressed = _input.SlotPressed;
+            if (pressed >= 0) next = InventoryRules.Select(state, hands, pressed);
+            else
+            {
+                int scroll = _input.SlotScroll;
+                if (scroll != 0) next = InventoryRules.Scroll(state, hands, scroll);
+            }
+            if (next == state.Active) return;
+
+            // Дістаємо предмет у руки — несене на ЛКМ відпускаємо, кидок скасовуємо.
+            if (next >= 0 && !state.IsEmpty(next)) StopCarrying();
+            _throwCharge.Cancel();
+            SelectSlotRpc((sbyte)next);
+        }
+
+        PickupPlan TargetPickupPlan() =>
+            _targetPickup == null
+                ? new PickupPlan(PickupKind.HandsFull)
+                : InventoryRules.ResolvePickup(_inventory.Value, Hands, _targetPickup.CanStow);
+
+        bool CanPickUpTarget() => TargetPickupPlan().CanPickUp;
 
         void ScanTarget(bool handsFull)
         {
@@ -261,11 +325,12 @@ namespace FireDemo.Interaction
         void UpdatePrompts(PickupItem held, bool handsFull, bool holdingTool)
         {
             string target = string.Empty;
-            switch (InteractionRules.ResolveUse(_targetKind, handsFull))
+            var plan = TargetPickupPlan();
+            switch (InteractionRules.ResolveUse(_targetKind, !plan.CanPickUp))
             {
                 case UseAction.Interact: target = "E — " + _interactable.Prompt; break;
                 case UseAction.PickUp: target = "E — Pick up " + _targetPickup.DisplayName; break;
-                case UseAction.HandsFull: target = "Hands full"; break;
+                case UseAction.HandsFull: target = plan.Kind == PickupKind.InventoryFull ? "Inventory full" : "Hands full"; break;
             }
             if (_carrying == null &&
                 InteractionRules.ResolvePrimary(_targetKind, handsFull, holdingTool) == PrimaryAction.Carry)
@@ -298,14 +363,121 @@ namespace FireDemo.Interaction
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         void PickupRpc(NetworkObjectReference target)
         {
-            if (HeldItem != null || HandsBlocked || !CanActOnServer()) return;
+            if (!CanActOnServer()) return;
             if (!target.TryGet(out NetworkObject obj, NetworkManager)) return;
             var item = obj.GetComponent<PickupItem>();
             if (item == null || item.IsHeld || !InReach(obj.gameObject)) return;
+
+            PruneInventory();
+            var plan = InventoryRules.ResolvePickup(_inventory.Value, Hands, item.CanStow);
+            if (!plan.CanPickUp) return;
+            // Несене на ЛКМ — відпускаємо (руки знадобляться).
+            if (plan.Kind != PickupKind.StoreHidden && _serverCarrying != null)
+            {
+                _serverCarrying.EndCarry(OwnerClientId);
+                _serverCarrying = null;
+            }
             if (!item.TryAttach(NetworkObject, _config.HoldOffset)) return;
 
-            _held.Value = new NetworkObjectReference(obj);
+            var state = _inventory.Value;
+            switch (plan.Kind)
+            {
+                case PickupKind.ToHands:
+                    // Шланг: предмет з рук — назад у свій слот, руки порожні.
+                    StowHeld();
+                    state.Active = -1;
+                    _inventory.Value = state;
+                    TakeInHands(item);
+                    break;
+
+                case PickupKind.StoreAndActivate:
+                    StowHeld();
+                    state[plan.Slot] = obj.NetworkObjectId;
+                    state.Active = (sbyte)plan.Slot;
+                    _inventory.Value = state;
+                    TakeInHands(item);
+                    break;
+
+                case PickupKind.StoreHidden:
+                    item.SetStowed(true);
+                    state[plan.Slot] = obj.NetworkObjectId;
+                    _inventory.Value = state;
+                    break;
+            }
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        void SelectSlotRpc(sbyte index)
+        {
+            if (!CanActOnServer() || index < -1 || index >= InventoryState.SlotCount) return;
+            // Шланг або товариш у руках — слоти не перемикаються.
+            if (Hands == HandsState.Occupied) return;
+            PruneInventory();
+
+            var state = _inventory.Value;
+            if (state.Active == index) return;
+            var next = ItemById(state[index]);
+            if (next != null && _serverCarrying != null)
+            {
+                _serverCarrying.EndCarry(OwnerClientId);
+                _serverCarrying = null;
+            }
+
+            StowHeld();
+            state.Active = index;
+            _inventory.Value = state;
+            if (next != null)
+            {
+                next.SetStowed(false);
+                TakeInHands(next);
+            }
+        }
+
+        /// <summary>[Server] Предмет (уже почеплений) — у руки, інструмент — екіпірувати.</summary>
+        void TakeInHands(PickupItem item)
+        {
+            _held.Value = new NetworkObjectReference(item.NetworkObject);
             if (item.Tool != null) _toolHolder.Equip(item.Tool);
+        }
+
+        /// <summary>[Server] Предмет слота з рук — сховати в його слот. Шланг не чіпає.</summary>
+        void StowHeld()
+        {
+            var held = HeldItem;
+            if (held == null || !held.CanStow) return;
+            _toolHolder.Unequip();
+            _held.Value = default;
+            held.SetStowed(true);
+        }
+
+        /// <summary>[Server] Прибрати зі слотів предмети, яких уже немає або які не на цьому гравцеві.</summary>
+        void PruneInventory()
+        {
+            var state = _inventory.Value;
+            bool changed = false;
+            for (int i = 0; i < InventoryState.SlotCount; i++)
+            {
+                if (state.IsEmpty(i)) continue;
+                var item = ItemById(state[i]);
+                if (item != null && item.IsHeld && item.transform.parent == NetworkObject.transform) continue;
+                state[i] = InventoryState.Empty;
+                changed = true;
+            }
+            if (changed) _inventory.Value = state;
+        }
+
+        /// <summary>[Server] Викласти у світ усі сховані предмети слотів (гравець вийшов).</summary>
+        void DropStowed()
+        {
+            var state = _inventory.Value;
+            var origin = transform.TransformPoint(_config.HoldOffset);
+            for (int i = 0; i < InventoryState.SlotCount; i++)
+            {
+                var item = ItemById(state[i]);
+                if (item == null || !item.IsSpawned || !item.IsHeld) continue;
+                item.Release(origin + transform.right * (0.3f * (i - 1)), transform.rotation, Vector3.zero);
+            }
+            _inventory.Value = InventoryState.New;
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
@@ -386,6 +558,8 @@ namespace FireDemo.Interaction
             _toolHolder.Unequip();
             _held.Value = default;
             if (item == null || !item.IsSpawned) return;
+            // Зі слота — слот звільняється, активним лишається (руки порожні).
+            _inventory.Value = InventoryRules.Remove(_inventory.Value, item.NetworkObjectId);
 
             var position = transform.TransformPoint(_config.HoldOffset);
             item.Release(position, transform.rotation, velocity);
@@ -396,6 +570,7 @@ namespace FireDemo.Interaction
             // Предмети перестворює PropSpawner; руки просто звільняємо.
             _toolHolder.Unequip();
             _held.Value = default;
+            _inventory.Value = InventoryState.New;
             if (_serverCarrying != null) _serverCarrying.ForceRelease();
             _serverCarrying = null;
         }

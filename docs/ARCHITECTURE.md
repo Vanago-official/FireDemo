@@ -45,7 +45,8 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 | `PlayerInteractor` | Interaction | Промінь з очей, E — взаємодія/підбір, ЛКМ — нести, Q — скинути/кинути; поважає `IHandsBlocker` |
 | `IInteractable` | Interaction | `Prompt`, `CanInteract`, `Interact(InteractionContext)` (на сервері) |
 | `ToggleInteractable` | Interaction | База для двостанових об'єктів: двері, вимикачі, щитки, комп'ютер |
-| `PickupItem` / `CarryableBody` | Interaction | Предмет у руки / нести перед прицілом |
+| `PickupItem` / `CarryableBody` | Interaction | Предмет у руки (або схований у слоті — `IsStowed`; `CanStow`) / нести перед прицілом |
+| `InventoryState` / `InventoryRules` | Interaction | Інвентар 3 слоти: стан у `PlayerInteractor` (`NetworkVariable`), правила підбору й перемикання — чиста логіка |
 | `ITool` / `ToolHolder` | Tools | Інструмент у руках: `UsageHint`, `Equip/Unequip`, `Primary/Secondary Start/Stop`, `AimUpdated` |
 | `FireSystem` (+ `FireSimulation`, `FireVfx`) | Fire | Вузли вогню, поширення, гасіння `ApplyCooling`; стан — `NetworkList<byte>` |
 | `PlayerHealth`, `PlayerCarrier`, `HealthSystem` | Health | Здоров'я, нокдаун, захист костюма, перенесення до швидкої, поразка |

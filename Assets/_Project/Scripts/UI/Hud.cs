@@ -37,6 +37,13 @@ namespace FireDemo.UI
         [Tooltip("Смужка захисту костюма від вогню: масштаб по X = захист.")]
         [SerializeField] RectTransform _protectionFill;
         [SerializeField] Text _playerMessage;
+        [Header("Інвентар")]
+        [SerializeField] GameObject _inventoryRoot;
+        [Tooltip("Фон слотів (по порядку): активний підсвічується.")]
+        [SerializeField] Image[] _slotBackgrounds;
+        [SerializeField] Text[] _slotLabels;
+        [SerializeField] Color _slotColor = new(0f, 0f, 0f, 0.55f);
+        [SerializeField] Color _activeSlotColor = new(1f, 0.55f, 0.15f, 0.85f);
 
         void Update()
         {
@@ -62,6 +69,8 @@ namespace FireDemo.UI
                 if (gauge >= 0f) _gaugeFill.localScale = new Vector3(gauge, 1f, 1f);
             }
 
+            UpdateInventory(playing ? player : null);
+
             var status = _context.LocalStatus;
             _vitalsRoot.SetActive(status != null);
             if (status != null)
@@ -76,6 +85,20 @@ namespace FireDemo.UI
             }
 
             UpdateGameState(gameState);
+        }
+
+        void UpdateInventory(ILocalPlayerInfo player)
+        {
+            if (_inventoryRoot == null) return;
+            _inventoryRoot.SetActive(player != null);
+            if (player == null) return;
+            int count = Mathf.Min(player.InventorySlotCount, _slotLabels.Length, _slotBackgrounds.Length);
+            for (int i = 0; i < count; i++)
+            {
+                string label = player.SlotLabel(i);
+                _slotLabels[i].text = string.IsNullOrEmpty(label) ? $"{i + 1}" : $"{i + 1}  {label}";
+                _slotBackgrounds[i].color = i == player.ActiveSlot ? _activeSlotColor : _slotColor;
+            }
         }
 
         void UpdateGameState(GameStateController gameState)
