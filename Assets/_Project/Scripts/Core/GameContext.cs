@@ -19,9 +19,13 @@ namespace FireDemo.Core
         [Tooltip("Ігровий цикл (мережевий об'єкт у сцені).")]
         [SerializeField] GameStateController _gameState;
 
+        [Tooltip("Налаштування гравця (чутливість, FOV тощо). Може бути порожнім — тоді значення з конфігів.")]
+        [SerializeField] SettingsService _settings;
+
         public Camera MainCamera => _mainCamera;
         public Transform[] SpawnPoints => _spawnPoints;
         public GameStateController GameState => _gameState;
+        public SettingsService Settings => _settings;
 
         /// <summary>Локальний гравець (лише на його машині). null, поки не заспавнився.</summary>
         public ILocalPlayerInfo LocalPlayer { get; set; }

@@ -115,6 +115,7 @@ namespace FireDemo.EditorTools
             SetRef(debris, "_config", debrisConfig);
             SetRef(debris, "_fragmentPrefab", propPrefabs[PropPrefabBuilder.WoodFragmentKey].GetComponent<NetworkObject>());
             BuildUi(bootstrap, context, fire);
+            MainMenuBuilder.BuildMenu();
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -410,26 +411,8 @@ namespace FireDemo.EditorTools
 
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
-            var resources = new DefaultControls.Resources();
-
             // HUD першим — меню малюються поверх нього.
             BuildHud(canvasGo.transform, context, fire, font);
-
-            var connectPanel = CreatePanel(canvasGo.transform, "ConnectPanel", new Vector2(460f, 360f));
-            CreateLabel(connectPanel, "Title", "FireDemo", 44, font);
-            var addressInput = DefaultControls.CreateInputField(resources).GetComponent<InputField>();
-            addressInput.name = "AddressInput";
-            ((Text)addressInput.placeholder).text = "Host IP (e.g. 192.168.1.10)";
-            AddToLayout(addressInput.gameObject, connectPanel, font);
-            var hostButton = CreateButton(connectPanel, "HostButton", "Host", font, resources);
-            var joinButton = CreateButton(connectPanel, "JoinButton", "Join", font, resources);
-            var status = CreateLabel(connectPanel, "Status", "Offline", 22, font);
-
-            var pausePanel = CreatePanel(canvasGo.transform, "PausePanel", new Vector2(360f, 260f));
-            CreateLabel(pausePanel, "Title", "Paused", 40, font);
-            var resumeButton = CreateButton(pausePanel, "ResumeButton", "Resume", font, resources);
-            var leaveButton = CreateButton(pausePanel, "LeaveButton", "Leave", font, resources);
-            pausePanel.gameObject.SetActive(false);
 
             var fpsLabel = CreateLabel(canvasGo.transform, "FpsCounter", "FPS --", 22, font);
             fpsLabel.alignment = TextAnchor.UpperLeft;
@@ -440,16 +423,7 @@ namespace FireDemo.EditorTools
             var fpsCounter = fpsLabel.gameObject.AddComponent<FpsCounter>();
             SetRef(fpsCounter, "_label", fpsLabel);
 
-            var menu = canvasGo.AddComponent<ConnectionMenu>();
-            SetRef(menu, "_bootstrap", bootstrap);
-            SetRef(menu, "_connectPanel", connectPanel.gameObject);
-            SetRef(menu, "_addressInput", addressInput);
-            SetRef(menu, "_hostButton", hostButton);
-            SetRef(menu, "_joinButton", joinButton);
-            SetRef(menu, "_statusText", status);
-            SetRef(menu, "_pausePanel", pausePanel.gameObject);
-            SetRef(menu, "_resumeButton", resumeButton);
-            SetRef(menu, "_leaveButton", leaveButton);
+            // Головне меню й пауза — MainMenuBuilder (викликається після BuildUi).
         }
 
         static void BuildHud(Transform canvas, GameContext context, FireSystem fire, Font font)

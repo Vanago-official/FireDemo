@@ -30,6 +30,7 @@ namespace FireDemo.Player
         IMovementPush[] _pushes;
         ILookDisturbance[] _lookDisturbances;
         bool _wasWalking = true;
+        SettingsService _settings;
         // Нахил голови (pitch) для інших машин: предмет у руках і рукавиці йдуть за поглядом. Пише власник.
         readonly NetworkVariable<float> _syncedPitch = new(0f,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
@@ -66,7 +67,12 @@ namespace FireDemo.Player
             _input.Enable();
             _yaw = transform.eulerAngles.y;
             _pitch = 0f;
+            var context = NetworkManager.GetComponent<GameContext>();
+            _settings = context != null ? context.Settings : null;
         }
+
+        // Множник чутливості з налаштувань гравця (без них — 1).
+        float SensitivityMultiplier => _settings != null ? _settings.Settings.Sensitivity : 1f;
 
         public override void OnNetworkDespawn()
         {
@@ -159,7 +165,7 @@ namespace FireDemo.Player
 
             if (controlsActive)
             {
-                (_yaw, _pitch) = LookMath.Apply(_yaw, _pitch, _input.Look, _config.MouseSensitivity, _config.MaxPitch);
+                (_yaw, _pitch) = LookMath.Apply(_yaw, _pitch, _input.Look, _config.MouseSensitivity * SensitivityMultiplier, _config.MaxPitch);
                 foreach (var d in _lookDisturbances)
                 {
                     var look = d.LookDelta(dt);

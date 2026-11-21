@@ -51,12 +51,14 @@ namespace FireDemo.Net
             _networkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
         }
 
-        public bool StartHost()
+        /// <param name="localOnly">Одиночна гра: слухаємо лише 127.0.0.1 — ніхто з мережі не підключиться
+        /// і фаєрвол не питає дозволу.</param>
+        public bool StartHost(bool localOnly = false)
         {
             if (!CanStart) return false;
-            _transport.SetConnectionData("127.0.0.1", _config.Port, _config.ListenAddress);
+            _transport.SetConnectionData("127.0.0.1", _config.Port, localOnly ? "127.0.0.1" : _config.ListenAddress);
             bool ok = _networkManager.StartHost();
-            Status = ok ? $"Hosting on port {_config.Port}" : "Failed to start host";
+            Status = ok ? (localOnly ? "Solo game" : $"Hosting on port {_config.Port}") : "Failed to start host";
             Debug.Log($"[Net] {Status}");
             return ok;
         }
