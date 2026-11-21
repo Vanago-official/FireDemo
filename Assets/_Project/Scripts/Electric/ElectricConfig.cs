@@ -41,6 +41,16 @@ namespace FireDemo.Electric
         [Tooltip("Сила, з якою натягнутий дріт тягне кінець назад, м/с².")]
         [Min(0f)] public float WirePullAcceleration = 25f;
 
+        [Header("Будинок")]
+        [Tooltip("Прилад, відтягнутий далі за це від свого місця, — висмикнутий з розетки (без струму), м.")]
+        [Min(0.1f)] public float DevicePlugRange = 1.5f;
+        [Tooltip("Вогонь ближче за це (по горизонталі) до проводки під струмом — електричний, м.")]
+        [Min(0.1f)] public float WireFireRadius = 1.2f;
+        [Tooltip("Шанс за секунду, що проводка під струмом біля вогню закоротить і підпалить далі вздовж себе.")]
+        [Range(0f, 1f)] public float WireIgniteChancePerSecond = 0.2f;
+        [Tooltip("Наскільки далі вздовж проводки спалахує нове вогнище, м.")]
+        [Min(0.5f)] public float WireSpreadDistance = 3f;
+
         [Header("Сервер")]
         [Tooltip("Як часто сервер перераховує струм (калюжі, вогонь, удари), с.")]
         [Min(0.05f)] public float TickInterval = 0.2f;

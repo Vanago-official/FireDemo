@@ -18,7 +18,7 @@ namespace FireDemo.Electric
         MaterialPropertyBlock _block;
         bool _shownLive;
 
-        public bool IsLive => IsOn && _panel != null && _panel.IsOn;
+        public bool IsLive => IsOn && _panel != null && _panel.IsPowered;
         public override string Prompt => IsOn ? "Turn off computer" : "Turn on computer";
 
         protected override void OnStateChanged(bool isOn, bool instant) => UpdateScreen();

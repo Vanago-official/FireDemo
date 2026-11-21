@@ -32,5 +32,11 @@ namespace FireDemo.Core
 
         /// <summary>Здоров'я локального гравця (лише на його машині). null, поки не заспавнився.</summary>
         public ILocalPlayerStatus LocalStatus { get; set; }
+
+        /// <summary>Сценарна подія (катсцена), що може забрати керування й камеру. null — такої немає.</summary>
+        public ICinematicState Cinematic { get; set; }
+
+        /// <summary>Чи заблоковане зараз керування гравців сценарієм.</summary>
+        public bool ControlsLockedByCinematic => Cinematic != null && Cinematic.ControlsLocked;
     }
 }

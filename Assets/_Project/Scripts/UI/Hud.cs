@@ -49,7 +49,7 @@ namespace FireDemo.UI
             if (!online) return;
 
             var player = _context.LocalPlayer;
-            bool playing = CursorLock.IsLocked && player != null;
+            bool playing = CursorLock.IsLocked && player != null && !_context.ControlsLockedByCinematic;
             _crosshair.SetActive(playing);
             _targetPrompt.text = playing ? player.TargetPrompt : string.Empty;
             _heldPrompt.text = playing ? player.HeldPrompt : string.Empty;

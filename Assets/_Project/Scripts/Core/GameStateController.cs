@@ -57,6 +57,14 @@ namespace FireDemo.Core
             return true;
         }
 
+        /// <summary>[Server] Посунути кінець раунду (вступна катсцена).</summary>
+        public bool ExtendRound(double seconds)
+        {
+            if (!IsServer || !_machine.TryExtendRound(seconds)) return false;
+            Publish();
+            return true;
+        }
+
         /// <summary>Клієнт просить почати раунд. Дозволено лише хосту.</summary>
         [Rpc(SendTo.Server)]
         public void RequestStartRoundRpc(RpcParams rpcParams = default)

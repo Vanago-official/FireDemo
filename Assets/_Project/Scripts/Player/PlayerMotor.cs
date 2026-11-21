@@ -101,8 +101,12 @@ namespace FireDemo.Player
                     LandingSpeed = fall;
                 _airTime = 0f;
                 VerticalVelocity = -_config.GroundStickSpeed;
-                if (input.JumpPressed && !IsCrouching)
-                    VerticalVelocity = Mathf.Sqrt(2f * _config.Gravity * _config.JumpHeight);
+                if (input.JumpPressed)
+                {
+                    // З присіду — теж стрибаємо, трохи нижче (і лишаємось присівши — пролізти у вікно).
+                    float height = IsCrouching ? _config.CrouchJumpHeight : _config.JumpHeight;
+                    VerticalVelocity = Mathf.Sqrt(2f * _config.Gravity * height);
+                }
             }
             else
             {

@@ -31,6 +31,7 @@ namespace FireDemo.Player
         ILookDisturbance[] _lookDisturbances;
         bool _wasWalking = true;
         SettingsService _settings;
+        GameContext _context;
         // Нахил голови (pitch) для інших машин: предмет у руках і рукавиці йдуть за поглядом. Пише власник.
         readonly NetworkVariable<float> _syncedPitch = new(0f,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
@@ -67,8 +68,8 @@ namespace FireDemo.Player
             _input.Enable();
             _yaw = transform.eulerAngles.y;
             _pitch = 0f;
-            var context = NetworkManager.GetComponent<GameContext>();
-            _settings = context != null ? context.Settings : null;
+            _context = NetworkManager.GetComponent<GameContext>();
+            _settings = _context != null ? _context.Settings : null;
         }
 
         // Множник чутливості з налаштувань гравця (без них — 1).
@@ -154,7 +155,12 @@ namespace FireDemo.Player
             }
 
             float dt = Time.deltaTime;
-            bool controlsActive = CursorLock.IsLocked;
+            // Вибух: стоїмо, але оглядаємося; катсцена (камера не наша) — і огляд вимкнено.
+            var cinematic = _context != null ? _context.Cinematic : null;
+            bool cinematicLock = cinematic != null && cinematic.ControlsLocked;
+            _input.Suspended = cinematicLock;
+            bool controlsActive = CursorLock.IsLocked && !cinematicLock;
+            bool lookActive = CursorLock.IsLocked && (cinematic == null || !cinematic.OwnsCamera);
             float speedMultiplier = 1f;
             bool canSprint = true;
             foreach (var m in _modifiers)
@@ -163,7 +169,7 @@ namespace FireDemo.Player
                 canSprint &= m.CanSprint;
             }
 
-            if (controlsActive)
+            if (lookActive)
             {
                 (_yaw, _pitch) = LookMath.Apply(_yaw, _pitch, _input.Look, _config.MouseSensitivity * SensitivityMultiplier, _config.MaxPitch);
                 foreach (var d in _lookDisturbances)

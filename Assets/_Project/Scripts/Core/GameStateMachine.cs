@@ -58,6 +58,17 @@ namespace FireDemo.Core
         }
 
         /// <summary>
+        /// Посунути кінець раунду на <paramref name="seconds"/> (від'ємне — раніше). Лише під час гри.
+        /// Напр., вступна катсцена не з'їдає час раунду.
+        /// </summary>
+        public bool TryExtendRound(double seconds)
+        {
+            if (State != GameState.Playing) return false;
+            StateEndTime += seconds;
+            return true;
+        }
+
+        /// <summary>
         /// Перевіряє таймери. Повертає <c>true</c>, якщо стан змінився.
         /// </summary>
         public bool Tick(double now)

@@ -16,6 +16,7 @@ namespace FireDemo.Player
         [SerializeField] PlayerMovementConfig _config;
 
         Camera _camera;
+        GameContext _context;
         CameraSpring _spring;
         CameraShake _shake;
         PlayerPhysicsBody _physicsBody;
@@ -41,6 +42,7 @@ namespace FireDemo.Player
                 return;
             }
 
+            _context = context;
             _camera = context.MainCamera;
             var t = _camera.transform;
             _originalParent = t.parent;
@@ -77,6 +79,13 @@ namespace FireDemo.Player
         void LateUpdate()
         {
             if (!IsSpawned || !IsOwner || _camera == null || _spring == null) return;
+            // Камеру веде катсцена; вибух трусить голову, поки дивимося своїми очима.
+            var cinematic = _context != null ? _context.Cinematic : null;
+            if (cinematic != null)
+            {
+                if (cinematic.OwnsCamera) return;
+                if (cinematic.CameraShake > 0f) _shake.Hold(cinematic.CameraShake, 14f, 0.1f);
+            }
             var t = _camera.transform;
             var head = _controller.Head;
             float dt = Time.deltaTime;

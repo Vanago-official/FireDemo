@@ -25,6 +25,10 @@ namespace FireDemo.Interaction
         [Tooltip("Без оновлень прицілу довше за це — відпустити, с.")]
         [Min(0.1f)] public float GrabTimeout = 0.5f;
 
+        [Header("Підйомні вікна")]
+        [Tooltip("Швидкість стулки підйомного вікна, м/с.")]
+        [Min(0.1f)] public float WindowSlideSpeed = 1.6f;
+
         [Header("Удари")]
         [Tooltip("Умовна маса стулки для ударів, кг: легші двері відлітають сильніше.")]
         [Min(0.5f)] public float LeafMass = 20f;

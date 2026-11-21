@@ -1,0 +1,223 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0506fbc7ed4d479c78c9ebf62e4fcc2e, type: 3}
+  m_Name: WorldPropsConfig
+  m_EditorClassIdentifier: FireDemo.Editor::FireDemo.EditorTools.WorldPropsConfig
+  Entries:
+  - Key: cone
+    Mass: 3
+    Pickup: 1
+    Powered: 0
+  - Key: trashcan
+    Mass: 4
+    Pickup: 1
+    Powered: 0
+  - Key: cardboardBoxClosed
+    Mass: 3
+    Pickup: 1
+    Powered: 0
+  - Key: cardboardBoxOpen
+    Mass: 2
+    Pickup: 1
+    Powered: 0
+  - Key: pottedPlant
+    Mass: 6
+    Pickup: 1
+    Powered: 0
+  - Key: chair
+    Mass: 5
+    Pickup: 1
+    Powered: 0
+  - Key: chairCushion
+    Mass: 6
+    Pickup: 1
+    Powered: 0
+  - Key: chairModernCushion
+    Mass: 6
+    Pickup: 1
+    Powered: 0
+  - Key: stoolBar
+    Mass: 4
+    Pickup: 1
+    Powered: 0
+  - Key: chairDesk
+    Mass: 8
+    Pickup: 1
+    Powered: 0
+  - Key: computerScreen
+    Mass: 4
+    Pickup: 1
+    Powered: 1
+  - Key: computerKeyboard
+    Mass: 1
+    Pickup: 1
+    Powered: 0
+  - Key: kitchenCoffeeMachine
+    Mass: 4
+    Pickup: 1
+    Powered: 1
+  - Key: kitchenMicrowave
+    Mass: 8
+    Pickup: 1
+    Powered: 1
+  - Key: televisionVintage
+    Mass: 8
+    Pickup: 1
+    Powered: 1
+  - Key: tableRound
+    Mass: 15
+    Pickup: 0
+    Powered: 0
+  - Key: table
+    Mass: 25
+    Pickup: 0
+    Powered: 0
+  - Key: tableCross
+    Mass: 20
+    Pickup: 0
+    Powered: 0
+  - Key: tableCloth
+    Mass: 20
+    Pickup: 0
+    Powered: 0
+  - Key: tableCoffee
+    Mass: 15
+    Pickup: 0
+    Powered: 0
+  - Key: tableCoffeeGlass
+    Mass: 15
+    Pickup: 0
+    Powered: 0
+  - Key: desk
+    Mass: 30
+    Pickup: 0
+    Powered: 0
+  - Key: sideTable
+    Mass: 10
+    Pickup: 0
+    Powered: 0
+  - Key: bench
+    Mass: 30
+    Pickup: 0
+    Powered: 0
+  - Key: benchCushion
+    Mass: 35
+    Pickup: 0
+    Powered: 0
+  - Key: loungeChair
+    Mass: 25
+    Pickup: 0
+    Powered: 0
+  - Key: loungeDesignChair
+    Mass: 20
+    Pickup: 0
+    Powered: 0
+  - Key: cabinetTelevision
+    Mass: 25
+    Pickup: 0
+    Powered: 0
+  - Key: televisionModern
+    Mass: 15
+    Pickup: 0
+    Powered: 1
+  - Key: cabinetBed
+    Mass: 20
+    Pickup: 0
+    Powered: 0
+  - Key: bathroomCabinet
+    Mass: 15
+    Pickup: 0
+    Powered: 0
+  - Key: StreetBin
+    Mass: 12
+    Pickup: 0
+    Powered: 0
+  - Key: Pallet
+    Mass: 15
+    Pickup: 0
+    Powered: 0
+  - Key: StreetBench
+    Mass: 40
+    Pickup: 0
+    Powered: 0
+  - Key: Sawhorse
+    Mass: 20
+    Pickup: 0
+    Powered: 0
+  - Key: loungeSofa
+    Mass: 60
+    Pickup: 0
+    Powered: 0
+  - Key: loungeSofaLong
+    Mass: 80
+    Pickup: 0
+    Powered: 0
+  - Key: loungeSofaCorner
+    Mass: 90
+    Pickup: 0
+    Powered: 0
+  - Key: loungeDesignSofa
+    Mass: 60
+    Pickup: 0
+    Powered: 0
+  - Key: bedDouble
+    Mass: 90
+    Pickup: 0
+    Powered: 0
+  - Key: bedSingle
+    Mass: 60
+    Pickup: 0
+    Powered: 0
+  - Key: bedBunk
+    Mass: 80
+    Pickup: 0
+    Powered: 0
+  - Key: kitchenFridgeLarge
+    Mass: 90
+    Pickup: 0
+    Powered: 1
+  - Key: kitchenFridge
+    Mass: 70
+    Pickup: 0
+    Powered: 1
+  - Key: bookcaseOpen
+    Mass: 50
+    Pickup: 0
+    Powered: 0
+  - Key: bookcaseClosed
+    Mass: 60
+    Pickup: 0
+    Powered: 0
+  - Key: bookcaseClosedDoors
+    Mass: 60
+    Pickup: 0
+    Powered: 0
+  - Key: bookcaseClosedWide
+    Mass: 80
+    Pickup: 0
+    Powered: 0
+  - Key: washer
+    Mass: 70
+    Pickup: 0
+    Powered: 1
+  - Key: dryer
+    Mass: 60
+    Pickup: 0
+    Powered: 1
+  - Key: washerDryerStacked
+    Mass: 120
+    Pickup: 0
+    Powered: 1
+  - Key: dumpster
+    Mass: 150
+    Pickup: 0
+    Powered: 0

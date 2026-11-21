@@ -26,11 +26,11 @@ namespace FireDemo.EditorTools
         public const string GameTitle = "PUT IT OUT!";
 
         // Декорація: пожежник спирається на швидку, камера дивиться на будинок, пожежник — у правій третині кадру.
-        static readonly Vector3 FirefighterPosition = new(7.35f, 0f, -10.1f);
-        const float FirefighterYaw = -128f;
+        static readonly Vector3 FirefighterPosition = new(2.05f, -0.15f, 12.2f);
+        const float FirefighterYaw = -40f;
         const float FirefighterLeanBack = 7f;
-        static readonly Vector3 CameraPosition = new(5.6f, 1.5f, -13.4f);
-        static readonly Vector3 CameraEuler = new(4f, 10f, 0f);
+        static readonly Vector3 CameraPosition = new(-1.5f, 1.4f, 18.5f);
+        static readonly Vector3 CameraEuler = new(-8f, 150f, 0f);
 
         static readonly Color ButtonNormal = new(0.08f, 0.08f, 0.1f, 0.78f);
         static readonly Color ButtonHighlight = new(0.95f, 0.42f, 0.1f, 0.95f);

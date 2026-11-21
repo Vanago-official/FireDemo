@@ -15,8 +15,35 @@ namespace FireDemo.Player
         InputAction _move, _look, _sprint, _crouch, _jump, _pause;
         InputAction _interact, _primary, _secondary, _drop, _startRound;
         InputAction _slot1, _slot2, _slot3, _slotScroll;
+        InputActionMap _map;
+        bool _suspended;
 
         public bool IsEnabled => _instance != null;
+
+        /// <summary>
+        /// Тимчасово вимкнути всі дії, крім паузи й огляду (вибух, катсцена). Вимкнені дії читаються як «нічого не натиснуто».
+        /// </summary>
+        public bool Suspended
+        {
+            get => _suspended;
+            set
+            {
+                if (_suspended == value) return;
+                _suspended = value;
+                ApplySuspended();
+            }
+        }
+
+        void ApplySuspended()
+        {
+            if (_map == null) return;
+            foreach (var action in _map.actions)
+            {
+                if (action == _pause || action == _look) continue;
+                if (_suspended) action.Disable();
+                else action.Enable();
+            }
+        }
 
         public Vector2 Move => _move?.ReadValue<Vector2>() ?? Vector2.zero;
         public Vector2 Look => _look?.ReadValue<Vector2>() ?? Vector2.zero;
@@ -91,6 +118,8 @@ namespace FireDemo.Player
             _slot3 = map.FindAction("Slot3", true);
             _slotScroll = map.FindAction("SlotScroll", true);
             map.Enable();
+            _map = map;
+            ApplySuspended();
         }
 
         public void Disable()
@@ -99,6 +128,7 @@ namespace FireDemo.Player
             _instance.Disable();
             Destroy(_instance);
             _instance = null;
+            _map = null;
             _move = _look = _sprint = _crouch = _jump = _pause = null;
             _interact = _primary = _secondary = _drop = _startRound = null;
             _slot1 = _slot2 = _slot3 = _slotScroll = null;

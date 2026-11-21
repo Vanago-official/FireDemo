@@ -233,11 +233,12 @@ namespace FireDemo.Tests.Player
         }
 
         [Test]
-        public void Jump_WhileCrouching_IsIgnored()
+        public void Jump_WhileCrouching_UsesCrouchJumpHeight()
         {
             var motor = new PlayerMotor(_config);
             var v = motor.Step(Forward(crouch: true, jump: true), 0f, true, true, 0.02f);
-            Assert.Less(v.y, 0f);
+            Assert.AreEqual(Mathf.Sqrt(2f * _config.Gravity * _config.CrouchJumpHeight), v.y, 1e-3f);
+            Assert.IsTrue(motor.IsCrouching);
         }
 
         [Test]

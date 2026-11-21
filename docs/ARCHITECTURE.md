@@ -68,13 +68,32 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 | `Breakable` | Axe | Дошки і скло вікон: ламаються ударами, `RoundReset` відновлює; подія `Broken` для уламків |
 | `DebrisSystem` (+ `FragmentSlicer`, `DebrisConfig`) | Axe | Фізичні уламки-дошки (`WoodFragment`): спавн при руйнуванні, прибирання на `RoundReset` |
 
-Системи фіч (`FireSystem`, `HealthSystem`, `PuddleSystem`, `ElectricSystem`) лежать на мережевому об'єкті `[Game]`
+Системи фіч (`FireSystem`, `HealthSystem`, `PuddleSystem`, `ElectricSystem`, `ScenarioDirector`) лежать на мережевому об'єкті `[Game]`
 разом з `GameStateController`.
+
+### Вступ раунду (`Scripts/Scenario/`)
+`ScenarioTimeline` (чиста логіка) за часом від старту раунду дає `ScenarioFrame`: Calm → Reaction (вибух: гравці стоять,
+але оглядаються; камера трясеться) → Cutscene (кадри камери) → Return (камера летить у голову) → Done.
+`ScenarioDirector` (сервер) пише лише час старту і «пропущено»; кожна машина рахує кадр сама за серверним часом.
+Сервер у мить вибуху вибиває вікно (`Breakable.Hit`) і підпалює квартиру (`FireSystem.IgniteAt`), посуває кінець раунду на
+довжину вступу. `ScenarioStage` локально рухає машини й огородження і грає частинки; `CutsceneCamera` веде камеру сцени.
+Гравець дізнається про катсцену через `GameContext.Cinematic` (`ICinematicState`): `PlayerController` вимикає ввід
+(`PlayerInputReader.Suspended`, лишаються пауза й огляд; огляд вимкнено, поки камера в катсцени), `PlayerCamera` трясе камеру від вибуху і не чіпає її під час катсцени, `Hud` ховається.
 
 ## Сцена і префаби
 Сцену `Main` і префаби збирають editor-білдери (YAML руками не правимо):
-- `M1SceneBuilder` — меню **FireDemo/Setup/Build Main Scene**: конфіги, префаб гравця, `[Network]`, `[Game]`, UI;
-- `GreyboxLevelBuilder` — сіра локація, вузли вогню, електрика, точки спавну предметів (розміри — `GreyboxConfig`);
+- `M1SceneBuilder` — меню **FireDemo/Setup/Build Main Scene**: конфіги, префаб гравця, `[Network]`, `[Game]`, UI.
+  **Увага:** перестворює `Player.prefab` і префаби предметів — стирає модель гравця (`Build Player Model`) і `Visual` предметів.
+  Для зміни лише локації — **FireDemo/Setup/Rebuild Level** (`M1SceneBuilder.RebuildLevel`): перебудовує `Level` і `SpawnPoints`
+  і перепідключає їх до наявних систем `[Game]`/`[Network]`, префаби не чіпає;
+- `StreetLevelBuilder` (partial) — міська локація, вузли вогню, електрика, вода, гідранти, машини, огородження,
+  точки камери катсцени, точки спавну предметів (розміри — `StreetConfig`):
+  `StreetLevelBuilder.cs` — вулиця, провулок, сусіди, механіки; `Level/…Tower.cs` — будинок 20×30 м (план кожного поверху,
+  атріум, ліфтова шахта, сходи, пожежна драбина, дах, меблі Kenney); `Level/…Details.cs` — деталі фасаду й вулиці, фон з
+  Kenney City Kit і злиття статичних мешів по групах/поверхах (`CombineStatic`: мережеві об'єкти, тіла й джерела води не зливаються);
+- `KenneyImport` — масштаб імпорту FBX паків Kenney і меню **FireDemo/Setup/Remap Kenney Materials** (URP-матеріали `Materials/Kenney`);
+- `ScenarioBuilder` — вступ раунду на `[Game]` (`ScenarioDirector`, `ScenarioStage`, `CutsceneCamera`), частинки вибуху, смуги катсцени в UI;
+- `GreyboxLevelBuilder` — стара сіра локація (двір і будинок), більше не викликається;
 - `PropPrefabBuilder` — префаби предметів (спреї — з `SprayConfigBuilder`, `SprayVfxBuilder`); `FireVfxBuilder`, `ElectricVfxBuilder` — матеріали й ефекти.
 
 Після перезбирання змінюється `GlobalObjectIdHash` префабів — білд і редактор для кооп-тесту мають бути з однієї версії.
@@ -83,7 +102,7 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 1. Нова папка `Scripts/<Фіча>/`, namespace `FireDemo.<Фіча>`. Інструменти гравця — у `Scripts/Tools/`.
 2. Чиста C#-логіка + тонкий `NetworkBehaviour`/`MonoBehaviour`-адаптер. Конфіг — `ScriptableObject` у `Settings/`.
 3. Інструмент — реалізуй `ITool` на префабі з `PickupItem` і `NetworkObject`; префаб — у `PropPrefabBuilder`
-   (реєструється в `NetworkPrefabsList` автоматично), точка спавну — у `GreyboxLevelBuilder.BuildPropPoints`.
+   (реєструється в `NetworkPrefabsList` автоматично), точка спавну — у `StreetLevelBuilder.BuildPropPoints`.
 4. Системі сцени — компонент на `[Game]` (додати в `M1SceneBuilder`). Стан на сервері, клієнтам — `NetworkVariable`/`NetworkList`/`Rpc`.
 5. Скидання раунду — підписка на `GameEvents.RoundReset` (і `RoundStarted` для стартових умов).
 6. EditMode-тести на чисту логіку в `Tests/EditMode/<Фіча>/`.

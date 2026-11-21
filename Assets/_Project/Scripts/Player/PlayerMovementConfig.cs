@@ -46,6 +46,8 @@ namespace FireDemo.Player
         [Header("Стрибок і гравітація")]
         [Tooltip("Висота стрибка, м.")]
         [Min(0f)] public float JumpHeight = 1.1f;
+        [Tooltip("Висота стрибка з присіду, м (присівши — щоб пролізти у вікно чи під перешкоду).")]
+        [Min(0f)] public float CrouchJumpHeight = 0.9f;
         [Tooltip("Прискорення вільного падіння, м/с² (додатне число).")]
         [Min(0.01f)] public float Gravity = 20f;
         [Tooltip("Невелика швидкість донизу на землі, щоб CharacterController не «відривався» на схилах.")]

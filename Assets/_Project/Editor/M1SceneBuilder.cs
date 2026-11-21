@@ -28,7 +28,7 @@ namespace FireDemo.EditorTools
 {
     /// <summary>
     /// Збирає сцену Main: конфіги, матеріали, префаб гравця, NetworkManager, точки спавну,
-    /// сіру локацію (<see cref="GreyboxLevelBuilder"/>), меню підключення, лічильник FPS.
+    /// міську локацію (<see cref="StreetLevelBuilder"/>), меню підключення, лічильник FPS.
     /// Ідемпотентний: перезбирає свої об'єкти, камеру і світло лише налаштовує.
     /// Запуск: меню FireDemo/Setup/Build Main Scene (або через MCP).
     /// </summary>
@@ -94,21 +94,21 @@ namespace FireDemo.EditorTools
                 Debug.LogError("[Setup] Main Camera not found in scene");
                 return;
             }
-            // Камера меню: огляд двору й будинку, поки гравця ще немає.
-            camera.transform.SetPositionAndRotation(new Vector3(-2f, 9f, -20f), Quaternion.Euler(25f, 15f, 0f));
+            // Камера до побудови меню: огляд вулиці й будинку.
+            camera.transform.SetPositionAndRotation(new Vector3(-8f, 6f, -30f), Quaternion.Euler(5f, 35f, 0f));
             camera.nearClipPlane = 0.05f;
             ConfigureSun(scene);
 
-            var level = GreyboxLevelBuilder.BuildLevel();
-            var spawnPoints = GreyboxLevelBuilder.BuildSpawnPoints();
-            var gameState = BuildGame(gameLoopConfig, propPrefabs, level.Find(GreyboxLevelBuilder.PropPointsName));
+            var level = StreetLevelBuilder.BuildLevel();
+            var spawnPoints = StreetLevelBuilder.BuildSpawnPoints();
+            var gameState = BuildGame(gameLoopConfig, propPrefabs, level.Find(StreetLevelBuilder.PropPointsName));
             var (bootstrap, context) = BuildNetwork(playerPrefab, prefabsList, lanConfig, camera, spawnPoints, gameState);
-            var fire = BuildFire(gameState.gameObject, level.Find(GreyboxLevelBuilder.FireNodesName), context);
+            var fire = BuildFire(gameState.gameObject, level.Find(StreetLevelBuilder.FireNodesName), context);
             var healthSystem = gameState.gameObject.AddComponent<HealthSystem>();
             SetRef(healthSystem, "_config", healthConfig);
             SetRef(healthSystem, "_fire", fire);
-            SetRefs(healthSystem, "_ambulancePoints", level.Find(GreyboxLevelBuilder.AmbulancePointPath));
-            var healthWater = level.Find(GreyboxLevelBuilder.WaterSourcesName);
+            SetRefs(healthSystem, "_ambulancePoints", level.Find(StreetLevelBuilder.AmbulancePointPath));
+            var healthWater = level.Find(StreetLevelBuilder.WaterSourcesName);
             SetRefs(healthSystem, "_waterBodies", healthWater != null ? healthWater.GetComponentsInChildren<WaterSource>() : new WaterSource[0]);
             BuildWaterAndElectric(gameState.gameObject, level, fire, puddleConfig, electricConfig);
             var debris = gameState.gameObject.AddComponent<DebrisSystem>();
@@ -117,6 +117,7 @@ namespace FireDemo.EditorTools
             BuildUi(bootstrap, context, fire);
             HudBuilder.Build();
             MainMenuBuilder.BuildMenu();
+            ScenarioBuilder.Attach(gameState.gameObject, level, context, fire, StreetLevelBuilder.LoadOrCreateConfig());
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -256,7 +257,7 @@ namespace FireDemo.EditorTools
             }
         }
 
-        static NetworkPrefabsList RegisterNetworkPrefab(GameObject prefab)
+        internal static NetworkPrefabsList RegisterNetworkPrefab(GameObject prefab)
         {
             var list = AssetDatabase.LoadAssetAtPath<NetworkPrefabsList>(NetworkPrefabsPath);
             if (list == null)
@@ -285,7 +286,13 @@ namespace FireDemo.EditorTools
             var gameState = go.AddComponent<GameStateController>();
             SetRef(gameState, "_config", config);
 
-            var spawner = go.AddComponent<PropSpawner>();
+            FillPropSpawner(go.AddComponent<PropSpawner>(), prefabs, propPoints);
+            return gameState;
+        }
+
+        /// <summary>Записи спавнера: точка "Rock_2" → префаб "Rock".</summary>
+        static void FillPropSpawner(PropSpawner spawner, Dictionary<string, GameObject> prefabs, Transform propPoints)
+        {
             var so = new SerializedObject(spawner);
             var entries = so.FindProperty("_entries");
             entries.arraySize = 0;
@@ -294,7 +301,10 @@ namespace FireDemo.EditorTools
                 foreach (Transform point in propPoints)
                 {
                     string key = point.name.Split('_')[0];
+                    // Фізичні предмети локації — у Prefabs/Props/World (збирає WorldPropBuilder).
                     if (!prefabs.TryGetValue(key, out var prefab))
+                        prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}/Prefabs/Props/World/{key}.prefab");
+                    if (prefab == null)
                     {
                         Debug.LogWarning($"[Setup] No prefab for prop point {point.name}");
                         continue;
@@ -306,7 +316,70 @@ namespace FireDemo.EditorTools
                 }
             }
             so.ApplyModifiedPropertiesWithoutUndo();
-            return gameState;
+        }
+
+        /// <summary>
+        /// Перебудовує лише локацію (Level, SpawnPoints) і перепідключає її до наявних систем сцени.
+        /// Префаби (гравець, предмети) не чіпає — на відміну від <see cref="Build"/>, який їх перестворює
+        /// і стирає зроблене поверх них (модель гравця, Visual предметів).
+        /// </summary>
+        [MenuItem("FireDemo/Setup/Rebuild Level")]
+        public static void RebuildLevel()
+        {
+            var scene = EditorSceneManager.GetActiveScene();
+            if (scene.path != ScenePath)
+            {
+                Debug.LogError($"[Setup] Open {ScenePath} first");
+                return;
+            }
+            var game = GameObject.Find("[Game]");
+            var network = GameObject.Find("[Network]");
+            if (game == null || network == null)
+            {
+                Debug.LogError("[Setup] [Game] or [Network] not found — run Build Main Scene once");
+                return;
+            }
+            foreach (var go in scene.GetRootGameObjects())
+            {
+                if (go.name == "Level" || go.name == "SpawnPoints") Object.DestroyImmediate(go);
+            }
+
+            var level = StreetLevelBuilder.BuildLevel();
+            var spawnPoints = StreetLevelBuilder.BuildSpawnPoints();
+            SetRefs(network.GetComponent<GameContext>(), "_spawnPoints", spawnPoints);
+
+            var prefabs = new Dictionary<string, GameObject>();
+            foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { Root + "/Prefabs/Props" }))
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
+                if (prefab != null) prefabs[prefab.name] = prefab;
+            }
+            FillPropSpawner(game.GetComponent<PropSpawner>(), prefabs, level.Find(StreetLevelBuilder.PropPointsName));
+
+            var fireNodes = level.Find(StreetLevelBuilder.FireNodesName);
+            SetRefs(game.GetComponent<FireSystem>(), "_nodes", fireNodes.GetComponentsInChildren<FireNode>());
+
+            var water = level.Find(StreetLevelBuilder.WaterSourcesName).GetComponentsInChildren<WaterSource>();
+            var health = game.GetComponent<HealthSystem>();
+            SetRefs(health, "_ambulancePoints", level.Find(StreetLevelBuilder.AmbulancePointPath));
+            SetRefs(health, "_waterBodies", water);
+
+            var electricGroup = level.Find(StreetLevelBuilder.ElectricGroupName);
+            var electric = game.GetComponent<ElectricSystem>();
+            SetRefs(electric, "_computers", electricGroup.GetComponentsInChildren<PowerComputer>());
+            SetRefs(electric, "_sockets", electricGroup.GetComponentsInChildren<PowerSocket>());
+            SetRefs(electric, "_waterBodies", water);
+            SetRef(electric, "_wirePanel", level.Find(StreetLevelBuilder.PolePanelPath).GetComponent<ElectricPanel>());
+            SetRef(electric, "_wireAnchor", level.Find(StreetLevelBuilder.WireAnchorPath));
+            SetRef(electric, "_building", electricGroup.GetComponent<BuildingWiring>());
+
+            MainMenuBuilder.BuildMenu();
+            ScenarioBuilder.Attach(game, level, network.GetComponent<GameContext>(), game.GetComponent<FireSystem>(),
+                StreetLevelBuilder.LoadOrCreateConfig());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Setup] Level rebuilt");
         }
 
         // Жорсткі тіні дешевші за м'які на Intel HD 5500.
@@ -385,17 +458,18 @@ namespace FireDemo.EditorTools
             SetRef(puddleVfx, "_discPrefab", ElectricVfxBuilder.PuddleDisc);
             SetRef(puddleVfx, "_sparksPrefab", ElectricVfxBuilder.Sparks);
 
-            var electric = level.Find(GreyboxLevelBuilder.ElectricGroupName);
+            var electric = level.Find(StreetLevelBuilder.ElectricGroupName);
             var system = game.AddComponent<ElectricSystem>();
             SetRef(system, "_config", electricConfig);
             SetRef(system, "_puddles", puddles);
             SetRef(system, "_fire", fire);
             SetRefs(system, "_computers", electric.GetComponentsInChildren<PowerComputer>());
             SetRefs(system, "_sockets", electric.GetComponentsInChildren<PowerSocket>());
-            var waterSources = level.Find(GreyboxLevelBuilder.WaterSourcesName);
+            var waterSources = level.Find(StreetLevelBuilder.WaterSourcesName);
             SetRefs(system, "_waterBodies", waterSources != null ? waterSources.GetComponentsInChildren<WaterSource>() : new WaterSource[0]);
-            SetRef(system, "_wirePanel", level.Find(GreyboxLevelBuilder.PolePanelPath).GetComponent<ElectricPanel>());
-            SetRef(system, "_wireAnchor", level.Find(GreyboxLevelBuilder.WireAnchorPath));
+            SetRef(system, "_wirePanel", level.Find(StreetLevelBuilder.PolePanelPath).GetComponent<ElectricPanel>());
+            SetRef(system, "_wireAnchor", level.Find(StreetLevelBuilder.WireAnchorPath));
+            SetRef(system, "_building", electric.GetComponent<BuildingWiring>());
             SetRef(system, "_shockSparksPrefab", ElectricVfxBuilder.Sparks);
         }
 

@@ -34,7 +34,7 @@ namespace FireDemo.Electric
         public HairDryer Plugged =>
             _plugged.Value.TryGet(out NetworkObject obj, NetworkManager) ? obj.GetComponent<HairDryer>() : null;
 
-        public bool IsPowered => _panel != null && _panel.IsOn;
+        public bool IsPowered => _panel != null && _panel.IsPowered;
 
         public override void OnNetworkSpawn()
         {

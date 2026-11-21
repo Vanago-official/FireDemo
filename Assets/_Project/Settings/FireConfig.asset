@@ -20,6 +20,6 @@ MonoBehaviour:
   SpreadHeat: 0.35
   HeatDecay: 0.05
   BlockCheckHeight: 1
-  SeedCount: 2
+  SeedCount: 0
   MaxFlameVfx: 12
   MaxFireLights: 2

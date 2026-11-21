@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b43bc21ce9f864591b1aa2ea8a9582bc, type: 3}
+  m_Name: StreetConfig
+  m_EditorClassIdentifier: FireDemo.Editor::FireDemo.EditorTools.StreetConfig
+  FloorHeight: 3.6
+  FloorCount: 9
+  SlabThickness: 0.2
+  ExteriorWallThickness: 0.3
+  InteriorWallThickness: 0.15
+  DoorWidth: 1.3
+  DoorHeight: 2.3
+  WindowWidth: 1.6
+  WindowSill: 0.5
+  WindowHeight: 2.2
+  AtriumBottomFloor: 2
+  AtriumTopFloor: 6
+  ExplosionFloor: 5
+  FireFloors: 0200000003000000040000000500000006000000
+  FireNodeSpacing: 1.8
+  FireNodeInset: 0.6
+  BackdropLength: 220
+  BackdropSeed: 7

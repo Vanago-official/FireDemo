@@ -27,6 +27,8 @@ namespace FireDemo.Electric
         [SerializeField] ElectricPanel _wirePanel;
         [Tooltip("Звідки звисає дріт (верх опори).")]
         [SerializeField] Transform _wireAnchor;
+        [Tooltip("Щитки поверхів і проводка будинку.")]
+        [SerializeField] BuildingWiring _building;
         [Tooltip("Іскри удару струмом (локально, з пулу).")]
         [SerializeField] ParticleSystem _shockSparksPrefab;
         [SerializeField, Min(1)] int _shockBurstCount = 40;
@@ -175,9 +177,17 @@ namespace FireDemo.Electric
                 if (dryer != null) _sources.Add(dryer.transform.position);
             }
 
-            bool wireLive = _wirePanel != null && _wirePanel.IsOn;
+            bool wireLive = _wirePanel != null && _wirePanel.IsPowered;
             foreach (var obj in NetworkManager.SpawnManager.SpawnedObjectsList)
             {
+                // Прилади будинку: у розетці й поверх під струмом.
+                if (obj.TryGetComponent<PoweredDevice>(out var device))
+                {
+                    if (_building == null || !device.IsPlugged(_config.DevicePlugRange)) continue;
+                    var panel = _building.PanelAt(device.Home);
+                    if (panel != null && panel.IsPowered) _sources.Add(device.transform.position + Vector3.up * 0.3f);
+                    continue;
+                }
                 if (!obj.TryGetComponent<LiveWire>(out var wire)) continue;
                 if (!wire.IsConfigured && _wireAnchor != null) wire.Configure(_wireAnchor.position);
                 wire.SetLive(wireLive);
@@ -253,7 +263,47 @@ namespace FireDemo.Electric
                         break;
                     }
                 }
+                if (!electrical) electrical = NearLiveWiring(node, out _, out _);
                 _fire.SetElectrical(i, electrical);
+            }
+            SpreadAlongWiring();
+        }
+
+        /// <summary>Чи точка на поверсі з проводкою під струмом і близько до неї (по горизонталі).</summary>
+        bool NearLiveWiring(Vector3 point, out int run, out float t)
+        {
+            run = -1;
+            t = 0f;
+            if (_building == null) return false;
+            for (int r = 0; r < _building.RunCount; r++)
+            {
+                var w = _building.GetRun(r);
+                if (!_building.IsFloorPowered(w.Floor) || !_building.OnFloor(w.Floor, point)) continue;
+                if (PowerRules.DistanceXZ(point, w.From, w.To, out t) > _config.WireFireRadius) continue;
+                run = r;
+                return true;
+            }
+            return false;
+        }
+
+        // Проводка під струмом біля вогню коротить: іскри й нове вогнище далі вздовж кабелю.
+        void SpreadAlongWiring()
+        {
+            if (_building == null) return;
+            float chance = _config.WireIgniteChancePerSecond * _config.TickInterval;
+            for (int i = 0; i < _fire.NodeCount; i++)
+            {
+                if (_fire.GetNodeState(i, out _) != FireNodeState.Burning) continue;
+                var node = _fire.NodePosition(i);
+                if (!NearLiveWiring(node, out int run, out float t) || Random.value >= chance) continue;
+                var w = _building.GetRun(run);
+                var target = PowerRules.SpreadPoint(w.From, w.To, t, _config.WireSpreadDistance);
+                var floorPoint = new Vector3(target.x, node.y, target.z);
+                if (_fire.IgniteAt(floorPoint, 1.5f))
+                {
+                    ShockRpc(target);
+                    Debug.Log($"[Electric] Wiring short: fire spread to {floorPoint}");
+                }
             }
         }
 

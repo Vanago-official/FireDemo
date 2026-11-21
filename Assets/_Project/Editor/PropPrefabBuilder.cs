@@ -418,7 +418,7 @@ namespace FireDemo.EditorTools
 
         // ---------- Спільне ----------
 
-        static GameObject NewNetworkBody(string name, float mass, bool pickup, CollisionDetectionMode collisions)
+        internal static GameObject NewNetworkBody(string name, float mass, bool pickup, CollisionDetectionMode collisions)
         {
             var root = new GameObject(name);
             root.AddComponent<NetworkObject>();
@@ -439,7 +439,7 @@ namespace FireDemo.EditorTools
             return root;
         }
 
-        static void AddPickup(GameObject root, InteractionConfig config, string displayName, bool canStow = true)
+        internal static void AddPickup(GameObject root, InteractionConfig config, string displayName, bool canStow = true)
         {
             var pickup = root.AddComponent<PickupItem>();
             var so = new SerializedObject(pickup);
@@ -451,7 +451,7 @@ namespace FireDemo.EditorTools
             AddCarryable(root, config, displayName);
         }
 
-        static void AddCarryable(GameObject root, InteractionConfig config, string displayName)
+        internal static void AddCarryable(GameObject root, InteractionConfig config, string displayName)
         {
             var carryable = root.AddComponent<CarryableBody>();
             var so = new SerializedObject(carryable);

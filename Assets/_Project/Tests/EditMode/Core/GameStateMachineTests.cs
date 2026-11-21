@@ -74,6 +74,18 @@ namespace FireDemo.Tests.Core
         }
 
         [Test]
+        public void ExtendRound_MovesEnd_OnlyWhilePlaying()
+        {
+            var m = new GameStateMachine(60, 5);
+            Assert.IsFalse(m.TryExtendRound(10));
+            m.TryStartRound(0);
+            Assert.IsTrue(m.TryExtendRound(20));
+            Assert.AreEqual(80, m.Remaining(0), 1e-9);
+            Assert.IsTrue(m.TryExtendRound(-5));
+            Assert.AreEqual(75, m.Remaining(0), 1e-9);
+        }
+
+        [Test]
         public void Remaining_NeverNegative()
         {
             Assert.AreEqual(0, GameStateMachine.RemainingUntil(5, 10));
