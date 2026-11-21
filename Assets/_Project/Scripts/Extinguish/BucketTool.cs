@@ -176,7 +176,7 @@ namespace FireDemo.Extinguish
             bool water = kind == BucketContent.Water;
             float radius = water ? _config.WaterRadius : _config.SandRadius;
             float cooling = water ? _config.WaterCooling : _config.SandCooling;
-            var result = _fire != null ? _fire.ApplyCooling(landing, radius, cooling) : default;
+            var result = _fire != null ? _fire.ApplyCooling(landing, radius, cooling, water ? CoolingAgent.Water : CoolingAgent.Sand) : default;
             if (_fire != null) _fire.ReportAgent(landing, landing, radius, water ? CoolingAgent.Water : CoolingAgent.Sand);
             if (!water) return;
 

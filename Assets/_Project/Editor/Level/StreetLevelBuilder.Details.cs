@@ -799,7 +799,7 @@ namespace FireDemo.EditorTools
         void CombineLevel()
         {
             // Electric зливається: кабель-канали статичні, щитки й розетки (NetworkObject) CombineStatic пропускає сам.
-            var skip = new HashSet<string> { FireNodesName, PropPointsName, "Vehicles", BarriersName, CutsceneName,
+            var skip = new HashSet<string> { FireAreasName, PropPointsName, "Vehicles", BarriersName, CutsceneName,
                 WaterSourcesName, HoseConnectorsName, "Boards", "Bounds", "Tower" };
             var groups = new List<Transform>();
             foreach (Transform child in _root)

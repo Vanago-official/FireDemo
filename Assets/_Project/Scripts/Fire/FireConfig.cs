@@ -2,7 +2,10 @@ using UnityEngine;
 
 namespace FireDemo.Fire
 {
-    /// <summary>Налаштування системи вогню. Одиниці: секунди, метри, «тепло» (займання при 1).</summary>
+    /// <summary>
+    /// Налаштування системи вогню. Одиниці: секунди, метри, «тепло» (поріг займання — у <see cref="FireMaterial"/>).
+    /// Як горить конкретна поверхня — у пресетах <see cref="FireMaterial"/>.
+    /// </summary>
     [CreateAssetMenu(fileName = "FireConfig", menuName = "FireDemo/Fire Config")]
     public sealed class FireConfig : ScriptableObject
     {
@@ -10,37 +13,76 @@ namespace FireDemo.Fire
         [Tooltip("Скільки разів на секунду сервер рахує вогонь.")]
         [Range(1f, 20f)] public float TickRate = 5f;
 
-        [Tooltip("Скільки секунд горить вузол з множником палива 1 на повній інтенсивності.")]
-        [Min(1f)] public float BaseFuel = 45f;
-
         [Tooltip("Інтенсивність одразу після займання (0..1).")]
         [Range(0.05f, 1f)] public float StartIntensity = 0.25f;
 
-        [Tooltip("Наскільки за секунду росте інтенсивність вузла, що горить.")]
-        [Min(0f)] public float IntensityGrowth = 0.08f;
+        [Tooltip("Частка палива, з якої вогонь починає згасати (догорає, а не обривається).")]
+        [Range(0.01f, 1f)] public float BurnoutFraction = 0.25f;
 
-        [Header("Поширення")]
-        [Tooltip("Радіус, у якому вузол, що горить, гріє сусідів, м.")]
-        [Min(0.5f)] public float SpreadRadius = 2.2f;
+        [Header("Територія")]
+        [Tooltip("Розмір клітинки території, м.")]
+        [Range(0.5f, 2f)] public float CellSize = 0.9f;
 
-        [Tooltip("Тепло за секунду, яке отримує сусід впритул від вогню інтенсивності 1. Спадає лінійно до 0 на краю радіуса.")]
-        [Min(0f)] public float SpreadHeat = 0.35f;
-
-        [Tooltip("Наскільки за секунду холоне вузол, що не горить.")]
-        [Min(0f)] public float HeatDecay = 0.05f;
-
-        [Tooltip("Висота над вузлом, на якій перевіряється, чи не заважає стіна поширенню, м.")]
+        [Tooltip("Висота над клітинками, на якій перевіряється, чи не заважає стіна чи двері, м.")]
         [Min(0f)] public float BlockCheckHeight = 1f;
 
+        [Header("Поширення тепла")]
+        [Tooltip("Тепло за секунду, яке сусід отримує від вогню інтенсивності 1 (матеріал з HeatOutput 1).")]
+        [Min(0f)] public float SpreadHeat = 0.15f;
+
+        [Tooltip("Вага сусіда по діагоналі (впритул — 1).")]
+        [Range(0f, 1f)] public float DiagonalWeight = 0.6f;
+
+        [Tooltip("Вага клітинки точно над (наступний поверх, якщо між ними немає плити).")]
+        [Range(0f, 2f)] public float VerticalWeight = 1.2f;
+
+        [Tooltip("Найбільший підйом між клітинками, які ще вважаються сусідами по вертикалі, м.")]
+        [Min(0.5f)] public float MaxRise = 4f;
+
+        [Tooltip("Тепло вгору — у стільки разів сильніше (гаряче повітря піднімається).")]
+        [Min(1f)] public float UpwardMultiplier = 1.8f;
+
+        [Tooltip("Наскільки за секунду холоне ціла клітинка.")]
+        [Min(0f)] public float HeatDecay = 0.05f;
+
+        [Tooltip("Частка порогу займання, яка лишається в погашеній клітинці (жар — може спалахнути знову).")]
+        [Range(0f, 1f)] public float ReigniteHeat = 0.5f;
+
+        [Header("Вологість")]
+        [Tooltip("Вологість за одиницю охолодження водою. Мокра клітинка не займається, доки не висохне.")]
+        [Min(0f)] public float WetPerCoolingWater = 0.6f;
+
+        [Tooltip("Те саме для порошку (пригнічує, але менше).")]
+        [Min(0f)] public float WetPerCoolingPowder = 0.35f;
+
+        [Tooltip("Те саме для піску (засипає).")]
+        [Min(0f)] public float WetPerCoolingSand = 0.5f;
+
+        [Tooltip("Найбільша вологість (у секундах висихання за DryRate 1).")]
+        [Min(0.1f)] public float MaxWetness = 1f;
+
+        [Tooltip("Наскільки за секунду висихає клітинка сама.")]
+        [Min(0f)] public float DryRate = 0.02f;
+
+        [Tooltip("Скільки вологості випаровує одиниця тепла, що надходить (вогонь поруч сушить).")]
+        [Min(0f)] public float Evaporation = 0.5f;
+
         [Header("Раунд")]
-        [Tooltip("Скільки вузлів сервер підпалює на старті раунду.")]
-        [Min(0)] public int SeedCount = 2;
+        [Tooltip("Скільки клітинок сервер підпалює на старті раунду (крім вступу).")]
+        [Min(0)] public int SeedCount = 0;
 
         [Header("Візуал (локально)")]
-        [Tooltip("Максимум одночасних ефектів полум'я — найближчі до камери вузли.")]
-        [Range(1, 32)] public int MaxFlameVfx = 12;
+        [Tooltip("Максимум одночасних ефектів полум'я — найближчі до камери клітинки.")]
+        [Range(1, 64)] public int MaxFlameVfx = 24;
 
         [Tooltip("Максимум точкових джерел світла від вогню (без тіней).")]
         [Range(0, 4)] public int MaxFireLights = 2;
+
+        public float WetPerCooling(CoolingAgent agent) => agent switch
+        {
+            CoolingAgent.Powder => WetPerCoolingPowder,
+            CoolingAgent.Sand => WetPerCoolingSand,
+            _ => WetPerCoolingWater,
+        };
     }
 }

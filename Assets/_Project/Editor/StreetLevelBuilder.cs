@@ -32,7 +32,7 @@ namespace FireDemo.EditorTools
 
         // Шляхи від кореня Level — їх читає M1SceneBuilder (як у GreyboxLevelBuilder).
         public const string PropPointsName = "PropPoints";
-        public const string FireNodesName = "FireNodes";
+        public const string FireAreasName = "FireAreas";
         public const string AmbulancePointPath = "Vehicles/AmbulancePoint";
         public const string ElectricGroupName = "Electric";
         public const string PolePanelPath = "Electric/PolePanel";
@@ -185,7 +185,7 @@ namespace FireDemo.EditorTools
             BuildBackdrop();
             BuildBounds();
             BuildVehicles();
-            BuildFireNodes();
+            BuildFireAreas();
             BuildElectric();
             BuildWaterSources();
             BuildHoseConnectors();
@@ -782,50 +782,45 @@ namespace FireDemo.EditorTools
             Point("Shot2_LookAt", new Vector3(1.5f, 0.6f, 24f));
         }
 
-        // ---------- Вузли вогню ----------
+        // ---------- Територія вогню ----------
 
         /// <summary>
-        /// Сітка вузлів по всьому поверху з вогнем, крім сходів, шахти й отвору атріуму. Вузли, що потрапили
-        /// в стіну (перевірка сферою під стелею), відкидаються.
+        /// Зони вогню (<see cref="FireArea"/>) на кожному поверсі з вогнем: увесь поверх — підлога плану,
+        /// хол і галереї — лінолеум, без сходів, шахти й отвору атріуму. На клітинки їх ділить <see cref="FireSystem"/>;
+        /// клітинки, що потрапили в стіну, він відкидає сам.
         /// </summary>
-        void BuildFireNodes()
+        void BuildFireAreas()
         {
-            var group = Group(FireNodesName);
-            Physics.SyncTransforms();
-            int index = 0;
-            float inset = _config.FireNodeInset, step = _config.FireNodeSpacing;
+            var group = Group(FireAreasName);
+            float inset = _config.FireAreaInset;
+            float check = WallHeight - 0.5f;
             foreach (int floor in _config.FireFloors)
             {
-                float y = FloorBase(floor) + 0.15f;
-                var excluded = new List<Rect>
+                float y = FloorBase(floor);
+                void Area(string name, float minX, float maxX, float minZ, float maxZ, FireMaterial material)
                 {
-                    Rect.MinMaxRect(StairMinX, StairMinZ, TowerMaxX, TowerMaxZ),
-                    Rect.MinMaxRect(FrontBandX, ShaftMinZ, StairMinX, TowerMaxZ),
-                };
-                if (HasAtriumHole(floor)) excluded.Add(Rect.MinMaxRect(AtriumMinX - 0.3f, AtriumMinZ - 0.3f, AtriumMaxX + 0.3f, AtriumMaxZ + 0.3f));
-
-                float minX = TowerMinX + inset, maxX = TowerMaxX - inset, minZ = TowerMinZ + inset, maxZ = TowerMaxZ - inset;
-                int nx = Mathf.FloorToInt((maxX - minX) / step) + 1;
-                int nz = Mathf.FloorToInt((maxZ - minZ) / step) + 1;
-                float x0 = (minX + maxX) * 0.5f - (nx - 1) * step * 0.5f;
-                float z0 = (minZ + maxZ) * 0.5f - (nz - 1) * step * 0.5f;
-                for (int ix = 0; ix < nx; ix++)
-                for (int iz = 0; iz < nz; iz++)
-                {
-                    var p = new Vector3(x0 + ix * step, y, z0 + iz * step);
-                    bool skip = false;
-                    foreach (var r in excluded) skip |= r.Contains(new Vector2(p.x, p.z));
-                    if (skip) continue;
-                    // Під стелею (вище за двері) — лише стіни.
-                    if (Physics.CheckSphere(new Vector3(p.x, FloorBase(floor) + WallHeight - 0.5f, p.z), 0.2f, ~0, QueryTriggerInteraction.Ignore))
-                        continue;
-                    var go = new GameObject($"FireNode_{index++}");
+                    var go = new GameObject($"{name}_{floor}");
                     go.transform.SetParent(group, false);
-                    go.transform.position = p;
-                    go.AddComponent<FireNode>();
+                    go.transform.position = new Vector3((minX + maxX) * 0.5f, y, (minZ + maxZ) * 0.5f);
+                    go.AddComponent<FireArea>().Setup(new Vector2(maxX - minX, maxZ - minZ), material, material == null, check);
                 }
+
+                Area("Floor", TowerMinX + inset, TowerMaxX - inset, TowerMinZ + inset, TowerMaxZ - inset, FloorFireMaterial(PlanFor(floor)));
+                Area("Hall", FrontBandX, BackBandX, SouthBandZ, ShaftMinZ, FireMaterialPresets.Linoleum);
+                Area("NoStairs", StairMinX, TowerMaxX, StairMinZ, TowerMaxZ, null);
+                Area("NoShaft", FrontBandX, StairMinX, ShaftMinZ, TowerMaxZ, null);
+                if (HasAtriumHole(floor)) Area("NoAtrium", AtriumMinX - 0.3f, AtriumMaxX + 0.3f, AtriumMinZ - 0.3f, AtriumMaxZ + 0.3f, null);
             }
         }
+
+        static FireMaterial FloorFireMaterial(FloorPlan plan) => plan switch
+        {
+            FloorPlan.Office => FireMaterialPresets.Carpet,
+            FloorPlan.Hostel => FireMaterialPresets.Carpet,
+            FloorPlan.Clinic => FireMaterialPresets.Linoleum,
+            FloorPlan.Ground => FireMaterialPresets.Tile,
+            _ => FireMaterialPresets.Parquet,
+        };
 
         // ---------- Електрика ----------
 

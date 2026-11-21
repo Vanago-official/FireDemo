@@ -37,10 +37,8 @@ namespace FireDemo.EditorTools
         [Min(1)] public int ExplosionFloor = 5;
         [Tooltip("Поверхи з вузлами вогню, меблями й механіками (з 1). Решта — порожні.")]
         public int[] FireFloors = { 2, 3, 4, 5, 6 };
-        [Tooltip("Крок сітки вузлів вогню, м.")]
-        [Min(0.5f)] public float FireNodeSpacing = 1.8f;
-        [Tooltip("Відступ вузлів від стін, м.")]
-        [Min(0f)] public float FireNodeInset = 0.6f;
+        [Tooltip("Відступ зон вогню від зовнішніх стін, м.")]
+        [Min(0f)] public float FireAreaInset = 0.3f;
 
         [Header("Фон")]
         [Tooltip("Як далеко вздовж вулиці тягнуться декоративні будинки, м.")]

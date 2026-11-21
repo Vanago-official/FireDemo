@@ -253,6 +253,12 @@ namespace FireDemo.Electric
             float sqr = _config.ElectricalFireRadius * _config.ElectricalFireRadius;
             for (int i = 0; i < _fire.NodeCount; i++)
             {
+                // Прапорець важить лише для вогню, що горить; решту клітинок не перевіряємо — їх тисячі.
+                if (_fire.GetNodeState(i, out _) != FireNodeState.Burning)
+                {
+                    _fire.SetElectrical(i, false);
+                    continue;
+                }
                 var node = _fire.NodePosition(i);
                 bool electrical = false;
                 foreach (var source in _sources)

@@ -103,7 +103,7 @@ namespace FireDemo.EditorTools
             var spawnPoints = StreetLevelBuilder.BuildSpawnPoints();
             var gameState = BuildGame(gameLoopConfig, propPrefabs, level.Find(StreetLevelBuilder.PropPointsName));
             var (bootstrap, context) = BuildNetwork(playerPrefab, prefabsList, lanConfig, camera, spawnPoints, gameState);
-            var fire = BuildFire(gameState.gameObject, level.Find(StreetLevelBuilder.FireNodesName), context);
+            var fire = BuildFire(gameState.gameObject, level.Find(StreetLevelBuilder.FireAreasName), context);
             var healthSystem = gameState.gameObject.AddComponent<HealthSystem>();
             SetRef(healthSystem, "_config", healthConfig);
             SetRef(healthSystem, "_fire", fire);
@@ -356,8 +356,8 @@ namespace FireDemo.EditorTools
             }
             FillPropSpawner(game.GetComponent<PropSpawner>(), prefabs, level.Find(StreetLevelBuilder.PropPointsName));
 
-            var fireNodes = level.Find(StreetLevelBuilder.FireNodesName);
-            SetRefs(game.GetComponent<FireSystem>(), "_nodes", fireNodes.GetComponentsInChildren<FireNode>());
+            var fireAreas = level.Find(StreetLevelBuilder.FireAreasName);
+            SetRefs(game.GetComponent<FireSystem>(), "_areas", fireAreas.GetComponentsInChildren<FireArea>());
 
             var water = level.Find(StreetLevelBuilder.WaterSourcesName).GetComponentsInChildren<WaterSource>();
             var health = game.GetComponent<HealthSystem>();
@@ -420,17 +420,17 @@ namespace FireDemo.EditorTools
         }
 
         /// <summary>
-        /// Система вогню на мережевому об'єкті гри + локальний візуал. Вузли — з групи FireNodes рівня.
+        /// Система вогню на мережевому об'єкті гри + локальний візуал. Територія — зони з групи FireAreas рівня.
         /// </summary>
-        static FireSystem BuildFire(GameObject game, Transform fireNodes, GameContext context)
+        static FireSystem BuildFire(GameObject game, Transform fireAreas, GameContext context)
         {
             var config = LoadOrCreateAsset<FireConfig>(Root + "/Settings/FireConfig.asset");
             var (flame, scorch) = FireVfxBuilder.BuildAll();
 
             var fire = game.AddComponent<FireSystem>();
             SetRef(fire, "_config", config);
-            var nodes = fireNodes != null ? fireNodes.GetComponentsInChildren<FireNode>() : new FireNode[0];
-            SetRefs(fire, "_nodes", nodes);
+            var areas = fireAreas != null ? fireAreas.GetComponentsInChildren<FireArea>() : new FireArea[0];
+            SetRefs(fire, "_areas", areas);
 
             var vfx = game.AddComponent<FireVfx>();
             SetRef(vfx, "_fire", fire);

@@ -218,7 +218,7 @@ namespace FireDemo.Extinguish
                 bestAlong = along;
                 point = closest;
             }
-            return _fire.ApplyCooling(point, radius, _config.CoolingPerSecond * seconds);
+            return _fire.ApplyCooling(point, radius, _config.CoolingPerSecond * seconds, Agent);
         }
 
         // Вода падає на підлогу під точкою влучання. Також використовує шланг.
@@ -259,7 +259,7 @@ namespace FireDemo.Extinguish
 
             if (_fire != null)
             {
-                _fire.ApplyCooling(point, _config.BurstRadius, _config.CoolingPerSecond * amount * _config.BurstCoolingMultiplier);
+                _fire.ApplyCooling(point, _config.BurstRadius, _config.CoolingPerSecond * amount * _config.BurstCoolingMultiplier, Agent);
                 _fire.ReportAgent(point, point, _config.BurstRadius, Agent);
             }
             if (_config.WaterPerSecond > 0f && _puddles != null &&

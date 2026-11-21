@@ -52,7 +52,7 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 | `IPromptProvider` | Interaction | Підказка компонента гравця під прицілом (напр. `RopeGrabber`) |
 | `InventoryState` / `InventoryRules` | Interaction | Інвентар 3 слоти: стан у `PlayerInteractor` (`NetworkVariable`), правила підбору й перемикання — чиста логіка |
 | `ITool` / `ToolHolder` | Tools | Інструмент у руках: `UsageHint`, `Equip/Unequip`, `Primary/Secondary Start/Stop`, `AimUpdated` |
-| `FireSystem` (+ `FireSimulation`, `FireVfx`) | Fire | Вузли вогню, поширення, гасіння `ApplyCooling`; стан — `NetworkList<byte>` |
+| `FireSystem` (+ `FireGrid`, `FireCellLayout`, `FireArea`, `FireMaterial`, `FireVfx`) | Fire | Територія вогню: зони `FireArea` → клітинки 0.9 м (вузли), тепло, поширення (стіни блокують, двері — динамічно, вгору сильніше), вологість, вигоряння, гасіння `ApplyCooling(…, agent)`; стан клітинки — 1 байт у `NetworkList<byte>` |
 | `PlayerHealth`, `PlayerCarrier`, `HealthSystem` | Health | Здоров'я, нокдаун, захист костюма, перенесення до швидкої, поразка |
 | `PuddleSystem` (+ `PuddleSimulation`, `PuddleVfx`) | Water | Калюжі: розтікання, гасіння вогню; `NetworkList<PuddleState>` |
 | `ElectricSystem` | Electric | Живі джерела → наелектризовані калюжі, електричний вогонь, удари струмом |

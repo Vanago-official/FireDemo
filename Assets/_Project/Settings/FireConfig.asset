@@ -13,13 +13,23 @@ MonoBehaviour:
   m_Name: FireConfig
   m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FireConfig
   TickRate: 5
-  BaseFuel: 45
   StartIntensity: 0.25
-  IntensityGrowth: 0.08
-  SpreadRadius: 2.2
-  SpreadHeat: 0.35
-  HeatDecay: 0.05
+  BurnoutFraction: 0.25
+  CellSize: 0.9
   BlockCheckHeight: 1
+  SpreadHeat: 0.15
+  DiagonalWeight: 0.6
+  VerticalWeight: 1.2
+  MaxRise: 4
+  UpwardMultiplier: 1.8
+  HeatDecay: 0.05
+  ReigniteHeat: 0.5
+  WetPerCoolingWater: 0.6
+  WetPerCoolingPowder: 0.35
+  WetPerCoolingSand: 0.5
+  MaxWetness: 1
+  DryRate: 0.02
+  Evaporation: 0.5
   SeedCount: 0
-  MaxFlameVfx: 12
+  MaxFlameVfx: 24
   MaxFireLights: 2

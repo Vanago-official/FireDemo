@@ -27,7 +27,7 @@ namespace FireDemo.EditorTools
         /// <summary>Назва групи з точками спавну предметів. Ім'я точки: "&lt;Prefab&gt;_&lt;n&gt;".</summary>
         public const string PropPointsName = "PropPoints";
 
-        /// <summary>Назва групи з вузлами вогню (<see cref="FireNode"/>).</summary>
+        /// <summary>Назва групи із зонами вогню (<see cref="FireArea"/>).</summary>
         public const string FireNodesName = "FireNodes";
 
         /// <summary>Шлях (від кореня Level) до точки біля швидкої, куди несуть збитого товариша.</summary>
@@ -362,53 +362,16 @@ namespace FireDemo.EditorTools
 
         // ---------- Вузли вогню ----------
 
-        /// <summary>
-        /// Сітка вузлів на підлозі кожної кімнати й коридору + по вузлу в шафках
-        /// (більше палива). Стіни між вузлами блокують поширення вже в runtime.
-        /// </summary>
+        /// <summary>Одна зона вогню (паркет) на весь будинок; клітинки в стінах <see cref="FireSystem"/> відкидає сам.</summary>
         void BuildFireNodes()
         {
             var group = Group(FireNodesName);
-            float midZ = (HouseMinZ + HouseMaxZ) * 0.5f;
-            int index = 0;
-
-            void Node(Vector3 position, float fuelScale = 1f)
-            {
-                var go = new GameObject($"FireNode_{index++}");
-                go.transform.SetParent(group, false);
-                go.transform.position = position;
-                var node = go.AddComponent<FireNode>();
-                if (!Mathf.Approximately(fuelScale, 1f))
-                {
-                    var so = new SerializedObject(node);
-                    so.FindProperty("_fuelScale").floatValue = fuelScale;
-                    so.ApplyModifiedPropertiesWithoutUndo();
-                }
-            }
-
-            void Grid(float minX, float maxX, float minZ, float maxZ)
-            {
-                float inset = _config.FireNodeInset, step = _config.FireNodeSpacing;
-                minX += inset; maxX -= inset; minZ += inset; maxZ -= inset;
-                int nx = Mathf.Max(1, Mathf.FloorToInt((maxX - minX) / step) + 1);
-                int nz = Mathf.Max(1, Mathf.FloorToInt((maxZ - minZ) / step) + 1);
-                // Сітку центруємо в прямокутнику.
-                float x0 = (minX + maxX) * 0.5f - (nx - 1) * step * 0.5f;
-                float z0 = (minZ + maxZ) * 0.5f - (nz - 1) * step * 0.5f;
-                for (int ix = 0; ix < nx; ix++)
-                for (int iz = 0; iz < nz; iz++)
-                    Node(new Vector3(x0 + ix * step, 0.15f, z0 + iz * step));
-            }
-
-            Grid(HouseMinX, -CorridorHalfWidth, HouseMinZ, midZ);           // південно-західна
-            Grid(HouseMinX, -CorridorHalfWidth, midZ, HouseMaxZ);           // північно-західна
-            Grid(CorridorHalfWidth, HouseMaxX, HouseMinZ, HouseMaxZ);       // східна
-            Grid(-CorridorHalfWidth, CorridorHalfWidth, HouseMinZ, HouseMaxZ); // коридор
-
-            // Нижнє відділення шафок (див. BuildHouse).
-            float t = _config.WallThickness;
-            Node(new Vector3(HouseMinX + t * 0.5f + 0.27f, 0.3f, 5.5f), 1.5f);
-            Node(new Vector3(HouseMaxX - t * 0.5f - 0.27f, 0.3f, 10f), 1.5f);
+            var go = new GameObject("House");
+            go.transform.SetParent(group, false);
+            go.transform.position = new Vector3((HouseMinX + HouseMaxX) * 0.5f, 0f, (HouseMinZ + HouseMaxZ) * 0.5f);
+            float inset = _config.FireNodeInset;
+            go.AddComponent<FireArea>().Setup(new Vector2(HouseMaxX - HouseMinX - inset * 2f, HouseMaxZ - HouseMinZ - inset * 2f),
+                FireMaterialPresets.Parquet, false, 2.2f);
         }
 
         // ---------- Електрика ----------
