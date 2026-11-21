@@ -199,6 +199,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _displayName: sprayer
   _canStow: 1
+  _icon: {fileID: 21300000, guid: e07868e5d2c5832dd9f8eb3814ec20e1, type: 3}
 --- !u!114 &830455199644649492
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -32,18 +32,14 @@ namespace FireDemo.UI
         [SerializeField] FireSystem _fire;
         [Header("Здоров'я")]
         [SerializeField] GameObject _vitalsRoot;
-        [Tooltip("Смужка здоров'я: масштаб по X = здоров'я.")]
-        [SerializeField] RectTransform _healthFill;
-        [Tooltip("Смужка захисту костюма від вогню: масштаб по X = захист.")]
-        [SerializeField] RectTransform _protectionFill;
+        [SerializeField] HudBar _health;
+        [Tooltip("Захист костюма від вогню.")]
+        [SerializeField] HudBar _protection;
         [SerializeField] Text _playerMessage;
         [Header("Інвентар")]
         [SerializeField] GameObject _inventoryRoot;
-        [Tooltip("Фон слотів (по порядку): активний підсвічується.")]
-        [SerializeField] Image[] _slotBackgrounds;
-        [SerializeField] Text[] _slotLabels;
-        [SerializeField] Color _slotColor = new(0f, 0f, 0f, 0.55f);
-        [SerializeField] Color _activeSlotColor = new(1f, 0.55f, 0.15f, 0.85f);
+        [Tooltip("Слоти по порядку (клавіші 1, 2, 3).")]
+        [SerializeField] HudSlot[] _slots;
 
         void Update()
         {
@@ -75,8 +71,8 @@ namespace FireDemo.UI
             _vitalsRoot.SetActive(status != null);
             if (status != null)
             {
-                _healthFill.localScale = new Vector3(status.Health01, 1f, 1f);
-                _protectionFill.localScale = new Vector3(status.Protection01, 1f, 1f);
+                _health.SetValue(status.Health01);
+                _protection.SetValue(status.Protection01);
                 _playerMessage.text = status.Message;
             }
             else
@@ -92,13 +88,9 @@ namespace FireDemo.UI
             if (_inventoryRoot == null) return;
             _inventoryRoot.SetActive(player != null);
             if (player == null) return;
-            int count = Mathf.Min(player.InventorySlotCount, _slotLabels.Length, _slotBackgrounds.Length);
+            int count = Mathf.Min(player.InventorySlotCount, _slots.Length);
             for (int i = 0; i < count; i++)
-            {
-                string label = player.SlotLabel(i);
-                _slotLabels[i].text = string.IsNullOrEmpty(label) ? $"{i + 1}" : $"{i + 1}  {label}";
-                _slotBackgrounds[i].color = i == player.ActiveSlot ? _activeSlotColor : _slotColor;
-            }
+                _slots[i].Set(i == player.ActiveSlot, player.SlotIcon(i), player.SlotLabel(i));
         }
 
         void UpdateGameState(GameStateController gameState)

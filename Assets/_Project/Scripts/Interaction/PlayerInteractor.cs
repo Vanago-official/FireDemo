@@ -79,6 +79,12 @@ namespace FireDemo.Interaction
             return item != null ? item.DisplayName : string.Empty;
         }
 
+        public Sprite SlotIcon(int index)
+        {
+            var item = ItemById(_inventory.Value[index]);
+            return item != null ? item.Icon : null;
+        }
+
         /// <summary>Чим зайняті руки: предмет слота, шланг / товариш або нічим.</summary>
         public HandsState Hands
         {

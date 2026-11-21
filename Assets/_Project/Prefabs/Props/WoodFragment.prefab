@@ -193,6 +193,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _displayName: plank
   _canStow: 1
+  _icon: {fileID: 21300000, guid: ba709b57af6db9452beda0a2a019fcba, type: 3}
 --- !u!114 &2685603470226501242
 MonoBehaviour:
   m_ObjectHideFlags: 0

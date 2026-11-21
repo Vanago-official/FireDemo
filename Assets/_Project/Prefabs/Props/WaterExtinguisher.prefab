@@ -560,6 +560,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _displayName: water extinguisher
   _canStow: 1
+  _icon: {fileID: 21300000, guid: d0fe1543292c5449995ec9eee958e6ab, type: 3}
 --- !u!114 &4586221713870322839
 MonoBehaviour:
   m_ObjectHideFlags: 0

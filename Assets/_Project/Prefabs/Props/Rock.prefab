@@ -193,6 +193,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _displayName: rock
   _canStow: 1
+  _icon: {fileID: 21300000, guid: 4aeefc19722b12e94a30ecb41d1fcd86, type: 3}
 --- !u!114 &3328000962472248358
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -115,6 +115,7 @@ namespace FireDemo.EditorTools
             SetRef(debris, "_config", debrisConfig);
             SetRef(debris, "_fragmentPrefab", propPrefabs[PropPrefabBuilder.WoodFragmentKey].GetComponent<NetworkObject>());
             BuildUi(bootstrap, context, fire);
+            HudBuilder.Build();
             MainMenuBuilder.BuildMenu();
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -481,37 +482,9 @@ namespace FireDemo.EditorTools
             gaugeImage.raycastTarget = false;
             gaugeRoot.gameObject.SetActive(false);
 
-            // Здоров'я і захист костюма — зліва внизу; повідомлення гравцю — під прицілом.
-            var vitals = new GameObject("Vitals", typeof(RectTransform)).GetComponent<RectTransform>();
-            vitals.SetParent(root, false);
-            vitals.anchorMin = vitals.anchorMax = vitals.pivot = Vector2.zero;
-            vitals.anchoredPosition = new Vector2(30f, 30f);
-            vitals.sizeDelta = new Vector2(320f, 60f);
-            var healthFill = HudBar(vitals, "Health", new Vector2(0f, 34f), new Color(0.85f, 0.2f, 0.2f));
-            var protectionFill = HudBar(vitals, "SuitProtection", new Vector2(0f, 0f), new Color(0.25f, 0.7f, 1f));
+            // Смужки здоров'я й костюма та слоти інвентаря будує HudBuilder; повідомлення гравцю — під прицілом.
             var playerMessage = HudText(root, "PlayerMessage", 28, font, new Vector2(0.5f, 0.5f), new Vector2(0f, -150f),
                 new Vector2(1200f, 50f), TextAnchor.MiddleCenter);
-
-            // Інвентар — 3 слоти справа внизу.
-            var inventory = new GameObject("Inventory", typeof(RectTransform)).GetComponent<RectTransform>();
-            inventory.SetParent(root, false);
-            inventory.anchorMin = inventory.anchorMax = inventory.pivot = new Vector2(1f, 0f);
-            inventory.anchoredPosition = new Vector2(-30f, 30f);
-            inventory.sizeDelta = new Vector2(3 * 150f + 2 * 8f, 56f);
-            var slotBackgrounds = new Image[3];
-            var slotLabels = new Text[3];
-            for (int i = 0; i < 3; i++)
-            {
-                var slot = new GameObject($"Slot{i + 1}", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
-                slot.SetParent(inventory, false);
-                slot.anchorMin = slot.anchorMax = slot.pivot = Vector2.zero;
-                slot.anchoredPosition = new Vector2(i * 158f, 0f);
-                slot.sizeDelta = new Vector2(150f, 56f);
-                slotBackgrounds[i] = slot.GetComponent<Image>();
-                slotBackgrounds[i].color = new Color(0f, 0f, 0f, 0.55f);
-                slotBackgrounds[i].raycastTarget = false;
-                slotLabels[i] = HudText(slot, "Label", 20, font, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(140f, 50f), TextAnchor.MiddleCenter);
-            }
 
             var resultsPanel = CreatePanel(root, "ResultsPanel", new Vector2(520f, 240f));
             var resultsText = CreateLabel(resultsPanel, "ResultsText", "", 34, font);
@@ -533,38 +506,7 @@ namespace FireDemo.EditorTools
             SetRef(hud, "_resultsPanel", resultsPanel.gameObject);
             SetRef(hud, "_resultsText", resultsText);
             SetRef(hud, "_fire", fire);
-            SetRef(hud, "_vitalsRoot", vitals.gameObject);
-            SetRef(hud, "_healthFill", healthFill);
-            SetRef(hud, "_protectionFill", protectionFill);
             SetRef(hud, "_playerMessage", playerMessage);
-            SetRef(hud, "_inventoryRoot", inventory.gameObject);
-            SetRefs(hud, "_slotBackgrounds", slotBackgrounds);
-            SetRefs(hud, "_slotLabels", slotLabels);
-        }
-
-        /// <summary>Смужка (фон + заливка, pivot зліва): повертає заливку, масштаб по X = значення.</summary>
-        static RectTransform HudBar(RectTransform parent, string name, Vector2 position, Color color)
-        {
-            var bg = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
-            bg.SetParent(parent, false);
-            bg.anchorMin = bg.anchorMax = bg.pivot = Vector2.zero;
-            bg.anchoredPosition = position;
-            bg.sizeDelta = new Vector2(320f, 22f);
-            var bgImage = bg.GetComponent<Image>();
-            bgImage.color = new Color(0f, 0f, 0f, 0.55f);
-            bgImage.raycastTarget = false;
-
-            var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
-            fill.SetParent(bg, false);
-            fill.anchorMin = Vector2.zero;
-            fill.anchorMax = Vector2.one;
-            fill.pivot = new Vector2(0f, 0.5f);
-            fill.offsetMin = new Vector2(3f, 3f);
-            fill.offsetMax = new Vector2(-3f, -3f);
-            var fillImage = fill.GetComponent<Image>();
-            fillImage.color = color;
-            fillImage.raycastTarget = false;
-            return fill;
         }
 
         static Text HudText(Transform parent, string name, int size, Font font, Vector2 anchor, Vector2 position,

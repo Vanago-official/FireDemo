@@ -26,5 +26,8 @@ namespace FireDemo.Core
 
         /// <summary>Назва предмета в слоті, або порожньо.</summary>
         string SlotLabel(int index);
+
+        /// <summary>Іконка предмета в слоті, або null.</summary>
+        UnityEngine.Sprite SlotIcon(int index);
     }
 }

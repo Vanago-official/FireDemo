@@ -18,6 +18,8 @@ namespace FireDemo.Interaction
         [SerializeField] string _displayName = "item";
         [Tooltip("Лягає в інвентар. Шланг і кінець дроту — ні: їх носять лише в руках.")]
         [SerializeField] bool _canStow = true;
+        [Tooltip("Іконка для слота інвентаря в HUD (рендерить FireDemo/Build HUD).")]
+        [SerializeField] Sprite _icon;
 
         readonly NetworkVariable<bool> _isHeld = new();
         readonly NetworkVariable<Vector3> _holdLocalPosition = new();
@@ -40,6 +42,7 @@ namespace FireDemo.Interaction
         IReleaseHandler[] _releaseHandlers;
 
         public string DisplayName => _displayName;
+        public Sprite Icon => _icon;
         public bool IsHeld => _isHeld.Value;
         public bool CanStow => _canStow;
 
