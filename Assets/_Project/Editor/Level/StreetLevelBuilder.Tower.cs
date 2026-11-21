@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FireDemo.Fire;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -65,6 +66,7 @@ namespace FireDemo.EditorTools
         // Поточний поверх, що будується: група і висота підлоги (для коротких викликів F/L нижче).
         Transform _floorGroup, _furnitureGroup;
         float _floorY;
+        bool _fireFloor;
 
         void BuildTower()
         {
@@ -102,6 +104,7 @@ namespace FireDemo.EditorTools
             float y = _floorY;
             var plan = PlanFor(floor);
             bool fire = IsFireFloor(floor);
+            _fireFloor = fire;
             _roomWall = WallMaterial(plan);
 
             Slab(group, floor);
@@ -905,6 +908,9 @@ namespace FireDemo.EditorTools
             instance.transform.localPosition = new Vector3(-bounds.center.x, -bounds.min.y, -bounds.center.z);
             foreach (var t in instance.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
             root.isStatic = true;
+            // На поверхах з вогнем статичні меблі горять (вузли FireSystem) і не зливаються в меш поверху.
+            var fireMaterial = _fireFloor ? FireMaterialPresets.ForModel(model) : null;
+            if (fireMaterial != null) root.AddComponent<Flammable>().Setup(fireMaterial);
             bool small = bounds.size.y < 0.25f || lift > 0f;
             if (collider && !small)
             {

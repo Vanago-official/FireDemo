@@ -224,6 +224,70 @@ namespace FireDemo.Tests.Fire
             Assert.AreEqual(0f, grid.Heat(1));
         }
 
+        [Test]
+        public void SetNode_GivesSlotMaterialAndScaledFuel()
+        {
+            var grid = Chain(2, materials: new FireMaterial[] { _wood, null });
+            Assert.IsFalse(grid.IsFlammable(1));
+            grid.SetNode(1, _wood, 2f, new Vector3(1f, 0f, 0f), 0.5f);
+            Assert.IsTrue(grid.IsFlammable(1));
+            Assert.AreEqual(_wood.Fuel * 2f, grid.Fuel(1));
+        }
+
+        [Test]
+        public void TransientEdge_CarriesHeat_UntilReplaced()
+        {
+            // Два вузли без сталих зв'язків: предмет на палаючій клітинці.
+            var positions = new[] { Vector3.zero, new Vector3(0f, 0.5f, 0f) };
+            var grid = new FireGrid(_config, positions, new[] { _wood, _wood }, new List<FireEdge>());
+            grid.Ignite(0);
+            Run(grid, 2f);
+            Assert.AreEqual(0f, grid.Heat(1), "Без зв'язку тепло не йде");
+
+            grid.SetTransientEdges(new List<FireEdge> { new() { A = 1, B = 0, Weight = 1f } });
+            Run(grid, 3f);
+            Assert.AreEqual(FireNodeState.Burning, grid.State(1), "Зв'язок у будь-якому напрямку");
+        }
+
+        [Test]
+        public void MovedBurningNode_IgnitesNewPlace()
+        {
+            // 0 — палаючий предмет, 1 і 2 — клітинки; предмет перенесли від 1 до 2.
+            var positions = new[] { Vector3.zero, new Vector3(-5f, 0f, 0f), new Vector3(5f, 0f, 0f) };
+            var grid = new FireGrid(_config, positions, new[] { _wood, _wood, _wood }, new List<FireEdge>());
+            grid.Ignite(0);
+            grid.SetPosition(0, new Vector3(5f, 0.5f, 0f));
+            grid.SetTransientEdges(new List<FireEdge> { new() { A = 0, B = 2, Weight = 1f } });
+            Run(grid, 4f);
+            Assert.AreEqual(FireNodeState.Burning, grid.State(2));
+            Assert.AreEqual(FireNodeState.Intact, grid.State(1));
+        }
+
+        [Test]
+        public void Cooling_ReachesBigObject_ByItsRadius()
+        {
+            var grid = Chain(1);
+            grid.SetShape(0, 1f, 1.5f);
+            grid.Ignite(0);
+            var result = grid.ApplyCooling(new Vector3(1.8f, 0f, 0f), 0.5f, 1f);
+            Assert.AreEqual(1, result.Extinguished);
+        }
+
+        [Test]
+        public void EncodeWord_CarriesChar()
+        {
+            var grid = Chain(1);
+            grid.Ignite(0);
+            Run(grid, 6f);
+            var view = FireGrid.DecodeView(grid.EncodeWord(0));
+            Assert.AreEqual(FireNodeState.Burning, view.State);
+            Assert.AreEqual(grid.Char01(0), view.Char, 1f / FireGrid.CharLevels);
+            Assert.Greater(view.Char, 0.2f);
+
+            Run(grid, 60f);
+            Assert.AreEqual(1f, FireGrid.DecodeView(grid.EncodeWord(0)).Char, 1e-4f, "Згоріле — повністю обвуглене");
+        }
+
         [TestCase(FireNodeState.Intact, 0f, false, 0f, false)]
         [TestCase(FireNodeState.Intact, 0f, false, 0.6f, true)]
         [TestCase(FireNodeState.BurntOut, 0f, false, 0f, true)]

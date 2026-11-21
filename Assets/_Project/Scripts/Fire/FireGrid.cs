@@ -32,6 +32,8 @@ namespace FireDemo.Fire
         public float Heat;
         public bool Wet;
         public bool Electrical;
+        /// <summary>Скільки вже згоріло 0..1 (обвуглення).</summary>
+        public float Char;
     }
 
     /// <summary>Зв'язок двох вузлів для передачі тепла.</summary>
@@ -45,9 +47,10 @@ namespace FireDemo.Fire
     }
 
     /// <summary>
-    /// Чиста логіка вогню на графі вузлів (клітинки території): тепло, займання, поширення сусідам
+    /// Чиста логіка вогню на графі вузлів (клітинки території, предмети): тепло, займання, поширення сусідам
     /// (вгору — сильніше), вигоряння, вологість, охолодження. Без Unity-об'єктів сцени — тестується в EditMode.
-    /// Як горить вузол — його <see cref="FireMaterial"/>.
+    /// Як горить вузол — його <see cref="FireMaterial"/> × множник палива (розмір предмета).
+    /// Сталі зв'язки задаються в конструкторі; зв'язки рухомих предметів — щотіку (<see cref="SetTransientEdges"/>).
     /// </summary>
     public sealed class FireGrid
     {
@@ -55,6 +58,8 @@ namespace FireDemo.Fire
         public const int IntensityLevels = 16;
         /// <summary>Кількість рівнів нагріву цілого вузла при передачі по мережі.</summary>
         public const int HeatLevels = 8;
+        /// <summary>Кількість рівнів обвуглення при передачі по мережі.</summary>
+        public const int CharLevels = 16;
 
         // Байт стану: 0..15 — цілий (нагрів 0..7, +8 мокрий), 16/17 — вигорів (сухий/мокрий),
         // 32..47 — горить, 48..63 — горить електричний вогонь.
@@ -66,6 +71,9 @@ namespace FireDemo.Fire
         readonly FireConfig _config;
         readonly Vector3[] _positions;
         readonly FireMaterial[] _materials;
+        readonly float[] _maxFuel;
+        readonly float[] _radius;
+        readonly List<FireEdge> _transient = new();
         readonly FireEdge[] _edges;
         readonly int[][] _adjacency;
         readonly Func<int, bool> _isEdgeBlocked;
@@ -80,7 +88,7 @@ namespace FireDemo.Fire
         readonly sbyte[] _edgeBlocked;
         readonly List<int> _burning = new();
 
-        /// <param name="positions">Позиції вузлів.</param>
+        /// <param name="positions">Позиції вузлів (масив належить сітці; рухомі вузли — через <see cref="SetPosition"/>).</param>
         /// <param name="materials">Матеріал кожного вузла (null — не горить).</param>
         /// <param name="edges">Зв'язки між вузлами.</param>
         /// <param name="isEdgeBlocked">Чи заважає щось на динамічному зв'язку (індекс у <paramref name="edges"/>).</param>
@@ -91,6 +99,9 @@ namespace FireDemo.Fire
             _positions = positions;
             _materials = materials;
             int n = positions.Length;
+            _maxFuel = new float[n];
+            _radius = new float[n];
+            for (int i = 0; i < n; i++) _maxFuel[i] = materials[i] != null ? materials[i].Fuel : 0f;
             _fuel = new float[n];
             _heat = new float[n];
             _intensity = new float[n];
@@ -127,14 +138,18 @@ namespace FireDemo.Fire
         public float Heat(int i) => _heat[i];
         public float Fuel(int i) => _fuel[i];
         public float Wetness(int i) => _wetness[i];
-        public bool IsFlammable(int i) => _materials[i] != null && _materials[i].Flammable;
+        public float MaxFuel(int i) => _maxFuel[i];
+        public float Radius(int i) => _radius[i];
+        public bool IsFlammable(int i) => _maxFuel[i] > 0f;
+
+        /// <summary>Скільки вже згоріло 0..1.</summary>
+        public float Char01(int i) => _maxFuel[i] > 0f ? 1f - _fuel[i] / _maxFuel[i] : 0f;
         public int BurningCount => _burning.Count;
 
         /// <summary>Електричний вузол (поруч живе джерело струму). Задає власник симуляції.</summary>
         public bool IsElectrical(int i) => _electrical[i];
         public void SetElectrical(int i, bool value) => _electrical[i] = value;
 
-        float MaxFuel(int i) => _materials[i] != null ? _materials[i].Fuel : 0f;
         float Ignition(int i) => _materials[i] != null ? _materials[i].IgnitionHeat : 1f;
 
         /// <summary>Усі вузли цілі, з повним паливом, холодні й сухі.</summary>
@@ -144,11 +159,53 @@ namespace FireDemo.Fire
             for (int i = 0; i < Count; i++)
             {
                 _state[i] = FireNodeState.Intact;
-                _fuel[i] = MaxFuel(i);
-                _heat[i] = 0f;
-                _intensity[i] = 0f;
-                _wetness[i] = 0f;
+                ResetState(i);
             }
+            _transient.Clear();
+        }
+
+        void ResetState(int i)
+        {
+            _state[i] = FireNodeState.Intact;
+            _fuel[i] = _maxFuel[i];
+            _heat[i] = 0f;
+            _intensity[i] = 0f;
+            _wetness[i] = 0f;
+            _electrical[i] = false;
+        }
+
+        /// <summary>
+        /// Перепризначити вузол (слот рухомого предмета): матеріал, множник палива, позиція, радіус.
+        /// Стан — з нуля. Матеріал null — слот порожній (не горить).
+        /// </summary>
+        public void SetNode(int i, FireMaterial material, float fuelScale, Vector3 position, float radius)
+        {
+            _materials[i] = material;
+            _maxFuel[i] = material != null ? material.Fuel * Mathf.Max(0f, fuelScale) : 0f;
+            _positions[i] = position;
+            _radius[i] = Mathf.Max(0f, radius);
+            _burning.Remove(i);
+            ResetState(i);
+        }
+
+        /// <summary>Множник палива й радіус сталого вузла (предмет у сцені). Стан — з нуля.</summary>
+        public void SetShape(int i, float fuelScale, float radius)
+        {
+            _maxFuel[i] = _materials[i] != null ? _materials[i].Fuel * Mathf.Max(0f, fuelScale) : 0f;
+            _radius[i] = Mathf.Max(0f, radius);
+            _burning.Remove(i);
+            ResetState(i);
+        }
+
+        /// <summary>Нова позиція рухомого вузла.</summary>
+        public void SetPosition(int i, Vector3 position) => _positions[i] = position;
+
+        /// <summary>Зв'язки рухомих предметів на цей тік (замінюють попередні).</summary>
+        public void SetTransientEdges(IReadOnlyList<FireEdge> edges)
+        {
+            _transient.Clear();
+            if (edges == null) return;
+            for (int e = 0; e < edges.Count; e++) _transient.Add(edges[e]);
         }
 
         /// <summary>Підпалити вузол. Лише цілий, сухий вузол з паливом.</summary>
@@ -173,18 +230,19 @@ namespace FireDemo.Fire
             // 1. Вогонь гріє цілих сусідів, якщо між ними нічого немає; вгору — сильніше.
             foreach (int i in _burning)
             {
-                var material = _materials[i];
-                float output = _config.SpreadHeat * _intensity[i] * (material != null ? material.HeatOutput : 1f);
                 foreach (int e in _adjacency[i])
                 {
                     var edge = _edges[e];
                     int j = edge.A == i ? edge.B : edge.A;
-                    if (_state[j] != FireNodeState.Intact || !IsFlammable(j)) continue;
+                    if (!CanReceive(j)) continue;
                     if (edge.Dynamic && IsBlocked(e)) continue;
-                    float gain = output * edge.Weight;
-                    if (_positions[j].y > _positions[i].y + 0.5f) gain *= _config.UpwardMultiplier;
-                    _heatGain[j] += gain;
+                    Transfer(i, j, edge.Weight);
                 }
+            }
+            foreach (var edge in _transient)
+            {
+                if (_state[edge.A] == FireNodeState.Burning && CanReceive(edge.B)) Transfer(edge.A, edge.B, edge.Weight);
+                else if (_state[edge.B] == FireNodeState.Burning && CanReceive(edge.A)) Transfer(edge.B, edge.A, edge.Weight);
             }
 
             // 2. Оновлення вузлів.
@@ -219,10 +277,20 @@ namespace FireDemo.Fire
             _burning.RemoveAll(i => _state[i] != FireNodeState.Burning);
         }
 
+        bool CanReceive(int j) => _state[j] == FireNodeState.Intact && IsFlammable(j);
+
+        void Transfer(int from, int to, float weight)
+        {
+            var material = _materials[from];
+            float gain = _config.SpreadHeat * _intensity[from] * (material != null ? material.HeatOutput : 1f) * weight;
+            if (_positions[to].y > _positions[from].y + 0.3f) gain *= _config.UpwardMultiplier;
+            _heatGain[to] += gain;
+        }
+
         void TickBurning(int i, float dt)
         {
             var material = _materials[i];
-            float maxFuel = MaxFuel(i);
+            float maxFuel = _maxFuel[i];
             // Догоряння: на останній частці палива вогонь слабне разом з ним.
             float cap = Mathf.Clamp01(_fuel[i] / Mathf.Max(0.001f, maxFuel * _config.BurnoutFraction));
             float growth = material != null ? material.Growth : 0.1f;
@@ -262,7 +330,12 @@ namespace FireDemo.Fire
             float wet = amount * _config.WetPerCooling(agent);
             for (int i = 0; i < Count; i++)
             {
-                if ((_positions[i] - point).sqrMagnitude > sqr) continue;
+                if (_radius[i] > 0f)
+                {
+                    float reach = radius + _radius[i];
+                    if ((_positions[i] - point).sqrMagnitude > reach * reach) continue;
+                }
+                else if ((_positions[i] - point).sqrMagnitude > sqr) continue;
                 result.NodesHit++;
                 switch (_state[i])
                 {
@@ -297,7 +370,8 @@ namespace FireDemo.Fire
             for (int i = 0; i < Count; i++)
             {
                 if (ignitableOnly && (_state[i] != FireNodeState.Intact || _fuel[i] <= 0f || _wetness[i] > 0f)) continue;
-                float sqr = (_positions[i] - point).sqrMagnitude;
+                float d = Mathf.Max(0f, Vector3.Distance(_positions[i], point) - _radius[i]);
+                float sqr = d * d;
                 if (sqr <= bestSqr)
                 {
                     bestSqr = sqr;
@@ -308,6 +382,21 @@ namespace FireDemo.Fire
         }
 
         // ---------- Мережеве кодування ----------
+
+        /// <summary>Стан вузла + обвуглення (старший байт, 0..15) — для мережі.</summary>
+        public ushort EncodeWord(int i)
+        {
+            int level = Mathf.Clamp(Mathf.RoundToInt(Char01(i) * (CharLevels - 1)), 0, CharLevels - 1);
+            if (_state[i] == FireNodeState.BurntOut) level = CharLevels - 1;
+            return (ushort)(Encode(i) | (level << 8));
+        }
+
+        public static FireNodeView DecodeView(ushort word)
+        {
+            var view = DecodeView((byte)(word & 0xFF));
+            view.Char = (word >> 8) / (float)(CharLevels - 1);
+            return view;
+        }
 
         /// <summary>Стан вузла в один байт (див. коментар до констант).</summary>
         public byte Encode(int i)

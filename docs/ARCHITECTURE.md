@@ -17,7 +17,7 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
   до ядра через інтерфейси (`IInteractable`, `IReleaseHandler`, `ITool`, `IToolGauge`, `IContinuousAimTool`, `IHandsBlocker`,
   `IMovementModifier`, `IMovementConstraint`, `IMovementPush`, `ILookDisturbance`, `IRagdollForce`, `ILocalPlayerStatus`) і події `GameEvents`.
 - **Фічі** можуть залежати від ядра і від інших фіч, але без циклів:
-  `Health → Fire`, `Water → Fire`, `Rope → Player`, `Electric → Fire, Water, Health, Rope`, `Extinguish → Fire, Water, Electric, Health`, `Hose → Extinguish, Fire, Water, Electric, Health, Rope`, `Axe → Health, Hose`, `Impact → Health, Axe`, `Avatar → Player, Interaction, Health, Impact`.
+  `Health → Fire`, `Water → Fire`, `Rope → Player`, `Electric → Fire, Water, Health, Rope`, `Extinguish → Fire, Water, Electric, Health`, `Hose → Extinguish, Fire, Water, Electric, Health, Rope`, `Axe → Health, Hose, Fire`, `Impact → Health, Axe`, `Avatar → Player, Interaction, Health, Impact`.
 - `UI` читає дані через `GameContext` та інтерфейси; посилання на системи фіч (напр. `FireSystem`) — серіалізовані поля.
 
 ## Мережа (Netcode for GameObjects 2.x)
@@ -52,7 +52,9 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 | `IPromptProvider` | Interaction | Підказка компонента гравця під прицілом (напр. `RopeGrabber`) |
 | `InventoryState` / `InventoryRules` | Interaction | Інвентар 3 слоти: стан у `PlayerInteractor` (`NetworkVariable`), правила підбору й перемикання — чиста логіка |
 | `ITool` / `ToolHolder` | Tools | Інструмент у руках: `UsageHint`, `Equip/Unequip`, `Primary/Secondary Start/Stop`, `AimUpdated` |
-| `FireSystem` (+ `FireGrid`, `FireCellLayout`, `FireArea`, `FireMaterial`, `FireVfx`) | Fire | Територія вогню: зони `FireArea` → клітинки 0.9 м (вузли), тепло, поширення (стіни блокують, двері — динамічно, вгору сильніше), вологість, вигоряння, гасіння `ApplyCooling(…, agent)`; стан клітинки — 1 байт у `NetworkList<byte>` |
+| `FireSystem` (+ `FireGrid`, `FireCellLayout`, `FireCoupling`, `FireArea`, `FireMaterial`, `FireVfx`) | Fire | Вузли вогню: клітинки території (`FireArea` → 0.9 м), сталі предмети (`Flammable` без фізики: меблі, двері), фізичні предмети (`FlammableBody`, слот сітки); тепло, поширення (стіни блокують, двері — динамічно, вгору сильніше), вологість, вигоряння, гасіння `ApplyCooling(…, agent)`; стан — 2 байти (стан + обвуглення) у `NetworkList<ushort>` / `NetworkVariable<ushort>` |
+| `Flammable`, `FlammableBody`, `FireCharring` | Fire | Предмет, що горить (матеріал, паливо з габаритів); мережевий стан фізичного; локальний вигляд — обвуглення, жар, попіл |
+| `BreakWhenBurnt` | Axe | Згоріле ламке (двері) розвалюється |
 | `PlayerHealth`, `PlayerCarrier`, `HealthSystem` | Health | Здоров'я, нокдаун, захист костюма, перенесення до швидкої, поразка |
 | `PuddleSystem` (+ `PuddleSimulation`, `PuddleVfx`) | Water | Калюжі: розтікання, гасіння вогню; `NetworkList<PuddleState>` |
 | `ElectricSystem` | Electric | Живі джерела → наелектризовані калюжі, електричний вогонь, удари струмом |

@@ -68,7 +68,7 @@ namespace FireDemo.Fire
                 _lights[i] = light;
             }
 
-            _scorches = new GameObject[_fire.NodeCount];
+            _scorches = new GameObject[_fire.CellCount];
         }
 
         void Update()
@@ -94,7 +94,7 @@ namespace FireDemo.Fire
             {
                 var state = _fire.GetNodeState(i, out _);
                 if (state == FireNodeState.Burning) _burning.Add(i);
-                SetScorch(i, state == FireNodeState.BurntOut);
+                if (i < _fire.CellCount) SetScorch(i, state == FireNodeState.BurntOut);
             }
 
             // Найближчі до камери отримують ефекти.
@@ -117,9 +117,10 @@ namespace FireDemo.Fire
                     if (flame == null) break;
                     flame.Node = node;
                     _byNode[node] = flame;
-                    flame.System.transform.position = _fire.NodePosition(node);
                     flame.System.Play(true);
                 }
+                // Предмети рухаються — полум'я за ними.
+                flame.System.transform.position = _fire.NodePosition(node);
                 _fire.GetNodeState(node, out float intensity, out bool electrical);
                 if (flame.Electrical != electrical)
                 {

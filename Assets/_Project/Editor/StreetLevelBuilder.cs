@@ -381,6 +381,20 @@ namespace FireDemo.EditorTools
             var renderers = DoorDetails(leaf.transform.Find("Hinge"), mesh.transform, glazed, panels: material != _glassDoor);
             renderers.Insert(0, mesh);
             AddBreakable(leaf, "door", 3, renderers.ToArray(), mesh.GetComponent<Collider>(), _woodChips, fragments: 5);
+
+            // Дерев'яні двері на поверхах з вогнем горять; згорілі — розвалюються (і пропускають вогонь далі).
+            if (!glazed && material != _glassDoor && IsFireFloor(Mathf.RoundToInt(y / _config.FloorHeight) + 1))
+            {
+                var flammable = leaf.AddComponent<Flammable>();
+                flammable.Setup(FireMaterialPresets.Wood);
+                Set(flammable, so =>
+                {
+                    var list = so.FindProperty("_renderers");
+                    list.arraySize = renderers.Count;
+                    for (int i = 0; i < renderers.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = renderers[i];
+                });
+                leaf.AddComponent<BreakWhenBurnt>();
+            }
         }
 
         // Статичне скло в прорізі (з колайдером — не випасти з 7-го поверху).

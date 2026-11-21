@@ -4,6 +4,7 @@ using FireDemo.Electric;
 using FireDemo.Extinguish;
 using FireDemo.Interaction;
 using FireDemo.Water;
+using FireDemo.Fire;
 using Unity.Netcode;
 using UnityEditor;
 using UnityEngine;
@@ -753,6 +754,7 @@ namespace FireDemo.EditorTools
                 if (!r.gameObject.isStatic || !r.enabled) continue;
                 if (r.GetComponentInParent<NetworkObject>(true) != null || r.GetComponentInParent<Rigidbody>(true) != null) continue;
                 if (r.GetComponentInParent<WaterSource>(true) != null || r.GetComponentInParent<SandSource>(true) != null) continue;
+                if (r.GetComponentInParent<Flammable>(true) != null) continue;
                 var filter = r.GetComponent<MeshFilter>();
                 if (filter == null || filter.sharedMesh == null) continue;
                 var materials = r.sharedMaterials;

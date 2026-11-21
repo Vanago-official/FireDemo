@@ -293,15 +293,33 @@ namespace FireDemo.Electric
         }
 
         // Проводка під струмом біля вогню коротить: іскри й нове вогнище далі вздовж кабелю.
+        // Шанс — на кабель, а не на кожну палаючу клітинку поруч: інакше густа сітка вогню коротила б у рази частіше.
+        readonly Dictionary<int, (int node, float t, int count)> _wireFires = new();
+
         void SpreadAlongWiring()
         {
             if (_building == null) return;
             float chance = _config.WireIgniteChancePerSecond * _config.TickInterval;
+            _wireFires.Clear();
             for (int i = 0; i < _fire.NodeCount; i++)
             {
                 if (_fire.GetNodeState(i, out _) != FireNodeState.Burning) continue;
-                var node = _fire.NodePosition(i);
-                if (!NearLiveWiring(node, out int run, out float t) || Random.value >= chance) continue;
+                if (!NearLiveWiring(_fire.NodePosition(i), out int run, out float t)) continue;
+                // Випадкова палаюча точка кабелю (резервуарна вибірка).
+                _wireFires.TryGetValue(run, out var entry);
+                entry.count++;
+                if (Random.Range(0, entry.count) == 0)
+                {
+                    entry.node = i;
+                    entry.t = t;
+                }
+                _wireFires[run] = entry;
+            }
+            foreach (var (run, entry) in _wireFires)
+            {
+                if (Random.value >= chance) continue;
+                var node = _fire.NodePosition(entry.node);
+                float t = entry.t;
                 var w = _building.GetRun(run);
                 var target = PowerRules.SpreadPoint(w.From, w.To, t, _config.WireSpreadDistance);
                 var floorPoint = new Vector3(target.x, node.y, target.z);

@@ -67,6 +67,40 @@ namespace FireDemo.Fire
         [Tooltip("Скільки вологості випаровує одиниця тепла, що надходить (вогонь поруч сушить).")]
         [Min(0f)] public float Evaporation = 0.5f;
 
+        [Header("Предмети")]
+        [Tooltip("Скільки фізичних предметів одночасно може брати участь у вогні (слоти сітки).")]
+        [Range(16, 1024)] public int MaxBodies = 384;
+
+        [Tooltip("Наскільки за межами габаритів по горизонталі предмет ще торкається клітинок підлоги, м.")]
+        [Min(0f)] public float CellReach = 0.25f;
+
+        [Tooltip("Клітинка нижче низу предмета не більше ніж на стільки — під ним (предмет на столі теж), м.")]
+        [Min(0f)] public float CellBelow = 1f;
+
+        [Tooltip("Вага зв'язку предмета з клітинкою під ним.")]
+        [Min(0f)] public float CellWeight = 0.5f;
+
+        [Tooltip("Найбільший проміжок між двома предметами, що ще гріють одне одного, м.")]
+        [Min(0f)] public float ObjectReach = 0.4f;
+
+        [Tooltip("Вага зв'язку двох предметів впритул.")]
+        [Min(0f)] public float ObjectWeight = 0.8f;
+
+        [Tooltip("Маса згорілого каркаса — частка початкової.")]
+        [Range(0.05f, 1f)] public float BurntMassFactor = 0.35f;
+
+        [Tooltip("Імпульс удару, від якого згорілий каркас розсипається, Н·с.")]
+        [Min(0f)] public float CrumbleImpulse = 6f;
+
+        public FireCouplingSettings Coupling => new()
+        {
+            CellReach = CellReach,
+            CellBelow = CellBelow,
+            CellWeight = CellWeight,
+            ObjectReach = ObjectReach,
+            ObjectWeight = ObjectWeight,
+        };
+
         [Header("Раунд")]
         [Tooltip("Скільки клітинок сервер підпалює на старті раунду (крім вступу).")]
         [Min(0)] public int SeedCount = 0;

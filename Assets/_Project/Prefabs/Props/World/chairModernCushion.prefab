@@ -16,6 +16,8 @@ GameObject:
   - component: {fileID: 1769488668689772085}
   - component: {fileID: 7149357480033086874}
   - component: {fileID: 2496941203715546156}
+  - component: {fileID: 9080915597821550007}
+  - component: {fileID: 2318191924952267951}
   m_Layer: 0
   m_Name: chairModernCushion
   m_TagString: Untagged
@@ -51,7 +53,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 1559981528
+  GlobalObjectIdHash: 1260734247
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -208,6 +210,34 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 5728235b5908a5d1aa1ada22b2f8df28, type: 2}
   _displayName: chair modern cushion
+--- !u!114 &9080915597821550007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5327956511388417255}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ae8a15bad61589aa9c960b96b6806ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Fire.Flammable
+  _material: {fileID: 11400000, guid: 6192d2dd41e75dc0893e76170c66ec0f, type: 2}
+  _fuelScale: 0
+  _renderers: []
+--- !u!114 &2318191924952267951
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5327956511388417255}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c06e6bd7be8cda5abd2795f8c05c7b4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!1 &9159737685653620001
 GameObject:
   m_ObjectHideFlags: 0

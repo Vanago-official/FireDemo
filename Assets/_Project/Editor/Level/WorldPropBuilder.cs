@@ -77,6 +77,13 @@ namespace FireDemo.EditorTools
             string display = Display(key);
             if (entry.Pickup) PropPrefabBuilder.AddPickup(root, _interaction, display, canStow: false);
             else PropPrefabBuilder.AddCarryable(root, _interaction, display);
+            // Горить — стан вогню на мережевому тілі (метал, кераміка, скло — ні).
+            var fireMaterial = FireMaterialPresets.ForModel(key);
+            if (fireMaterial != null)
+            {
+                root.AddComponent<FireDemo.Fire.Flammable>().Setup(fireMaterial);
+                root.AddComponent<FireDemo.Fire.FlammableBody>();
+            }
 
             GameObject prefab;
             try { prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{Folder}/{key}.prefab"); }

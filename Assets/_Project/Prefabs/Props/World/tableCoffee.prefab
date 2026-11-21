@@ -19,6 +19,8 @@ GameObject:
   - component: {fileID: 6089412123975250832}
   - component: {fileID: 451383771367691852}
   - component: {fileID: 350515264378619965}
+  - component: {fileID: 3750872270895882126}
+  - component: {fileID: 7716262625881116479}
   m_Layer: 0
   m_Name: tableCoffee
   m_TagString: Untagged
@@ -54,7 +56,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3002521972
+  GlobalObjectIdHash: 1783854425
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -279,6 +281,34 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 5728235b5908a5d1aa1ada22b2f8df28, type: 2}
   _displayName: table coffee
+--- !u!114 &3750872270895882126
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 941724154026870218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ae8a15bad61589aa9c960b96b6806ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Fire.Flammable
+  _material: {fileID: 11400000, guid: e66e6234147f8929fbf89968f546dbaf, type: 2}
+  _fuelScale: 0
+  _renderers: []
+--- !u!114 &7716262625881116479
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 941724154026870218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c06e6bd7be8cda5abd2795f8c05c7b4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!1 &2321166630858380395
 GameObject:
   m_ObjectHideFlags: 0

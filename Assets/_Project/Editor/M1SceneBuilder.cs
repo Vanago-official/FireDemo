@@ -357,7 +357,12 @@ namespace FireDemo.EditorTools
             FillPropSpawner(game.GetComponent<PropSpawner>(), prefabs, level.Find(StreetLevelBuilder.PropPointsName));
 
             var fireAreas = level.Find(StreetLevelBuilder.FireAreasName);
-            SetRefs(game.GetComponent<FireSystem>(), "_areas", fireAreas.GetComponentsInChildren<FireArea>());
+            var fireSystem = game.GetComponent<FireSystem>();
+            SetRefs(fireSystem, "_areas", fireAreas.GetComponentsInChildren<FireArea>());
+            SetRefs(fireSystem, "_staticObjects", level.GetComponentsInChildren<Flammable>(true));
+            if (!game.TryGetComponent<FireCharring>(out var charring)) charring = game.AddComponent<FireCharring>();
+            SetRef(charring, "_fire", fireSystem);
+            SetRef(charring, "_ashPrefab", FireVfxBuilder.BuildAsh());
 
             var water = level.Find(StreetLevelBuilder.WaterSourcesName).GetComponentsInChildren<WaterSource>();
             var health = game.GetComponent<HealthSystem>();
@@ -431,6 +436,13 @@ namespace FireDemo.EditorTools
             SetRef(fire, "_config", config);
             var areas = fireAreas != null ? fireAreas.GetComponentsInChildren<FireArea>() : new FireArea[0];
             SetRefs(fire, "_areas", areas);
+            // Сталі предмети, що горять (меблі без фізики, двері) — усі в рівні.
+            var level = fireAreas != null ? fireAreas.parent : null;
+            SetRefs(fire, "_staticObjects", level != null ? level.GetComponentsInChildren<Flammable>(true) : new Flammable[0]);
+
+            var charring = game.AddComponent<FireCharring>();
+            SetRef(charring, "_fire", fire);
+            SetRef(charring, "_ashPrefab", FireVfxBuilder.BuildAsh());
 
             var vfx = game.AddComponent<FireVfx>();
             SetRef(vfx, "_fire", fire);

@@ -80,6 +80,57 @@ namespace FireDemo.EditorTools
             return mat;
         }
 
+        const string AshPrefabPath = VfxRoot + "/FireAsh.prefab";
+
+        /// <summary>Хмарка попелу й вуглинок: згорілий каркас розсипався (програється одним спалахом).</summary>
+        public static ParticleSystem BuildAsh()
+        {
+            var texture = LoadOrCreateSoftCircle();
+            var material = ParticleMaterial("FireSmoke", texture, Color.white, additive: false);
+            var root = new GameObject("FireAsh");
+            try
+            {
+                var ash = root.AddComponent<ParticleSystem>();
+                var main = ash.main;
+                main.loop = false;
+                main.playOnAwake = false;
+                main.duration = 0.2f;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 2.6f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(0.3f, 1.6f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.35f);
+                main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.08f, 0.07f, 0.06f, 0.9f), new Color(0.35f, 0.33f, 0.3f, 0.7f));
+                main.gravityModifier = new ParticleSystem.MinMaxCurve(-0.05f, 0.6f);
+                main.simulationSpace = ParticleSystemSimulationSpace.World;
+                main.maxParticles = 80;
+
+                var emission = ash.emission;
+                emission.rateOverTime = 0f;
+                emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 70) });
+
+                var shape = ash.shape;
+                shape.shapeType = ParticleSystemShapeType.Box;
+                shape.scale = Vector3.one;
+
+                var colorOverLifetime = ash.colorOverLifetime;
+                colorOverLifetime.enabled = true;
+                colorOverLifetime.color = Fade(Color.white, Color.white, 1f);
+
+                var sizeOverLifetime = ash.sizeOverLifetime;
+                sizeOverLifetime.enabled = true;
+                sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 2f));
+
+                var renderer = root.GetComponent<ParticleSystemRenderer>();
+                renderer.sharedMaterial = material;
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                return PrefabUtility.SaveAsPrefabAsset(root, AshPrefabPath).GetComponent<ParticleSystem>();
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
         static ParticleSystem BuildFlamePrefab(Material flameMat, Material smokeMat)
         {
             var root = new GameObject("FireFlame");

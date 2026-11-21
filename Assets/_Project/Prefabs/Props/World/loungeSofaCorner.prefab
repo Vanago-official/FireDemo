@@ -15,6 +15,8 @@ GameObject:
   - component: {fileID: 1451018445573152660}
   - component: {fileID: 8603257966970706921}
   - component: {fileID: 8400751284454200881}
+  - component: {fileID: 4985954837700267561}
+  - component: {fileID: 6284433749231919110}
   m_Layer: 0
   m_Name: loungeSofaCorner
   m_TagString: Untagged
@@ -50,7 +52,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 1490075742
+  GlobalObjectIdHash: 2439464401
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -191,6 +193,34 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 5728235b5908a5d1aa1ada22b2f8df28, type: 2}
   _displayName: lounge sofa corner
+--- !u!114 &4985954837700267561
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1032345419314543160}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ae8a15bad61589aa9c960b96b6806ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Fire.Flammable
+  _material: {fileID: 11400000, guid: 6192d2dd41e75dc0893e76170c66ec0f, type: 2}
+  _fuelScale: 0
+  _renderers: []
+--- !u!114 &6284433749231919110
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1032345419314543160}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c06e6bd7be8cda5abd2795f8c05c7b4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!1 &7796866272153653036
 GameObject:
   m_ObjectHideFlags: 0
