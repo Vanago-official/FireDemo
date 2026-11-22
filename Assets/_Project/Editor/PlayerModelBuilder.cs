@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FireDemo.Avatar;
+using FireDemo.EditorTools;
 using FireDemo.Health;
 using FireDemo.Impact;
 using FireDemo.Interaction;
@@ -192,7 +193,16 @@ namespace FireDemo.Editor
         {
             string path = $"{MeshFolder}/{name}.asset";
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (mesh != null) return mesh;
+            if (mesh != null)
+            {
+                // Меші, створені до появи UV, — дописати (текстури тканини й шкіри).
+                if (mesh.uv.Length == 0)
+                {
+                    SurfaceTextureBaker.ApplyWorldUv(mesh, Matrix4x4.identity);
+                    EditorUtility.SetDirty(mesh);
+                }
+                return mesh;
+            }
             if (!AssetDatabase.IsValidFolder(MeshFolder)) AssetDatabase.CreateFolder(Root + "/Art", "Player");
             mesh = create();
             mesh.name = name;
@@ -265,6 +275,8 @@ namespace FireDemo.Editor
             mesh.SetTriangles(indices, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
+            // UV у метрах box-проєкцією (грані окремі) — під текстури тканини, шкіри, фарби.
+            SurfaceTextureBaker.ApplyWorldUv(mesh, Matrix4x4.identity);
             return mesh;
         }
     }

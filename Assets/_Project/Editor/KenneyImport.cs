@@ -11,6 +11,7 @@ namespace FireDemo.EditorTools
     /// <item>меню <b>FireDemo/Setup/Remap Kenney Materials</b> перепризначає вбудовані матеріали на власні URP Lit
     /// <c>Materials/Kenney/Kenney_&lt;назва&gt;.mat</c>: наявні — як є, нові — з приглушеним кольором оригіналу
     /// (проєкт у Gamma — кольори Kenney кислотні); текстурний «colormap» міських паків — URP Lit з цією текстурою.</item>
+    /// <item>меблям і природі (<see cref="BoxUvPacks"/>) — UV у метрах box-проєкцією, під текстури поверхонь.</item>
     /// </list>
     /// Уже налаштовані FBX (з .meta) не чіпає.
     /// </summary>
@@ -38,6 +39,47 @@ namespace FireDemo.EditorTools
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
             importer.importCameras = false;
             importer.importLights = false;
+        }
+
+        // Паки з однотонними матеріалами: їхні UV не розраховані на текстуру (розкид до десятків одиниць),
+        // тож при імпорті UV замінюються box-проєкцією в метрах — текстури поверхонь лягають рівно.
+        // Міські паки й машини мають свій colormap з правильними UV — їх не чіпаємо.
+        static readonly string[] BoxUvPacks = { "FurnitureKit", "NatureKit" };
+
+        void OnPostprocessModel(GameObject root)
+        {
+            if (!assetPath.StartsWith(KenneyRoot)) return;
+            string pack = assetPath.Substring(KenneyRoot.Length).Split('/')[0];
+            if (System.Array.IndexOf(BoxUvPacks, pack) < 0) return;
+            var toRoot = root.transform.worldToLocalMatrix;
+            foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (filter.sharedMesh == null) continue;
+                // В осях моделі (з урахуванням масштабу вузла) — однаково для інстансів будь-де у світі.
+                SurfaceTextureBaker.ApplyWorldUv(filter.sharedMesh, toRoot * filter.transform.localToWorldMatrix);
+            }
+        }
+
+        /// <summary>Переімпортувати паки з box-UV (після зміни правила проєкції).</summary>
+        [MenuItem("FireDemo/Setup/Reimport Kenney Box UV")]
+        public static void ReimportBoxUv()
+        {
+            int count = 0;
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (var pack in BoxUvPacks)
+                foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { KenneyRoot + pack }))
+                {
+                    AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(guid), ImportAssetOptions.ForceUpdate);
+                    count++;
+                }
+            }
+            finally
+            {
+                AssetDatabase.StopAssetEditing();
+            }
+            Debug.Log($"[Setup] Kenney box UV: reimported {count} models");
         }
 
         [MenuItem("FireDemo/Setup/Remap Kenney Materials")]

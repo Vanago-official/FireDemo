@@ -794,6 +794,8 @@ namespace FireDemo.EditorTools
                 var mesh = new Mesh { name = $"{group.name}_{material.name}", indexFormat = IndexFormat.UInt32 };
                 mesh.CombineMeshes(list.ToArray(), true, true);
                 mesh.RecalculateBounds();
+                // Текстуровані поверхні (дерево, плитка, штукатурка…) — UV у метрах, щоб не розтягувались.
+                if (SurfaceTextureBaker.IsSurfaceMaterial(material)) SurfaceTextureBaker.ApplyWorldUv(mesh, group.localToWorldMatrix);
                 _meshes.Add(mesh);
                 var go = new GameObject($"Combined_{material.name}");
                 go.transform.SetParent(group, false);

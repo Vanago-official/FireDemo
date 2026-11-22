@@ -136,8 +136,8 @@ namespace FireDemo.EditorTools
             _slab = Mat("Street_TowerSlab", new Color(0.48f, 0.45f, 0.42f));
             _accent = Mat("Greybox_Accent", new Color(0.50f, 0.53f, 0.58f));
             _leaf = Mat("Greybox_Door", new Color(0.55f, 0.45f, 0.38f));
-            _glass = Mat("Greybox_Window", new Color(0.62f, 0.72f, 0.82f));
-            _shopGlass = Mat("Street_ShopGlass", new Color(0.2f, 0.27f, 0.32f), 0.8f);
+            _glass = GlassMat("Greybox_Window", new Color(0.72f, 0.86f, 0.92f, 0.2f));
+            _shopGlass = GlassMat("Street_ShopGlass", new Color(0.55f, 0.7f, 0.75f, 0.28f), 0.8f);
             _dark = Mat("Greybox_Dark", new Color(0.12f, 0.12f, 0.14f));
             _indicator = Mat("Greybox_Indicator", new Color(0.2f, 1f, 0.3f));
             _metal = Mat("Street_Metal", new Color(0.25f, 0.27f, 0.29f), 0.5f);
@@ -146,12 +146,12 @@ namespace FireDemo.EditorTools
             _elevatorSteel = Mat("Tower_ElevatorSteel", new Color(0.62f, 0.64f, 0.66f), 0.6f);
             _stairMat = Mat("Tower_Stairs", new Color(0.55f, 0.53f, 0.5f));
             _signWhite = Mat("Tower_SignWhite", new Color(0.9f, 0.9f, 0.88f));
-            _railGlass = TransparentMat("Tower_RailGlass", new Color(0.62f, 0.78f, 0.82f, 0.3f));
+            _railGlass = GlassMat("Tower_RailGlass", new Color(0.62f, 0.82f, 0.86f, 0.22f));
             _escapeMetal = Mat("Tower_EscapeMetal", new Color(0.16f, 0.17f, 0.18f), 0.3f);
             _tankWood = Mat("Tower_TankWood", new Color(0.42f, 0.3f, 0.2f));
             _acUnit = Mat("Tower_AcUnit", new Color(0.78f, 0.78f, 0.76f), 0.3f);
-            _partitionGlass = TransparentMat("Tower_PartitionGlass", new Color(0.66f, 0.8f, 0.84f, 0.25f));
-            _glassDoor = TransparentMat("Tower_GlassDoor", new Color(0.55f, 0.7f, 0.76f, 0.4f));
+            _partitionGlass = GlassMat("Tower_PartitionGlass", new Color(0.7f, 0.86f, 0.9f, 0.18f));
+            _glassDoor = GlassMat("Tower_GlassDoor", new Color(0.6f, 0.8f, 0.86f, 0.22f));
             _mailbox = Mat("Tower_Mailbox", new Color(0.55f, 0.5f, 0.32f), 0.4f);
             _boiler = Mat("Tower_Boiler", new Color(0.7f, 0.25f, 0.18f), 0.3f);
             _planter = Mat("Tower_Planter", new Color(0.4f, 0.38f, 0.36f));
@@ -1436,18 +1436,27 @@ namespace FireDemo.EditorTools
             return material;
         }
 
-        /// <summary>Прозорий URP Lit (скло огороджень і перегородок). Налаштування застосовуються і до наявного матеріалу.</summary>
-        static Material TransparentMat(string name, Color color)
+        /// <summary>
+        /// Скло (вікна, двері, перегородки, огородження) на шейдері FireDemo/Glass: прозоре в лоб,
+        /// з відбиттями під кутом. Шейдер і колір застосовуються і до наявного матеріалу.
+        /// </summary>
+        /// <param name="color">rgb — відтінок, a — прозорість, коли дивишся в лоб.</param>
+        internal static Material GlassMat(string name, Color color, float reflectivity = 0.6f)
         {
-            var material = Mat(name, color, 0.9f);
-            material.SetColor("_BaseColor", color);
-            material.SetFloat("_Surface", 1f);
-            material.SetFloat("_Blend", 0f);
-            material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-            material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-            material.SetFloat("_ZWrite", 0f);
-            material.SetOverrideTag("RenderType", "Transparent");
-            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            string path = $"{Root}/Materials/{name}.mat";
+            var shader = Shader.Find("FireDemo/Glass");
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+            if (material.shader != shader) material.shader = shader;
+            material.SetColor("_Tint", color);
+            material.SetFloat("_Reflectivity", reflectivity);
+            material.SetFloat("_EdgeAlpha", 0.5f);
+            material.SetFloat("_Smudge", 0.15f);
+            material.SetFloat("_MaxReflection", 0.45f);
             material.renderQueue = (int)RenderQueue.Transparent;
             EditorUtility.SetDirty(material);
             return material;
