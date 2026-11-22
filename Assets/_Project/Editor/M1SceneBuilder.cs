@@ -119,6 +119,7 @@ namespace FireDemo.EditorTools
             MainMenuBuilder.BuildMenu();
             // Post-processing, екранні ефекти (віньєтки, блискавки) і дуги струму на гравці.
             ScreenEffectsBuilder.Build();
+            AttachGlassShatter(gameState.gameObject, context);
             ScenarioBuilder.Attach(gameState.gameObject, level, context, fire, StreetLevelBuilder.LoadOrCreateConfig());
             // Звук: бібліотека, програвач, компоненти на префабах і в сцені.
             AudioBuilder.Apply();
@@ -386,6 +387,7 @@ namespace FireDemo.EditorTools
             MainMenuBuilder.BuildMenu();
             // Post-processing, екранні ефекти (віньєтки, блискавки) і дуги струму на гравці.
             ScreenEffectsBuilder.Build();
+            AttachGlassShatter(game, network.GetComponent<GameContext>());
             ScenarioBuilder.Attach(game, level, network.GetComponent<GameContext>(), game.GetComponent<FireSystem>(),
                 StreetLevelBuilder.LoadOrCreateConfig());
             AudioBuilder.Apply();
@@ -721,6 +723,15 @@ namespace FireDemo.EditorTools
                 if (cam != null && go.CompareTag("MainCamera")) return cam;
             }
             return null;
+        }
+
+        /// <summary>Локальні уламки скла (<see cref="GlassShatter"/>) на [Game]. Ідемпотентно.</summary>
+        static void AttachGlassShatter(GameObject game, GameContext context)
+        {
+            var config = LoadOrCreateAsset<GlassShatterConfig>(Root + "/Settings/GlassShatterConfig.asset");
+            if (!game.TryGetComponent<GlassShatter>(out var shatter)) shatter = game.AddComponent<GlassShatter>();
+            SetRef(shatter, "_config", config);
+            SetRef(shatter, "_context", context);
         }
 
         static T LoadOrCreateAsset<T>(string path) where T : ScriptableObject

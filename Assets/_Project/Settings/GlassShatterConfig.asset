@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b0b6055c4fb36a208197ac4ada22d59, type: 3}
+  m_Name: GlassShatterConfig
+  m_EditorClassIdentifier: FireDemo::FireDemo.Axe.GlassShatterConfig
+  MaxShards: 160
+  BaseRays: 5
+  RaysPerSquareMeter: 2
+  MaxRays: 12
+  ThreeRingsArea: 2.5
+  Thickness: 0.016
+  PushSpeed: {x: 1.2, y: 4.5}
+  RadialSpeed: 1.4
+  RandomSpeed: 0.5
+  Spin: 10
+  Density: 2500
+  MinMass: 0.02
+  MaxMass: 0.8
+  Lifetime: {x: 6, y: 9}
+  FadeTime: 0.6
+  TinkleSpeed: 1.3
+  MaxTinkles: 2

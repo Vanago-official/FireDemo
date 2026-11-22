@@ -18,7 +18,7 @@ GameObject:
   - component: {fileID: 6843744270737033475}
   - component: {fileID: 4135006196544457372}
   - component: {fileID: 4427028046616210358}
-  - component: {fileID: 6378614456504481022}
+  - component: {fileID: 5053255085417210410}
   m_Layer: 0
   m_Name: cabinetTelevision
   m_TagString: Untagged
@@ -54,7 +54,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3091469424
+  GlobalObjectIdHash: 1751475255
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -238,7 +238,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
   ShowTopMostFoldoutHeaderGroup: 1
---- !u!114 &6378614456504481022
+--- !u!114 &5053255085417210410
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -251,6 +251,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
   _metal: 0
+  _sound: 0
   _minImpactSpeed: 2.2
   _loudImpactSpeed: 9
   _teleportSpeed: 40

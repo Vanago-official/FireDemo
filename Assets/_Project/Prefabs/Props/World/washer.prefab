@@ -17,7 +17,7 @@ GameObject:
   - component: {fileID: 5939441040654918747}
   - component: {fileID: 3731462156229128126}
   - component: {fileID: 9096893368536333278}
-  - component: {fileID: 3716204818174596259}
+  - component: {fileID: 2174773493976554166}
   m_Layer: 0
   m_Name: washer
   m_TagString: Untagged
@@ -53,7 +53,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 1925741150
+  GlobalObjectIdHash: 2531968827
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -221,7 +221,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 5728235b5908a5d1aa1ada22b2f8df28, type: 2}
   _displayName: washer
---- !u!114 &3716204818174596259
+--- !u!114 &2174773493976554166
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -234,6 +234,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
   _metal: 0
+  _sound: 0
   _minImpactSpeed: 2.2
   _loudImpactSpeed: 9
   _teleportSpeed: 40

@@ -33,6 +33,9 @@ namespace FireDemo.EditorTools
             }
 
             foreach (var c in game.GetComponents<ExplosionFlash>()) Object.DestroyImmediate(c);
+            foreach (var c in game.GetComponents<BlastAftermath>()) Object.DestroyImmediate(c);
+            foreach (var c in game.GetComponents<FacadeBreach>()) Object.DestroyImmediate(c);
+            foreach (var c in game.GetComponents<BlastWindowBreaker>()) Object.DestroyImmediate(c);
             foreach (var c in game.GetComponents<CutsceneCamera>()) Object.DestroyImmediate(c);
             foreach (var c in game.GetComponents<ScenarioStage>()) Object.DestroyImmediate(c);
             foreach (var c in game.GetComponents<ScenarioPropHandoff>()) Object.DestroyImmediate(c);
@@ -98,6 +101,12 @@ namespace FireDemo.EditorTools
                 so.FindProperty("_screen").objectReferenceValue = screenFlash;
                 so.FindProperty("_boom").objectReferenceValue = boom;
             });
+
+            BuildBlastAnimation(explosion, director);
+            BuildAftermath(game, director, context);
+            BuildFacadeBreach(game, level, director, street);
+            BuildWindowBreaker(game, level, director, street, config, explosion);
+            BuildEmergencyVehicles(level, director);
 
             var camera = game.AddComponent<CutsceneCamera>();
             var cutscene = level.Find(StreetLevelBuilder.CutsceneName);
@@ -370,12 +379,23 @@ namespace FireDemo.EditorTools
             buzz.dopplerLevel = 0f;
             buzz.priority = 32;
 
+            var dive = root.gameObject.AddComponent<AudioSource>();
+            dive.playOnAwake = false;
+            dive.loop = false;
+            dive.spatialBlend = 0.3f;
+            dive.rolloffMode = AudioRolloffMode.Linear;
+            dive.minDistance = 40f;
+            dive.maxDistance = 500f;
+            dive.dopplerLevel = 0f;
+            dive.priority = 24;
+
             var drone = root.gameObject.AddComponent<ShahedDrone>();
             Set(drone, so =>
             {
                 so.FindProperty("_director").objectReferenceValue = director;
                 so.FindProperty("_propeller").objectReferenceValue = propeller;
                 so.FindProperty("_buzz").objectReferenceValue = buzz;
+                so.FindProperty("_dive").objectReferenceValue = dive;
             });
         }
 
@@ -403,13 +423,287 @@ namespace FireDemo.EditorTools
             var boom = soundGo.AddComponent<AudioSource>();
             boom.playOnAwake = false;
             boom.loop = false;
-            boom.spatialBlend = 0.25f;
+            // Майже «в голові»: вибух має бити на повну, де б не стояв гравець.
+            boom.spatialBlend = 0.1f;
             boom.rolloffMode = AudioRolloffMode.Linear;
             boom.minDistance = 30f;
             boom.maxDistance = 500f;
             boom.dopplerLevel = 0f;
             boom.priority = 16;
             return (light, boom);
+        }
+
+        // ---------- Анімація вибуху, оглушення, шматок фасаду ----------
+
+        /// <summary>Мультяшні клуби з контуром і кільце ударної хвилі (<see cref="BlastAnimator"/>) — біля точки вибуху.</summary>
+        static void BuildBlastAnimation(Transform point, ScenarioDirector director)
+        {
+            var old = point.Find("BlastAnimation");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var go = new GameObject("BlastAnimation");
+            go.transform.SetParent(point, false);
+            var animator = go.AddComponent<BlastAnimator>();
+            var puff = UnlitMaterial("BlastPuff", Color.white, cullFront: false);
+            var outline = UnlitMaterial("BlastOutline", Color.black, cullFront: true);
+            var ring = UnlitMaterial("BlastRing", new Color(1f, 0.95f, 0.8f), cullFront: false);
+            Set(animator, so =>
+            {
+                so.FindProperty("_director").objectReferenceValue = director;
+                so.FindProperty("_smokeMaterial").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(Root + "/VFX/FireSmoke.mat");
+                so.FindProperty("_puffMaterial").objectReferenceValue = puff;
+                so.FindProperty("_outlineMaterial").objectReferenceValue = outline;
+                so.FindProperty("_ringMaterial").objectReferenceValue = ring;
+            });
+        }
+
+        // Непрозорий unlit-матеріал URP (колір задає код через MaterialPropertyBlock). cullFront — для контуру (задні грані).
+        static Material UnlitMaterial(string name, Color color, bool cullFront)
+        {
+            string path = $"{Root}/VFX/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.SetColor("_BaseColor", color);
+            material.SetFloat("_Cull", cullFront ? (float)CullMode.Front : (float)CullMode.Back);
+            material.enableInstancing = true;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>Оглушення гравця (<see cref="BlastAftermath"/>) і 2D-джерело писку у вухах (оминає фільтр слухача).</summary>
+        static void BuildAftermath(GameObject game, ScenarioDirector director, GameContext context)
+        {
+            var old = game.transform.Find("EarRing");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var ringGo = new GameObject("EarRing");
+            ringGo.transform.SetParent(game.transform, false);
+            var ring = ringGo.AddComponent<AudioSource>();
+            ring.playOnAwake = false;
+            ring.loop = false;
+            ring.spatialBlend = 0f;
+            ring.bypassListenerEffects = true;
+            ring.priority = 20;
+
+            var aftermath = game.AddComponent<BlastAftermath>();
+            Set(aftermath, so =>
+            {
+                so.FindProperty("_director").objectReferenceValue = director;
+                so.FindProperty("_context").objectReferenceValue = context;
+                so.FindProperty("_earRing").objectReferenceValue = ring;
+            });
+        }
+
+        /// <summary>Шматок фасаду навколо вікна вибуху (<see cref="FacadeBreach"/>): шматки з рівня, рами вікна зникають разом зі стіною.</summary>
+        static void BuildFacadeBreach(GameObject game, Transform level, ScenarioDirector director, StreetConfig street)
+        {
+            var group = level.Find(StreetLevelBuilder.BlastBreachPathFor(street));
+            if (group == null)
+            {
+                Debug.LogWarning("[Setup] Blast breach not found");
+                return;
+            }
+            var chunks = group.GetComponentsInChildren<Rigidbody>(true);
+            var window = level.Find(StreetLevelBuilder.BlastWindowPathFor(street));
+            var hide = new System.Collections.Generic.List<Renderer>();
+            if (window != null) hide.AddRange(window.GetComponentsInChildren<Renderer>(true));
+            foreach (Transform piece in group)
+            {
+                if (piece.name.StartsWith(StreetLevelBuilder.BreachDustPrefix) && piece.TryGetComponent<Renderer>(out var dust)) hide.Add(dust);
+            }
+            // Димні хвости за шматками (без колайдерів, у світових координатах).
+            var smokeMat = AssetDatabase.LoadAssetAtPath<Material>(Root + "/VFX/FireSmoke.mat");
+            var trails = new ParticleSystem[chunks.Length];
+            for (int i = 0; i < chunks.Length; i++)
+            {
+                var old = chunks[i].transform.Find("DustTrail");
+                if (old != null) Object.DestroyImmediate(old.gameObject);
+                var trail = System(chunks[i].transform, "DustTrail", smokeMat, loop: true);
+                trail.transform.localScale = new Vector3(1f / Mathf.Max(0.01f, chunks[i].transform.lossyScale.x),
+                    1f / Mathf.Max(0.01f, chunks[i].transform.lossyScale.y), 1f / Mathf.Max(0.01f, chunks[i].transform.lossyScale.z));
+                Configure(trail, lifetime: (1.5f, 2.5f), speed: (0f, 0.4f), size: (0.5f, 1f), max: 40,
+                    color: (new Color(0.2f, 0.18f, 0.17f, 0.75f), new Color(0.45f, 0.42f, 0.38f, 0.6f)), gravity: -0.03f);
+                var emission = trail.emission;
+                emission.rateOverDistance = 1.5f;
+                var shape = trail.shape;
+                shape.enabled = false;
+                Grow(trail, 0.6f, 2.5f);
+                trails[i] = trail;
+            }
+
+            var breach = game.AddComponent<FacadeBreach>();
+            Set(breach, so =>
+            {
+                so.FindProperty("_director").objectReferenceValue = director;
+                SetArray(so.FindProperty("_chunks"), chunks);
+                SetArray(so.FindProperty("_hideOnBlast"), hide.ToArray());
+                SetArray(so.FindProperty("_trails"), trails);
+            });
+        }
+
+        /// <summary>Вікна (Breakable «window») у радіусі від точки вибуху, крім вікна вибуху — їх вибиває хвиля (<see cref="BlastWindowBreaker"/>).</summary>
+        static void BuildWindowBreaker(GameObject game, Transform level, ScenarioDirector director, StreetConfig street,
+            ScenarioConfig config, Transform explosion)
+        {
+            var blastWindow = level.Find(StreetLevelBuilder.BlastWindowPathFor(street));
+            var windows = new System.Collections.Generic.List<Object>();
+            foreach (var breakable in level.GetComponentsInChildren<Breakable>(true))
+            {
+                if (blastWindow != null && breakable.transform == blastWindow) continue;
+                if (new SerializedObject(breakable).FindProperty("_displayName").stringValue != "window") continue;
+                if (Vector3.Distance(breakable.Center, explosion.position) > config.WindowBreakRadius) continue;
+                windows.Add(breakable);
+            }
+            var breaker = game.AddComponent<BlastWindowBreaker>();
+            Set(breaker, so =>
+            {
+                so.FindProperty("_director").objectReferenceValue = director;
+                SetArray(so.FindProperty("_windows"), windows.ToArray());
+            });
+            Debug.Log($"[Setup] Blast breaks {windows.Count} nearby windows");
+        }
+
+        // Висота поверхні мешів машини над точкою (вертикальний промінь крізь трикутники); float.MinValue — якщо нічого.
+        // Саме трикутники, не вершини: у low-poly моделі вершин над потрібною точкою може не бути зовсім.
+        static float SurfaceHeight(Renderer[] renderers, Vector3 point)
+        {
+            float top = float.MinValue;
+            foreach (var r in renderers)
+            {
+                if (!r.TryGetComponent<MeshFilter>(out var filter) || filter.sharedMesh == null) continue;
+                var m = r.transform.localToWorldMatrix;
+                var vertices = filter.sharedMesh.vertices;
+                var triangles = filter.sharedMesh.triangles;
+                for (int i = 0; i < triangles.Length; i += 3)
+                {
+                    var a = m.MultiplyPoint3x4(vertices[triangles[i]]);
+                    var b = m.MultiplyPoint3x4(vertices[triangles[i + 1]]);
+                    var c = m.MultiplyPoint3x4(vertices[triangles[i + 2]]);
+                    // Барицентричні координати проєкції на XZ.
+                    float d = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+                    if (Mathf.Abs(d) < 1e-6f) continue;
+                    float l1 = ((b.z - c.z) * (point.x - c.x) + (c.x - b.x) * (point.z - c.z)) / d;
+                    float l2 = ((c.z - a.z) * (point.x - c.x) + (a.x - c.x) * (point.z - c.z)) / d;
+                    float l3 = 1f - l1 - l2;
+                    if (l1 < 0f || l2 < 0f || l3 < 0f) continue;
+                    float y = l1 * a.y + l2 * b.y + l3 * c.y;
+                    if (y > top) top = y;
+                }
+            }
+            return top;
+        }
+
+        // Штатна балка мигалок моделі Kenney — найвища точка даху кабіни (0.6–2.2 м від переду, далі — фургон/драбина).
+        // Повертає центр верху балки; fallback — якщо мешу над кабіною не знайшлося.
+        static Vector3 LightBarTop(Renderer[] renderers, Vector3 front, Vector3 forward, Vector3 right, Vector3 fallback)
+        {
+            float best = float.MinValue, from = 0f, to = 0f;
+            for (float back = 0.6f; back <= 2.2f + 0.001f; back += 0.1f)
+            {
+                float y = SurfaceHeight(renderers, front - forward * back + right * 0.3f);
+                if (y > best + 0.01f) { best = y; from = to = back; }
+                else if (Mathf.Abs(y - best) <= 0.01f) to = back;
+            }
+            if (best == float.MinValue) return fallback;
+            var top = front - forward * ((from + to) * 0.5f);
+            top.y = best;
+            return top;
+        }
+
+        /// <summary>
+        /// Мигалки й сирени машин вступу (<see cref="EmergencyVehicle"/>): дві лампи на даху з точковими світлами без тіней
+        /// і зациклене 3D-джерело сирени з доплером (кліп ставить AudioBuilder).
+        /// </summary>
+        static void BuildEmergencyVehicles(Transform level, ScenarioDirector director)
+        {
+            var lampMat = UnlitMaterial("BeaconLamp", Color.white, cullFront: false);
+            for (int v = 0; v < StreetLevelBuilder.VehiclePaths.Length; v++)
+            {
+                var vehicle = level.Find(StreetLevelBuilder.VehiclePaths[v]);
+                if (vehicle == null) continue;
+                foreach (var c in vehicle.GetComponents<EmergencyVehicle>()) Object.DestroyImmediate(c);
+                foreach (var c in vehicle.GetComponents<AudioSource>()) Object.DestroyImmediate(c);
+                var old = vehicle.Find("Beacons");
+                if (old != null) Object.DestroyImmediate(old.gameObject);
+                var visual = vehicle.Find("Visual");
+                if (visual == null) continue;
+                var renderers = visual.GetComponentsInChildren<Renderer>(true);
+                if (renderers.Length == 0) continue;
+                var bounds = renderers[0].bounds;
+                foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+
+                // Лампи — на штатній балці мигалок на даху кабіни, по боках. Висота — з трикутників меша
+                // (габаритна коробка вища за кабіну: драбина, фургон).
+                var beacons = new GameObject("Beacons").transform;
+                beacons.SetParent(vehicle, false);
+                var forward = vehicle.forward;
+                var right = vehicle.right;
+                float frontReach = Vector3.Dot(bounds.extents, new Vector3(Mathf.Abs(forward.x), Mathf.Abs(forward.y), Mathf.Abs(forward.z)));
+                var front = bounds.center + forward * frontReach;
+                var fallback = bounds.center + forward * (frontReach - 1.1f);
+                fallback.y = bounds.max.y;
+                var cabin = LightBarTop(renderers, front, forward, right, fallback);
+                // Половина висоти лампи (0.16) мінус 0.02 — сидить на балці, трохи втоплена.
+                cabin.y += 0.06f;
+                bool fireTruck = vehicle.name.Contains("Fire");
+                var colors = fireTruck
+                    ? new[] { new Color(0.15f, 0.35f, 1f), new Color(1f, 0.1f, 0.08f) }
+                    : new[] { new Color(0.15f, 0.35f, 1f), new Color(0.15f, 0.35f, 1f) };
+                var lamps = new Object[2];
+                var lights = new Object[2];
+                for (int side = 0; side < 2; side++)
+                {
+                    float sign = side == 0 ? -1f : 1f;
+                    var lamp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    lamp.name = side == 0 ? "LampLeft" : "LampRight";
+                    Object.DestroyImmediate(lamp.GetComponent<Collider>());
+                    lamp.transform.SetParent(beacons, false);
+                    lamp.transform.SetPositionAndRotation(cabin + right * (sign * 0.35f), vehicle.rotation);
+                    lamp.transform.localScale = new Vector3(0.45f, 0.16f, 0.25f);
+                    var renderer = lamp.GetComponent<MeshRenderer>();
+                    renderer.sharedMaterial = lampMat;
+                    renderer.shadowCastingMode = ShadowCastingMode.Off;
+                    lamps[side] = renderer;
+
+                    var lightGo = new GameObject(side == 0 ? "LightLeft" : "LightRight");
+                    lightGo.transform.SetParent(beacons, false);
+                    lightGo.transform.position = cabin + right * (sign * 0.6f) + Vector3.up * 0.3f;
+                    var light = lightGo.AddComponent<Light>();
+                    light.type = LightType.Point;
+                    light.shadows = LightShadows.None;
+                    light.color = colors[side];
+                    light.range = 12f;
+                    light.intensity = 0f;
+                    light.enabled = false;
+                    lights[side] = light;
+                }
+
+                var siren = vehicle.gameObject.AddComponent<AudioSource>();
+                siren.playOnAwake = false;
+                siren.loop = true;
+                siren.spatialBlend = 1f;
+                siren.rolloffMode = AudioRolloffMode.Linear;
+                siren.minDistance = 15f;
+                siren.maxDistance = 260f;
+                siren.dopplerLevel = 1f;
+                siren.priority = 30;
+
+                var emergency = vehicle.gameObject.AddComponent<EmergencyVehicle>();
+                Set(emergency, so =>
+                {
+                    so.FindProperty("_director").objectReferenceValue = director;
+                    so.FindProperty("_body").objectReferenceValue = renderers[0];
+                    SetArray(so.FindProperty("_lamps"), lamps);
+                    SetArray(so.FindProperty("_lights"), lights);
+                    var colorList = so.FindProperty("_colors");
+                    colorList.arraySize = 2;
+                    for (int i = 0; i < 2; i++) colorList.GetArrayElementAtIndex(i).colorValue = colors[i];
+                    so.FindProperty("_offset").floatValue = v * 0.23f;
+                    so.FindProperty("_siren").objectReferenceValue = siren;
+                });
+            }
         }
 
         // ---------- UI ----------

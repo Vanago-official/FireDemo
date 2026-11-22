@@ -266,9 +266,18 @@ namespace FireDemo.EditorTools
             }
             else
             {
+                // На поверсі вибуху навколо вікна вибуху — проріз, закритий шматками (вириває вибух); вікно — у ньому.
+                bool breach = floor == _config.ExplosionFloor;
                 var frontOpenings = new List<Opening>();
-                for (int i = 0; i < 12; i++) frontOpenings.Add(Window(1.25f + 2.5f * i));
+                for (int i = 0; i < 12; i++)
+                    frontOpenings.Add(breach && i == BlastWindowIndex ? new Opening(BlastBreachRect(), OpeningKind.Gap) : Window(1.25f + 2.5f * i));
                 ExteriorWall(group, "Front", front, frontEnd, y, floor, openable, -1f, frontOpenings.ToArray());
+                if (breach)
+                {
+                    SlidingWindowIn(group, $"Window_Front_{floor}_{BlastWindowIndex}", front, frontEnd, y,
+                        Window(FrontWindowZ(BlastWindowIndex) - TowerMinZ).Rect, -1f);
+                    BuildBlastBreach(group, floor);
+                }
 
                 // Ззаду — вікна (крім сходової клітки) і двері на пожежну драбину.
                 var backOpenings = new List<Opening>();
@@ -864,7 +873,8 @@ namespace FireDemo.EditorTools
             F("cardboardBoxOpen", 17.4f, -2.2f, 35f); F("chair", 18.1f, -1.4f, 75f);
             Box(g, "Debris", new Vector3(17.6f, y + 0.1f, -3.4f), new Vector3(1.1f, 0.2f, 0.4f), _leaf, rotation: Quaternion.Euler(0f, 30f, 8f));
             Box(g, "Debris", new Vector3(18.3f, y + 0.06f, -2.9f), new Vector3(0.7f, 0.12f, 0.5f), _wall, rotation: Quaternion.Euler(0f, -20f, 0f));
-            Box(g, "Soot", new Vector3(TowerMinX + Et * 0.5f + 0.01f, y + 2f, FrontWindowZ(BlastWindowIndex)), new Vector3(0.02f, 2.2f, 3.2f), _soot, collider: false);
+            // Кіптява — на стелі біля вирваної стіни (на самій стіні не можна: там рвана дірка до сусідніх вікон).
+            Box(g, "Soot", new Vector3(TowerMinX + 1.3f, y + WallHeight - 0.02f, FrontWindowZ(BlastWindowIndex)), new Vector3(2.4f, 0.02f, 3.6f), _soot, collider: false);
         }
 
         void HostelPlan(Transform g, float y)

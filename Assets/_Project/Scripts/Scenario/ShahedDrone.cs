@@ -15,6 +15,8 @@ namespace FireDemo.Scenario
         [SerializeField] Transform _propeller;
         [Tooltip("Гудіння двигуна (зациклене). Кліп можна не задавати — тоді шахед летить беззвучно.")]
         [SerializeField] AudioSource _buzz;
+        [Tooltip("Свист пікірування перед влучанням (одноразовий). Кліп можна не задавати.")]
+        [SerializeField] AudioSource _dive;
         [Tooltip("Швидкість обертання гвинта, градусів/с.")]
         [SerializeField] float _propellerSpeed = 2400f;
         [Tooltip("Розгойдування по крену, градусів.")]
@@ -25,6 +27,7 @@ namespace FireDemo.Scenario
         ShahedFlight _flight;
         Renderer[] _renderers;
         bool _visible = true;
+        bool _divePlayed;
 
         void Awake()
         {
@@ -43,7 +46,9 @@ namespace FireDemo.Scenario
             float progress = ScenarioBeats.DroneProgress(frame, config);
             bool show = progress >= 0f && _flight != null;
             SetVisible(show);
-            UpdateBuzz(show, progress, ScenarioBeats.IsReplay(frame, config), config);
+            bool replay = ScenarioBeats.IsReplay(frame, config);
+            UpdateBuzz(show, progress, replay, config);
+            UpdateDive(show && !replay, progress, config);
             if (!show) return;
 
             float roll = Mathf.Sin(Time.time * 1.7f) * _wobble;
@@ -64,6 +69,23 @@ namespace FireDemo.Scenario
             float pitch = Mathf.Lerp(config.BuzzPitch.x, config.BuzzPitch.y, progress);
             _buzz.pitch = replay ? pitch * _replayPitch : pitch;
             if (!_buzz.isPlaying) _buzz.Play();
+        }
+
+        // Свист — коли до влучання лишилось DiveLead секунд (лише наживо, не в повторі).
+        void UpdateDive(bool flying, float progress, ScenarioConfig config)
+        {
+            if (!flying)
+            {
+                _divePlayed = false;
+                return;
+            }
+            float left = (1f - progress) * config.ApproachDuration;
+            if (_divePlayed || left > config.DiveLead) return;
+            _divePlayed = true;
+            if (_dive == null || _dive.clip == null) return;
+            // Кліп триває довше за лід — стартуємо з такого місця, щоб пік свисту припав на влучання.
+            _dive.time = Mathf.Clamp(_dive.clip.length - 0.15f - left, 0f, _dive.clip.length - 0.05f);
+            _dive.Play();
         }
 
         void SetVisible(bool value)

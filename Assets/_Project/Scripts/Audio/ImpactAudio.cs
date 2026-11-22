@@ -14,6 +14,8 @@ namespace FireDemo.Audio
     {
         [Tooltip("Металевий предмет (балон, сокира): дзенькає замість глухого стуку.")]
         [SerializeField] bool _metal;
+        [Tooltip("Свій звук удару (None — стук або дзенькіт за _metal). Напр. уламки бетону.")]
+        [SerializeField] SoundId _sound = SoundId.None;
         [Tooltip("Слабше гальмування не звучить, м/с.")]
         [SerializeField, Min(0.1f)] float _minImpactSpeed = 2.2f;
         [Tooltip("Гальмування, за якого звук на повну, м/с.")]
@@ -61,7 +63,8 @@ namespace FireDemo.Audio
             var sounds = _owner != null ? _owner.Sounds() : null;
             if (sounds == null) return;
             float volume = Mathf.InverseLerp(_minImpactSpeed * 0.5f, _loudImpactSpeed, change);
-            sounds.Play(_metal ? SoundId.PropImpactMetal : SoundId.PropImpact, position, Mathf.Lerp(0.25f, 1f, volume),
+            var id = _sound != SoundId.None ? _sound : _metal ? SoundId.PropImpactMetal : SoundId.PropImpact;
+            sounds.Play(id, position, Mathf.Lerp(0.25f, 1f, volume),
                 _metal ? 1f : Random.Range(0.9f, 1.15f));
         }
     }

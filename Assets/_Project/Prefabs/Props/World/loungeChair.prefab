@@ -50,7 +50,7 @@ GameObject:
   - component: {fileID: 4438167438747022956}
   - component: {fileID: 269799293102964406}
   - component: {fileID: 2901309464802633787}
-  - component: {fileID: 7752755724588302673}
+  - component: {fileID: 3308571285842621036}
   m_Layer: 0
   m_Name: loungeChair
   m_TagString: Untagged
@@ -86,7 +86,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 2735408097
+  GlobalObjectIdHash: 1906803286
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -270,7 +270,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
   ShowTopMostFoldoutHeaderGroup: 1
---- !u!114 &7752755724588302673
+--- !u!114 &3308571285842621036
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -283,6 +283,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
   _metal: 0
+  _sound: 0
   _minImpactSpeed: 2.2
   _loudImpactSpeed: 9
   _teleportSpeed: 40

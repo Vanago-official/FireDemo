@@ -20,7 +20,7 @@ GameObject:
   - component: {fileID: 1845796304775268941}
   - component: {fileID: 8664306739648585580}
   - component: {fileID: 7727481775308900622}
-  - component: {fileID: 6024021776571467240}
+  - component: {fileID: 1778708451371093055}
   m_Layer: 0
   m_Name: tableCoffeeGlass
   m_TagString: Untagged
@@ -56,7 +56,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3091469424
+  GlobalObjectIdHash: 1751475255
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -296,7 +296,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 5728235b5908a5d1aa1ada22b2f8df28, type: 2}
   _displayName: table coffee glass
---- !u!114 &6024021776571467240
+--- !u!114 &1778708451371093055
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -309,6 +309,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
   _metal: 0
+  _sound: 0
   _minImpactSpeed: 2.2
   _loudImpactSpeed: 9
   _teleportSpeed: 40

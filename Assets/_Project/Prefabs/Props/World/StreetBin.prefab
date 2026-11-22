@@ -106,7 +106,7 @@ GameObject:
   - component: {fileID: 1364243218072089150}
   - component: {fileID: 6158065112959988165}
   - component: {fileID: 4833339931385413862}
-  - component: {fileID: 2660186272768008281}
+  - component: {fileID: 7134338302806157431}
   m_Layer: 0
   m_Name: StreetBin
   m_TagString: Untagged
@@ -142,7 +142,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 693935687
+  GlobalObjectIdHash: 1022153312
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -298,7 +298,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 5728235b5908a5d1aa1ada22b2f8df28, type: 2}
   _displayName: bin
---- !u!114 &2660186272768008281
+--- !u!114 &7134338302806157431
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -311,10 +311,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
   _metal: 0
+  _sound: 0
   _minImpactSpeed: 2.2
   _loudImpactSpeed: 9
   _teleportSpeed: 40
---- !u!1 &4712672754184124786
+--- !u!1 &5311034678358194407
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -322,9 +323,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6202614224412620144}
-  - component: {fileID: 4846037009633468431}
-  - component: {fileID: 7574418052311501040}
+  - component: {fileID: 3592170095565222592}
+  - component: {fileID: 1982853072617018570}
+  - component: {fileID: 6132775343869174527}
   m_Layer: 0
   m_Name: Part
   m_TagString: Untagged
@@ -332,13 +333,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6202614224412620144
+--- !u!4 &3592170095565222592
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4712672754184124786}
+  m_GameObject: {fileID: 5311034678358194407}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0.92, z: 0}
@@ -347,21 +348,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 8460679040761059321}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &4846037009633468431
+--- !u!33 &1982853072617018570
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4712672754184124786}
+  m_GameObject: {fileID: 5311034678358194407}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
---- !u!23 &7574418052311501040
+--- !u!23 &6132775343869174527
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4712672754184124786}
+  m_GameObject: {fileID: 5311034678358194407}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -434,6 +435,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2032379906792913712}
-  - {fileID: 6202614224412620144}
+  - {fileID: 3592170095565222592}
   m_Father: {fileID: 7865277154980154038}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

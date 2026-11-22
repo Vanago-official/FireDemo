@@ -101,6 +101,8 @@ namespace FireDemo.EditorTools
                 for (int i = 0; i < 12; i++)
                 {
                     float z = FrontWindowZ(i);
+                    // Підвіконня й перемичка вікна вибуху — шматки фасаду (BuildBlastBreach).
+                    if (floor == _config.ExplosionFloor && i == BlastWindowIndex) continue;
                     Box(g, "Sill", new Vector3(front - 0.12f, sill - 0.04f, z), new Vector3(0.24f, 0.08f, _config.WindowWidth + 0.3f), _windowTrim, collider: false);
                     Box(g, "Lintel", new Vector3(front - 0.05f, head + 0.08f, z), new Vector3(0.1f, 0.16f, _config.WindowWidth + 0.2f), _windowTrim, collider: false);
                 }

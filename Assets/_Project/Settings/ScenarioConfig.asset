@@ -17,12 +17,13 @@ MonoBehaviour:
   IgniteRadius: 2.5
   ExplosionShake: 1
   ShakeFade: 1.5
-  ApproachDuration: 7
-  FlightStart: {x: 280, y: 30}
-  FlightControlA: {x: 110, y: 32}
-  FlightControlB: {x: 45, y: 29}
+  ApproachDuration: 4.5
+  FlightStart: {x: 430, y: 48}
+  FlightControlA: {x: 170, y: 50}
+  FlightControlB: {x: 55, y: 34}
   FlightEndDepth: 1.5
-  FlightAcceleration: 1.25
+  FlightAcceleration: 1.7
+  DiveLead: 0.75
   BuzzVolumeStart: 0.03
   BuzzVolumeEnd: 1
   BuzzVolumePower: 2.5
@@ -65,6 +66,74 @@ MonoBehaviour:
   StreetTintDuration: 5
   ScreenFlashColor: {r: 1, g: 0.85, b: 0.55, a: 0.9}
   ScreenGlowColor: {r: 1, g: 0.3, b: 0.05, a: 0.3}
+  FireballSize: 5
+  FireballSpread: 3.5
+  FireballRise: 5
+  FireballHeatTime: 1.1
+  FireballLifetime: 3.4
+  FireballColor:
+    serializedVersion: 2
+    key0: {r: 1, g: 0.97, b: 0.75, a: 1}
+    key1: {r: 1, g: 0.78, b: 0.18, a: 1}
+    key2: {r: 1, g: 0.42, b: 0.08, a: 0}
+    key3: {r: 0.7, g: 0.14, b: 0.05, a: 0}
+    key4: {r: 0.22, g: 0.2, b: 0.2, a: 0}
+    key5: {r: 0, g: 0, b: 0, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 0
+    ctime1: 9830
+    ctime2: 26214
+    ctime3: 42598
+    ctime4: 65535
+    ctime5: 0
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 65535
+    atime2: 0
+    atime3: 0
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 0
+    m_ColorSpace: -1
+    m_NumColorKeys: 5
+    m_NumAlphaKeys: 2
+  FireballOutline: {r: 0.12, g: 0.04, b: 0.02, a: 1}
+  FireballOutlineWidth: 0.08
+  SecondaryBlasts:
+  - {x: 2.5, y: 0.35, z: 0.55}
+  - {x: -2.5, y: 0.8, z: 0.45}
+  FireballBias: {x: 0.35, y: 0.45}
+  FireballBoil: 0.22
+  TatterReach: 2.6
+  SpikeLength: 7
+  SpikeWidth: 1.1
+  SpikeTime: 0.55
+  EmberSpeed: {x: 9, y: 17}
+  EmberLifetime: 2.6
+  EmberSize: 0.7
+  CapSize: 6.5
+  CapDelay: 0.55
+  CapLifetime: 7
+  CapColor: {r: 0.17, g: 0.15, b: 0.15, a: 1}
+  ShockwaveRadius: 16
+  ShockwaveDuration: 0.5
+  WindowBreakRadius: 4.6
+  WindowBreakWaveSpeed: 40
+  WindowBreakPush: 6
+  ChunkOutwardSpeed: {x: 5, y: 10}
+  ChunkUpSpeed: {x: 0.5, y: 4}
+  ChunkSpread: 3
+  ChunkSpin: 5
+  ChunkGroundY: -0.1
+  ChunkBounce: 0.3
+  FovKick: 16
+  DeafCutoff: 450
+  DeafDuration: 4.5
+  EarRingVolume: 0.35
   ReactionDuration: 1.6
   ShotDurations:
   - 6
@@ -83,3 +152,8 @@ MonoBehaviour:
   - 0
   BarrierRise: 1.4
   BarrierStagger: 0.05
+  BeaconPeriod: 0.6
+  BeaconIntensity: 8
+  BeaconRange: 12
+  SirenVolume: 0.9
+  SirenFadeIn: 3

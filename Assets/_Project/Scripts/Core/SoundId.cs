@@ -25,6 +25,7 @@ namespace FireDemo.Core
         BodyThud = 16,
         PropImpact = 17,
         PropImpactMetal = 18,
+        GlassTinkle = 19,
 
         // Гравець
         Footstep = 30,
@@ -56,6 +57,7 @@ namespace FireDemo.Core
         // Сценарій
         DroneBuzzLoop = 70,
         Explosion = 71,
+        RubbleImpact = 72,
 
         // UI і фон
         UiClick = 80,

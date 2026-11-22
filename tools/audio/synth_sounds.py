@@ -8,6 +8,10 @@
 періодичний), а модуляції мають ціле число періодів на довжину кліпу.
 
 Запуск з кореня репозиторію:  python3 tools/audio/synth_sounds.py
+Лише деякі кліпи (решта рахується, але не перезаписується):  python3 tools/audio/synth_sounds.py explosion ear_ring
+
+Звуки вибуху й уламків (explosion, ear_ring, drone_dive, rubble_impact, glass_tinkle) синтезуються зі своїм
+seed (`seeded`), тож не зсувають випадкові числа інших кліпів.
 """
 import os
 import subprocess
@@ -15,11 +19,30 @@ import sys
 import tempfile
 import wave
 
+import re
+
 import numpy as np
 
 SR = 44100
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Assets", "_Project", "Audio")
 rng = np.random.default_rng(20261122)
+ONLY = set(sys.argv[1:])
+
+
+class seeded:
+    """Тимчасово свій генератор випадкових чисел (не зсуває спільний)."""
+
+    def __init__(self, seed):
+        self.seed = seed
+
+    def __enter__(self):
+        global rng
+        self.saved = rng
+        rng = np.random.default_rng(self.seed)
+
+    def __exit__(self, *exc):
+        global rng
+        rng = self.saved
 
 
 # ---------------------------------------------------------------- базові блоки
@@ -140,6 +163,8 @@ def slow_random_periodic(n, cycles_max=6, depth=0.4):
 # ---------------------------------------------------------------- запис
 
 def write(group, name, x, peak=0.9):
+    if ONLY and re.sub(r"_\d+$", "", name) not in ONLY:
+        return
     x = norm(np.nan_to_num(x), peak)
     folder = os.path.join(ROOT, group)
     os.makedirs(folder, exist_ok=True)
@@ -521,19 +546,123 @@ def drone_buzz_loop(dur=2.0):
 
 
 def explosion(i):
+    """Вибух шахеда: тріск, провал суб-басу, удар, гуркіт, відлуння від будинків, дощ скла й уламків."""
+    dur = 7.5
+    n = n_of(dur)
+    t = tt(n)
+    y = np.zeros(n)
+
+    # Тріск фронту: широкосмуговий, дуже різка атака.
+    crack_n = n_of(0.35)
+    crack = bandnoise(crack_n, 150, 14000, tilt=0.3) * env(crack_n, 0.0003, 0.35, 1.5)
+    # Удар: короткий низький «бум».
+    punch = norm(thump(0.9, 160, 38, 0.7, 900))
+    # Суб-бас, що провалюється (його відчуваєш грудьми).
+    sub_n = n_of(3.2)
+    sub = sweep(sub_n, 95, 24, 0.5) * env(sub_n, 0.003, 3.2)
+    sub += 0.35 * sweep(sub_n, 190, 48, 0.5) * env(sub_n, 0.003, 1.6)
+    # Гуркіт: шум, що темніє, зі «вдихами».
+    rumble = lp1(noise(n), 1400 * np.exp(-t * 1.1) + 70) * env(n, 0.02, 6.5) * slow_random_periodic(n, 9, 0.35)
+    rumble = norm(hp1(rumble, 25))
+
+    place(y, 0.9 * crack, 0)
+    place(y, 1.0 * punch, 0)
+    place(y, 1.25 * norm(sub), 0)
+    y += 0.75 * rumble
+
+    # Відлуння від будинків вулиці: дедалі тихіше й глухіше.
+    hit = np.zeros(n_of(1.0))
+    place(hit, crack, 0)
+    place(hit, 0.8 * punch[: len(hit)], 0)
+    for delay, gain, cut in ((0.17, 0.55, 3500), (0.39, 0.4, 2000), (0.71, 0.28, 1200), (1.15, 0.18, 700), (1.7, 0.1, 450)):
+        place(y, gain * lp1(hit, cut), n_of(delay))
+
+    # Дощ скла: високі дзеньки, густо одразу, потім рідше.
+    for _ in range(70):
+        at = n_of(0.25 + abs(rng.normal(0, 0.9)))
+        f = rng.uniform(2500, 7500)
+        p = ping(rng.uniform(0.07, 0.2), f)
+        place(p, 0.35 * ping(0.06, f * 2.6), 0)
+        place(y, p * rng.uniform(0.04, 0.16) * np.exp(-at / SR * 0.5), at)
+    # Уламки б'ються об асфальт: глухі стуки з хрускотом.
+    for _ in range(45):
+        at = n_of(rng.uniform(1.2, 5.5))
+        d = norm(thump(0.12, rng.uniform(90, 200), 50, 0.8, 2500)) * rng.uniform(0.05, 0.22)
+        place(y, d, at)
+    for _ in range(140):
+        at = n_of(rng.uniform(0.3, 6.0))
+        d = bandnoise(n_of(0.02), 700, 6000) * env(n_of(0.02), 0.0005, 0.02)
+        place(y, d * rng.uniform(0.03, 0.15) * np.exp(-at / SR * 0.35), at)
+
+    # Насичення: гучно й щільно, без цифрового кліпу.
+    y = np.tanh(2.4 * y / np.max(np.abs(y)))
+    return fade(y, 0.0, 0.3)
+
+
+def siren(dur, low, high, period, bright=1.0):
+    """Сирена-петля: тон «гуде» між low і high з періодом period (ціле число періодів на довжину — безшовно).
+    Середня частота × довжина — ціле число коливань, тож фаза в кінці збігається з початком."""
+    n = n_of(dur)
+    k = np.arange(n) / n
+    cycles = round(dur / period)
+    sweep_k = 0.5 - 0.5 * np.cos(2 * np.pi * cycles * k)
+    freq = low + (high - low) * sweep_k
+    # Підганяємо, щоб інтеграл частоти був цілим (безшовна фаза).
+    total = np.sum(freq) / SR
+    freq *= round(total) / total
+    phase = 2 * np.pi * np.cumsum(freq) / SR
+    # Гучномовець: квадратний-ish тон з обрізаними гармоніками й легким дисторшном.
+    y = np.sin(phase) + 0.45 * np.sin(2 * phase) + 0.3 * np.sin(3 * phase) * bright + 0.12 * np.sin(5 * phase) * bright
+    y = np.tanh(1.8 * y)
+    return y
+
+
+def ear_ring(i):
+    """Писк у вухах після вибуху: високий тон з биттям, наростає і повільно згасає."""
     dur = 4.0
     n = n_of(dur)
+    t = tt(n)
+    y = np.sin(2 * np.pi * 3600 * t) + 0.8 * np.sin(2 * np.pi * 3613 * t) + 0.12 * np.sin(2 * np.pi * 7200 * t)
+    a = np.clip(t / 0.25, 0, 1) * np.exp(-np.maximum(t - 0.8, 0) * 1.3)
+    return fade(y * a, 0.01, 0.4)
+
+
+def drone_dive(i):
+    """Свист пікірування: висхідний свист і шум повітря, наростає до влучання (пік — за 0.15 с до кінця)."""
+    dur = 2.2
+    n = n_of(dur)
+    t = tt(n)
+    k = t / dur
+    whistle = sweep(n, 650, 2300, 2.2) + 0.3 * sweep(n, 1300, 4600, 2.2)
+    air = lp1(hp1(noise(n), 300), 900 + 5000 * k ** 2) * 0.6
+    swell = (0.03 + 0.97 * k ** 3.5) * np.clip((dur - 0.12 - t) / 0.03, 0, 1)
+    return fade((norm(whistle) * 0.7 + norm(air)) * swell, 0.01, 0.01)
+
+
+def rubble_impact(i):
+    """Шматок бетону падає на асфальт: важкий удар і хрускіт крихт."""
+    dur = 0.9
+    n = n_of(dur)
     y = np.zeros(n)
-    boom = sweep(n, 70, 28, 0.4) * env(n, 0.004, 2.0)
-    rumble = lp1(noise(n), 260 * np.exp(-tt(n) * 0.8) + 60) * env(n, 0.01, dur)
-    crack = bandnoise(n_of(0.2), 300, 9000) * env(n_of(0.2), 0.0005, 0.2)
-    y += norm(boom) + 1.2 * norm(rumble)
-    place(y, crack * 0.9, 0)
-    for _ in range(60):
-        at = int(rng.uniform(0.15, 2.5) * SR)
-        d = bandnoise(n_of(0.03), 600, 6000) * env(n_of(0.03), 0.0005, 0.03)
-        place(y, d * rng.uniform(0.05, 0.25) * np.exp(-at / SR), at)
-    return np.tanh(1.6 * y)
+    place(y, norm(thump(0.5, 120 - 15 * i, 42, 0.9, 1800)), 0)
+    for _ in range(22):
+        at = n_of(abs(rng.normal(0.04, 0.12)))
+        d = bandnoise(n_of(0.03), 600, 5000) * env(n_of(0.03), 0.0005, 0.03)
+        place(y, d * rng.uniform(0.1, 0.35), at)
+    return np.tanh(1.5 * y)
+
+
+def glass_tinkle(i):
+    """Уламок скла дзенькає об підлогу."""
+    dur = 0.35
+    n = n_of(dur)
+    y = np.zeros(n)
+    for _ in range(2 + i % 2):
+        f = rng.uniform(3000, 7000)
+        at = n_of(rng.uniform(0, 0.05))
+        place(y, ping(rng.uniform(0.1, 0.25), f) * rng.uniform(0.5, 1.0), at)
+        place(y, 0.3 * ping(0.06, f * 2.4), at)
+    return y
 
 
 # ---------------------------------------------------------------- UI / фон
@@ -615,7 +744,19 @@ def main():
     write("Electric", "electric_hum_loop", electric_hum_loop(), 0.6)
 
     write("Scenario", "drone_buzz_loop", drone_buzz_loop(), 0.8)
-    write("Scenario", "explosion", explosion(0), 0.95)
+    with seeded(71):
+        write("Scenario", "explosion", explosion(0), 0.98)
+    with seeded(72):
+        write("Scenario", "drone_dive", drone_dive(0), 0.9)
+    with seeded(73):
+        write("Scenario", "ear_ring", ear_ring(0), 0.6)
+    with seeded(75):
+        write("Scenario", "siren_wail_loop", siren(8.0, 620, 1350, 4.0), 0.8)
+        write("Scenario", "siren_yelp_loop", siren(3.0, 700, 1500, 0.3, 0.8), 0.8)
+    with seeded(74):
+        variants("Impact", "rubble_impact", 3, rubble_impact)
+    with seeded(19):
+        variants("Impact", "glass_tinkle", 4, glass_tinkle, 0.6)
 
     variants("UI", "ui_click", 1, ui_click, 0.5)
     variants("UI", "ui_hover", 1, ui_hover, 0.35)

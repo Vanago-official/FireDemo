@@ -74,6 +74,8 @@ namespace FireDemo.EditorTools
             [SoundId.BodyThud] = new Spec("body_thud", 0.9f, 0.1f, maxDistance: 20f, cooldown: 0.12f, priority: 90),
             [SoundId.PropImpact] = new Spec("prop_impact", 0.7f, 0.12f, maxDistance: 25f, cooldown: 0.05f, priority: 150),
             [SoundId.PropImpactMetal] = new Spec("prop_impact_metal", 0.6f, 0.1f, maxDistance: 25f, cooldown: 0.06f, priority: 150),
+            [SoundId.GlassTinkle] = new Spec("glass_tinkle", 0.45f, 0.15f, maxDistance: 18f, cooldown: 0.025f, priority: 190),
+            [SoundId.RubbleImpact] = new Spec("rubble_impact", 1f, 0.12f, maxDistance: 60f, cooldown: 0.06f, priority: 60),
 
             [SoundId.Footstep] = new Spec("footstep", 0.45f, 0.1f, maxDistance: 18f, cooldown: 0f, priority: 170),
             [SoundId.FootstepWet] = new Spec("footstep_wet", 0.55f, 0.1f, maxDistance: 18f, cooldown: 0f, priority: 170),
@@ -338,8 +340,33 @@ namespace FireDemo.EditorTools
             // Шахед і вибух вступу.
             foreach (var drone in Object.FindObjectsByType<ShahedDrone>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 AssignClip(drone, "_buzz", Clip("drone_buzz_loop"));
+            foreach (var drone in Object.FindObjectsByType<ShahedDrone>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                AssignClip(drone, "_dive", Clip("drone_dive"));
             foreach (var flash in Object.FindObjectsByType<ExplosionFlash>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 AssignClip(flash, "_boom", Clip("explosion"));
+            foreach (var aftermath in Object.FindObjectsByType<BlastAftermath>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                AssignClip(aftermath, "_earRing", Clip("ear_ring"));
+
+            // Сирени: пожежна — виття, швидка — часте «йо-йо».
+            foreach (var vehicle in Object.FindObjectsByType<EmergencyVehicle>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                AssignClip(vehicle, "_siren", Clip(vehicle.name.Contains("Ambulance") ? "siren_yelp_loop" : "siren_wail_loop"));
+
+            // Шматки фасаду гуркочуть бетоном.
+            foreach (var breach in Object.FindObjectsByType<FacadeBreach>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var chunks = new SerializedObject(breach).FindProperty("_chunks");
+                for (int i = 0; i < chunks.arraySize; i++)
+                {
+                    if (chunks.GetArrayElementAtIndex(i).objectReferenceValue is not Rigidbody body) continue;
+                    var impact = Ensure<ImpactAudio>(body.gameObject);
+                    Set(impact, so =>
+                    {
+                        so.FindProperty("_sound").intValue = (int)SoundId.RubbleImpact;
+                        so.FindProperty("_minImpactSpeed").floatValue = 2.5f;
+                        so.FindProperty("_loudImpactSpeed").floatValue = 12f;
+                    });
+                }
+            }
         }
 
         static void AssignClip(Object owner, string field, AudioClip clip)

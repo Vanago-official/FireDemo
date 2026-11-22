@@ -56,6 +56,18 @@ namespace FireDemo.Axe
         /// <summary>[Server] Щойно зламано: (що, напрямок удару). До despawn предмета — трансформи ще живі.</summary>
         public static event Action<Breakable, Vector3> Broken;
 
+        /// <summary>
+        /// [Кожна машина] Скло щойно розбилось: (що, напрямок удару). Для локальних уламків скла
+        /// (<see cref="GlassShatter"/>); шибки — <see cref="Renderers"/>.
+        /// </summary>
+        public static event Action<Breakable, Vector3> Shattered;
+
+        /// <summary>Скло (дзенькає, розлітається уламками).</summary>
+        public bool IsGlass => _glass;
+
+        /// <summary>Те, що зникає при зламі (для скла — шибки-куби: масштаб = розмір).</summary>
+        public Renderer[] Renderers => _renderers;
+
         public override void OnNetworkSpawn()
         {
             _hits.OnValueChanged += HandleHitsChanged;
@@ -76,10 +88,30 @@ namespace FireDemo.Axe
             _hits.Value = (byte)Mathf.Min(255, _hits.Value + 1);
             if (!IsBroken) return false;
             Debug.Log($"[Axe] {_displayName} broken ({name})");
-            BreakRpc(DebrisPoint());
+            BreakRpc(DebrisPoint(), push);
             if (_fragmentCount > 0) Broken?.Invoke(this, push);
             if (_despawnOnBreak) NetworkObject.Despawn(destroy: true);
             return true;
+        }
+
+        /// <summary>Центр того, що ламається (разом усі рендерери), або позиція кореня.</summary>
+        public Vector3 Center
+        {
+            get
+            {
+                Bounds? bounds = null;
+                foreach (var r in _renderers)
+                {
+                    if (r == null) continue;
+                    if (bounds is { } b)
+                    {
+                        b.Encapsulate(r.bounds);
+                        bounds = b;
+                    }
+                    else bounds = r.bounds;
+                }
+                return bounds?.center ?? transform.position;
+            }
         }
 
         Vector3 DebrisPoint()
@@ -92,8 +124,9 @@ namespace FireDemo.Axe
         }
 
         [Rpc(SendTo.Everyone)]
-        void BreakRpc(Vector3 point)
+        void BreakRpc(Vector3 point, Vector3 push)
         {
+            if (_glass) Shattered?.Invoke(this, push);
             if (_debris == null || _debrisCount <= 0) return;
             var debris = Instantiate(_debris, point, Quaternion.LookRotation(Vector3.up));
             debris.Emit(_debrisCount);
