@@ -114,6 +114,7 @@ namespace FireDemo.EditorTools
             Stairs(group, y);
             ElevatorShaft(group, floor);
             if (HasAtriumHole(floor)) AtriumRailing(group, y);
+            if (fire && HasAtriumHole(floor + 1)) AtriumVents(group, y);
 
             switch (plan)
             {
@@ -123,6 +124,37 @@ namespace FireDemo.EditorTools
                 case FloorPlan.Flats: FlatsPlan(group, y, floor); break;
                 case FloorPlan.Hostel: HostelPlan(group, y); break;
                 case FloorPlan.Studio: StudioPlan(group, y); break;
+            }
+        }
+
+        /// <summary>
+        /// Прорізи вогню по краю атріуму (над цим поверхом — отвір): жар з клітинок біля краю йде
+        /// до клітинок біля краю поверхом вище. Кожні ~1.8 м по периметру, трохи назовні від отвору.
+        /// </summary>
+        void AtriumVents(Transform parent, float y)
+        {
+            var group = new GameObject("AtriumFireVents").transform;
+            group.SetParent(parent, false);
+            const float step = 1.8f, outside = 0.6f, lift = 0.5f;
+            var corners = new[]
+            {
+                new Vector2(AtriumMinX - outside, AtriumMinZ - outside), new Vector2(AtriumMaxX + outside, AtriumMinZ - outside),
+                new Vector2(AtriumMaxX + outside, AtriumMaxZ + outside), new Vector2(AtriumMinX - outside, AtriumMaxZ + outside),
+            };
+            int index = 0;
+            for (int side = 0; side < 4; side++)
+            {
+                var a = corners[side];
+                var b = corners[(side + 1) % 4];
+                int count = Mathf.Max(1, Mathf.RoundToInt(Vector2.Distance(a, b) / step));
+                for (int i = 0; i < count; i++)
+                {
+                    var p = Vector2.Lerp(a, b, (i + 0.5f) / count);
+                    var go = new GameObject($"AtriumVent_{index++}");
+                    go.transform.SetParent(group, false);
+                    go.transform.position = new Vector3(p.x, y + lift, p.y);
+                    go.AddComponent<FireVent>().Setup(true, Vector3.zero, Vector3.zero, Vector3.zero);
+                }
             }
         }
 

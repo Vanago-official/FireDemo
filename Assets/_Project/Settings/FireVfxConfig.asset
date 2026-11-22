@@ -15,7 +15,6 @@ MonoBehaviour:
   MaxDistance: 45
   FullDetailDistance: 14
   RefreshInterval: 0.15
-  ElectricalTint: {r: 0.55, g: 0.75, b: 1, a: 1}
   SmokeRatePerCell: 0.9
   SmolderSmokeRate: 0.15
   SmokeSize: {x: 0.7, y: 1.2}
@@ -23,9 +22,15 @@ MonoBehaviour:
   SmokeRise: {x: 0.45, y: 0.8}
   SmokeColor: {r: 0.16, g: 0.15, b: 0.14, a: 0.55}
   SmolderSmokeColor: {r: 0.5, g: 0.5, b: 0.5, a: 0.25}
+  CeilingSmokeRate: 0.25
+  CeilingSmokeMaxDepth: 1.3
+  CeilingSmokeLifetime: {x: 7, y: 11}
+  CeilingSmokeColor: {r: 0.12, g: 0.11, b: 0.1, a: 0.5}
   EmberRatePerCell: 0.7
   ElectricalSparkRate: 4
   MarkerSize: 1.4
+  MarkerSizeRange: {x: 0.6, y: 1.3}
+  MarkerBreath: 0.15
   MarkerAlpha: 0.95
   LightCluster: 4
   LightColor: {r: 1, g: 0.55, b: 0.2, a: 1}

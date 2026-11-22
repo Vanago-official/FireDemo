@@ -360,6 +360,7 @@ namespace FireDemo.EditorTools
             var fireSystem = game.GetComponent<FireSystem>();
             SetRefs(fireSystem, "_areas", fireAreas.GetComponentsInChildren<FireArea>());
             SetRefs(fireSystem, "_staticObjects", level.GetComponentsInChildren<Flammable>(true));
+            SetRefs(fireSystem, "_vents", level.GetComponentsInChildren<FireVent>(true));
             if (!game.TryGetComponent<FireCharring>(out var charring)) charring = game.AddComponent<FireCharring>();
             SetRef(charring, "_fire", fireSystem);
             SetRef(charring, "_ashPrefab", FireVfxBuilder.BuildAsh());
@@ -440,6 +441,7 @@ namespace FireDemo.EditorTools
             // Сталі предмети, що горять (меблі без фізики, двері) — усі в рівні.
             var level = fireAreas != null ? fireAreas.parent : null;
             SetRefs(fire, "_staticObjects", level != null ? level.GetComponentsInChildren<Flammable>(true) : new Flammable[0]);
+            SetRefs(fire, "_vents", level != null ? level.GetComponentsInChildren<FireVent>(true) : new FireVent[0]);
 
             SetupFireVisuals(game, fire, context);
             return fire;

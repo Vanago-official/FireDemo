@@ -347,6 +347,12 @@ namespace FireDemo.EditorTools
             return list;
         }
 
+        /// <summary>Імпульс удару, що розбиває вікно (кулак — 30, кинутий стілець ~10–20, чашка ~2), Н·с.</summary>
+        const float WindowBreakImpulse = 8f;
+
+        /// <summary>Пів довжини променя «чи відкрите вікно» поперек прорізу, м (стулки — ±0.035 м).</summary>
+        const float WindowProbeHalf = 0.12f;
+
         /// <summary>
         /// Підйомне вікно в прорізі: корінь (NetworkObject + <see cref="SlidingWindow"/> + Breakable) у нижньому
         /// лівому куті прорізу; верхня стулка нерухома (зовні), нижня (всередині) — кінематичне тіло, що їде вгору
@@ -396,7 +402,19 @@ namespace FireDemo.EditorTools
                 colliders.arraySize = 2;
                 colliders.GetArrayElementAtIndex(0).objectReferenceValue = upperGlass.GetComponent<Collider>();
                 colliders.GetArrayElementAtIndex(1).objectReferenceValue = lowerGlass.GetComponent<Collider>();
+                // Б'ється кулаком і кинутим предметом (стілець, ящик), а не чашкою.
+                so.FindProperty("_minImpactImpulse").floatValue = WindowBreakImpulse;
             });
+            // Вогонь крізь вікно: відчинене чи розбите — полум'я лиже фасад до поверху вище;
+            // закрите над сильним вогнем — скло лопається від жару. Точка-джерело — підлога кімнати біля вікна,
+            // промінь — крізь нижню стулку (на 0.3 м над підвіконням), короткий: лише крізь обидві стулки,
+            // щоб не зачепити меблі під вікном.
+            var vent = root.AddComponent<FireVent>();
+            vent.Setup(false,
+                new Vector3(w * 0.5f, 0.5f - o.Bottom, -outwardSign * 0.7f),
+                new Vector3(w * 0.5f, 0.3f, -outwardSign * WindowProbeHalf),
+                new Vector3(w * 0.5f, 0.3f, outwardSign * WindowProbeHalf));
+            root.AddComponent<BurstWhenOverheated>().Setup(new Vector3(0f, 0f, outwardSign));
 
             // Стулка: скло з колайдером + рама з брусків (без колайдерів).
             Transform Sash(string sashName, Vector3 local, float height, out GameObject glass)

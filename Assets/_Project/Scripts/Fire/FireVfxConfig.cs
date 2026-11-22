@@ -29,6 +29,14 @@ namespace FireDemo.Fire
         public Color SmokeColor = new(0.16f, 0.15f, 0.14f, 0.55f);
         public Color SmolderSmokeColor = new(0.5f, 0.5f, 0.5f, 0.25f);
 
+        [Header("Дим під стелею")]
+        [Tooltip("Клубів під стелею за секунду на кожне палаюче вогнище кластера (до 40 вогнищ).")]
+        [Min(0f)] public float CeilingSmokeRate = 0.25f;
+        [Tooltip("Найнижче, куди опускається шар диму від стелі, м.")]
+        [Min(0.2f)] public float CeilingSmokeMaxDepth = 1.3f;
+        public Vector2 CeilingSmokeLifetime = new(7f, 11f);
+        public Color CeilingSmokeColor = new(0.12f, 0.11f, 0.1f, 0.5f);
+
         [Header("Іскри")]
         [Min(0f)] public float EmberRatePerCell = 0.7f;
         [Min(0f)] public float ElectricalSparkRate = 4f;

@@ -24,6 +24,8 @@ namespace FireDemo.Fire
         [SerializeField] FireArea[] _areas = new FireArea[0];
         [Tooltip("Сталі предмети, що горять (без фізики). Порядок однаковий на всіх машинах.")]
         [SerializeField] Flammable[] _staticObjects = new Flammable[0];
+        [Tooltip("Прорізи (вікна, край атріуму), крізь які вогонь іде на поверх вище.")]
+        [SerializeField] FireVent[] _vents = new FireVent[0];
 
         NetworkList<ushort> _nodes;
 
@@ -39,6 +41,9 @@ namespace FireDemo.Fire
         readonly Stack<int> _freeSlots = new();
         readonly List<FireEdge> _transient = new();
         readonly List<int> _burningObjects = new();
+        // Прорізи: клітинки-джерела біля прорізу, клітинки-цілі поверхом вище, таймер перегріву скла.
+        int[][] _ventSources = new int[0][], _ventTargets = new int[0][];
+        float[] _ventHeat = new float[0];
         float _tickTimer;
         bool _dirty;
         readonly RaycastHit[] _hits = new RaycastHit[16];
@@ -52,6 +57,7 @@ namespace FireDemo.Fire
         public int NodeCount => FixedCount + _bodies.Count;
         public IReadOnlyList<Flammable> StaticObjects => _staticObjects;
         public IReadOnlyList<FlammableBody> Bodies => _bodies;
+        public IReadOnlyList<FireVent> Vents => _vents;
 
         public Vector3 NodePosition(int i) =>
             i < FixedCount ? _positions[i] : _bodies[i - FixedCount].Flammable.WorldBounds().center;
@@ -130,6 +136,7 @@ namespace FireDemo.Fire
             }
 
             BuildGrid(out int links, out int dynamicCount, out int blockedCount, out int objectLinks);
+            BuildVents(out int ventLinks);
 
             _nodes.Clear();
             for (int i = 0; i < FixedCount; i++) _nodes.Add(_grid.EncodeWord(i));
@@ -139,7 +146,8 @@ namespace FireDemo.Fire
             GameEvents.RoundStarted += OnRoundStarted;
             GameEvents.RoundReset += OnRoundReset;
             Debug.Log($"[Fire] Fire system ready: {_cellCount} cells, {_staticObjects.Length} static objects, " +
-                $"{links} links ({dynamicCount} through doors, {objectLinks} to objects), {blockedCount} blocked by walls");
+                $"{links} links ({dynamicCount} through doors, {objectLinks} to objects), {blockedCount} blocked by walls, " +
+                $"{ventLinks}/{_vents.Length} vents lead upstairs");
         }
 
         public override void OnNetworkDespawn()
@@ -169,7 +177,10 @@ namespace FireDemo.Fire
                 _tickTimer -= interval;
                 // Після довгого кадру не наздоганяємо кількома тіками — фізика вогню не така точна.
                 if (_tickTimer > interval) _tickTimer = 0f;
+                _transient.Clear();
                 UpdateBodies();
+                UpdateVents(interval);
+                _grid.SetTransientEdges(_transient);
                 _grid.Tick(interval);
                 _dirty = true;
             }
@@ -234,7 +245,6 @@ namespace FireDemo.Fire
         // [Server] Рухомі предмети: нова позиція і зв'язки на цей тік. Зв'язок важить, лише якщо хоч один бік горить.
         void UpdateBodies()
         {
-            _transient.Clear();
             if (_bodies.Count == 0) return;
             var coupling = _config.Coupling;
 
@@ -288,7 +298,72 @@ namespace FireDemo.Fire
                     }
                 }
             }
-            _grid.SetTransientEdges(_transient);
+        }
+
+        // [Server] Прорізи: горить біля відкритого — жар іде на поверх вище; біля закритого вікна — скло гріється.
+        // Промінь крізь проріз пускаємо лише тоді, коли джерело горить.
+        void UpdateVents(float dt)
+        {
+            for (int v = 0; v < _vents.Length; v++)
+            {
+                var vent = _vents[v];
+                if (vent == null || _ventSources[v].Length == 0) continue;
+                // Найсильніший вогонь біля прорізу.
+                int source = -1;
+                float best = 0f;
+                foreach (int c in _ventSources[v])
+                {
+                    if (_grid.State(c) != FireNodeState.Burning) continue;
+                    float intensity = _grid.Intensity(c);
+                    if (source >= 0 && intensity <= best) continue;
+                    source = c;
+                    best = intensity;
+                }
+                bool burning = source >= 0;
+                if (!burning)
+                {
+                    FireVentRules.StepOverheat(ref _ventHeat[v], false, 0f, _config.WindowBurstSeconds, dt);
+                    continue;
+                }
+                if (vent.IsOpen())
+                {
+                    _ventHeat[v] = 0f;
+                    float weight = vent.AlwaysOpen ? _config.AtriumVentWeight : _config.WindowVentWeight;
+                    if (weight > 0f)
+                        foreach (int target in _ventTargets[v]) _transient.Add(new FireEdge { A = source, B = target, Weight = weight });
+                }
+                else if (FireVentRules.StepOverheat(ref _ventHeat[v], true, _grid.Intensity(source), _config.WindowBurstSeconds, dt))
+                {
+                    Debug.Log($"[Fire] Window {vent.name} burst from heat");
+                    vent.RaiseOverheated();
+                }
+            }
+        }
+
+        void BuildVents(out int linked)
+        {
+            linked = 0;
+            _ventSources = new int[_vents.Length][];
+            _ventTargets = new int[_vents.Length][];
+            _ventHeat = new float[_vents.Length];
+            var found = new List<int>();
+            for (int v = 0; v < _vents.Length; v++)
+            {
+                _ventSources[v] = _ventTargets[v] = new int[0];
+                if (_vents[v] == null) continue;
+                var point = _vents[v].InsidePoint;
+                // Джерела — клітинки підлоги цього приміщення біля прорізу (до півтора метра нижче точки чи трохи вище).
+                FireVentRules.FindCells(_positions, _cellCount, point, _config.VentSearchRadius, -1.6f, 0.4f, found);
+                if (found.Count == 0) continue;
+                _ventSources[v] = found.ToArray();
+                // Цілі — клітинки над прорізом поверхом вище (відносно підлоги біля прорізу).
+                float floorY = _positions[found[0]].y;
+                var above = new Vector3(point.x, floorY, point.z);
+                FireVentRules.FindCells(_positions, _cellCount, above, _config.VentSearchRadius,
+                    _config.VentRiseMin, _config.VentRiseMax, found);
+                _ventTargets[v] = found.ToArray();
+                if (found.Count > 0) linked++;
+            }
         }
 
         void AddObjectLink(int a, Bounds boundsA, int b, Bounds boundsB, in FireCouplingSettings coupling)
@@ -436,6 +511,7 @@ namespace FireDemo.Fire
         {
             // Слоти тіл звільняться самі: PropSpawner перестворює предмети.
             _grid.Reset();
+            System.Array.Clear(_ventHeat, 0, _ventHeat.Length);
             _tickTimer = 0f;
             _dirty = true;
         }

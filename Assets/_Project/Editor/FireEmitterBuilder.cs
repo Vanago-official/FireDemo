@@ -123,7 +123,7 @@ namespace FireDemo.EditorTools
 
         static void Smoke(Transform parent, Material material)
         {
-            var ps = System(parent, "Smoke", material, 700, ParticleSystemRenderMode.Billboard);
+            var ps = System(parent, "Smoke", material, 1100, ParticleSystemRenderMode.Billboard);
             var col = ps.colorOverLifetime;
             col.enabled = true;
             col.color = Gradient(new[] { (0f, 0f), (0.12f, 1f), (0.6f, 0.75f), (1f, 0f) }, new Color(1f, 0.9f, 0.8f), new Color(0.75f, 0.75f, 0.78f));
@@ -144,7 +144,8 @@ namespace FireDemo.EditorTools
             noise.quality = ParticleSystemNoiseQuality.Low;
             var renderer = ps.GetComponent<ParticleSystemRenderer>();
             renderer.sortMode = ParticleSystemSortMode.Distance;
-            renderer.maxParticleSize = 3f;
+            // Частка екрана: більші клуби впритул — це суцільне перемальовування на слабкій відеокарті.
+            renderer.maxParticleSize = 0.8f;
         }
 
         static void Embers(Transform parent, Material material)

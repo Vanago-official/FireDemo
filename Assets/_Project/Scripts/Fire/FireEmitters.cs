@@ -33,6 +33,8 @@ namespace FireDemo.Fire
             public float Smoke;
             public float Area;
             public float Detail;
+            /// <summary>Множник розміру піктограми (0 = 1): полум'я з вікна більше.</summary>
+            public float MarkerScale;
         }
 
         ParticleSystem _smoke, _embers, _markers, _electricMarkers;
@@ -49,6 +51,12 @@ namespace FireDemo.Fire
         float[] _lightStrength;
         readonly Dictionary<(int, int, int), (Vector3 sum, float weight, int count)> _clusters = new();
         readonly List<(Vector3 center, float score, float weight, int count)> _ranked = new();
+        // Висота стелі над кластером (локальний промінь угору, кеш за кліткою кластера).
+        readonly Dictionary<(int, int, int), float> _ceilings = new();
+        // Клітинки біля кожного вікна (рахуються раз, локально).
+        readonly Dictionary<FireVent, int[]> _ventCells = new();
+        readonly List<int> _found = new();
+        Vector3[] _cellPositions;
 
         void Start()
         {
@@ -104,7 +112,46 @@ namespace FireDemo.Fire
             }
             Emit(Time.deltaTime);
             UpdateLights(Time.deltaTime);
+            EmitCeilingSmoke(Time.deltaTime);
             UpdateMarkers();
+        }
+
+        /// <summary>
+        /// Шар диму під стелею: над кожним кластером вогню під стелею накопичуються пласкі клуби, що повільно
+        /// розтікаються вбік. Більше вогню — шар густіший і опускається нижче; загасили — розходиться сам.
+        /// </summary>
+        void EmitCeilingSmoke(float dt)
+        {
+            if (_smoke == null || _config.CeilingSmokeRate <= 0f) return;
+            float size = _config.LightCluster;
+            foreach (var c in _ranked)
+            {
+                var key = (Mathf.FloorToInt(c.center.x / size), Mathf.FloorToInt(c.center.y / 3f), Mathf.FloorToInt(c.center.z / size));
+                if (!_ceilings.TryGetValue(key, out float ceiling))
+                {
+                    ceiling = Physics.Raycast(c.center + Vector3.up * 0.3f, Vector3.up, out var hit, 8f, ~0, QueryTriggerInteraction.Ignore)
+                        ? hit.point.y
+                        : c.center.y + 3f;
+                    _ceilings[key] = ceiling;
+                }
+                float depth = Mathf.Min(_config.CeilingSmokeMaxDepth, 0.25f + 0.04f * c.count);
+                int n = Count(_config.CeilingSmokeRate * Mathf.Min(c.count, 40), dt);
+                for (int k = 0; k < n; k++)
+                {
+                    var offset = Random.insideUnitCircle * size * 0.6f;
+                    var p = new ParticleSystem.EmitParams
+                    {
+                        applyShapeToPosition = false,
+                        position = new Vector3(c.center.x + offset.x, ceiling - Random.Range(0.15f, depth), c.center.z + offset.y),
+                        velocity = new Vector3(offset.x, 0f, offset.y).normalized * Random.Range(0.1f, 0.35f) + Vector3.down * 0.02f,
+                        startSize = Random.Range(0.8f, 1.3f),
+                        startLifetime = Random.Range(_config.CeilingSmokeLifetime.x, _config.CeilingSmokeLifetime.y),
+                        startColor = _config.CeilingSmokeColor,
+                        rotation = Random.Range(0f, 360f),
+                    };
+                    _smoke.Emit(p, 1);
+                }
+            }
         }
 
         // ---------- Піктограми ----------
@@ -133,6 +180,7 @@ namespace FireDemo.Fire
                 float r3 = Mathf.Repeat(r1 * 7.31f + r2 * 3.17f, 1f);
                 float variation = Mathf.Lerp(_config.MarkerSizeRange.x, _config.MarkerSizeRange.y, r3);
                 float breath = 1f + _config.MarkerBreath * Mathf.Sin(t * (0.8f + r2 * 1.2f) + r1 * 40f);
+                if (s.MarkerScale > 0f) size *= s.MarkerScale;
                 size *= Mathf.Lerp(0.6f, 1f, s.Intensity) * variation * breath * (1f + 0.05f * Mathf.Sin(t * 6f + r1 * 20f));
                 Vector3 basePoint;
                 if (s.Kind == Kind.Cell)
@@ -197,6 +245,58 @@ namespace FireDemo.Fire
 
             foreach (var obj in _fire.StaticObjects) AddObject(obj, eye, maxSqr);
             foreach (var body in _fire.Bodies) AddObject(body.Flammable, eye, maxSqr);
+            AddWindowFlames(eye, maxSqr, cellArea);
+        }
+
+        /// <summary>
+        /// Полум'я з вікна: вікно відкрите чи розбите, а біля нього в кімнаті горить — вогонь б'є назовні
+        /// (піктограма, іскри, дим на зовнішньому боці прорізу). Стан вікна — локальна фізика, стан вогню — мережевий.
+        /// </summary>
+        void AddWindowFlames(Vector3 eye, float maxSqr, float cellArea)
+        {
+            foreach (var vent in _fire.Vents)
+            {
+                if (vent == null || vent.AlwaysOpen) continue;
+                var outside = vent.OutsidePoint;
+                float sqr = (outside - eye).sqrMagnitude;
+                if (sqr > maxSqr) continue;
+                if (!_ventCells.TryGetValue(vent, out var cells))
+                {
+                    if (_cellPositions == null || _cellPositions.Length != _fire.CellCount)
+                    {
+                        _cellPositions = new Vector3[_fire.CellCount];
+                        for (int i = 0; i < _cellPositions.Length; i++) _cellPositions[i] = _fire.NodePosition(i);
+                    }
+                    FireVentRules.FindCells(_cellPositions, _cellPositions.Length, vent.InsidePoint, _fire.Config.VentSearchRadius, -1.6f, 0.4f, _found);
+                    cells = _found.ToArray();
+                    _ventCells[vent] = cells;
+                }
+                float best = 0f;
+                bool electrical = false, burning = false;
+                foreach (int c in cells)
+                {
+                    var view = _fire.GetNodeView(c);
+                    if (view.State != FireNodeState.Burning || view.Intensity < best) continue;
+                    burning = true;
+                    best = view.Intensity;
+                    electrical = view.Electrical;
+                }
+                if (!burning || !vent.IsOpen()) continue;
+                _sources.Add(new Source
+                {
+                    Kind = Kind.Cell,
+                    // Основа піктограми — на рівні підвіконня з зовнішнього боку.
+                    Position = outside + Vector3.up * (FireCellLayout.CellLift - 0.3f),
+                    Intensity = best,
+                    Electrical = electrical,
+                    Burning = true,
+                    FlameHeight = 1.3f,
+                    Smoke = 1f,
+                    Area = cellArea,
+                    Detail = Detail(sqr),
+                    MarkerScale = 1.6f,
+                });
+            }
         }
 
         void AddObject(Flammable obj, Vector3 eye, float maxSqr)

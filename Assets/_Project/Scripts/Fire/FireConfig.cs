@@ -101,6 +101,20 @@ namespace FireDemo.Fire
             ObjectWeight = ObjectWeight,
         };
 
+        [Header("Прорізи: вікна й атріум")]
+        [Tooltip("Радіус пошуку клітинок біля прорізу (по горизонталі), м.")]
+        [Min(0.3f)] public float VentSearchRadius = 1.4f;
+        [Tooltip("На скільки вище має бути клітинка-ціль (поверх вище): від, м.")]
+        [Min(0.5f)] public float VentRiseMin = 2.5f;
+        [Tooltip("…до, м.")]
+        [Min(0.5f)] public float VentRiseMax = 4.8f;
+        [Tooltip("Вага зв'язку крізь відкрите вікно (полум'я лиже фасад до вікна вище).")]
+        [Min(0f)] public float WindowVentWeight = 0.8f;
+        [Tooltip("Вага зв'язку через атріум (жар іде вгору відкритим простором).")]
+        [Min(0f)] public float AtriumVentWeight = 0.5f;
+        [Tooltip("Скільки секунд повного вогню біля закритого вікна, щоб скло лопнуло (0 — не лопається).")]
+        [Min(0f)] public float WindowBurstSeconds = 12f;
+
         [Header("Раунд")]
         [Tooltip("Скільки клітинок сервер підпалює на старті раунду (крім вступу).")]
         [Min(0)] public int SeedCount = 0;

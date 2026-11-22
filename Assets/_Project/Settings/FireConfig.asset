@@ -30,6 +30,20 @@ MonoBehaviour:
   MaxWetness: 1
   DryRate: 0.02
   Evaporation: 0.5
+  MaxBodies: 384
+  CellReach: 0.25
+  CellBelow: 1
+  CellWeight: 0.5
+  ObjectReach: 0.4
+  ObjectWeight: 0.8
+  BurntMassFactor: 0.35
+  CrumbleImpulse: 6
+  VentSearchRadius: 1.4
+  VentRiseMin: 2.5
+  VentRiseMax: 4.8
+  WindowVentWeight: 0.8
+  AtriumVentWeight: 0.5
+  WindowBurstSeconds: 12
   SeedCount: 0
   MaxFlameVfx: 24
   MaxFireLights: 2
