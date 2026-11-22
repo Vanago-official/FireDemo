@@ -19,6 +19,7 @@ GameObject:
   - component: {fileID: 2222493054695963464}
   - component: {fileID: 4865313322505255137}
   - component: {fileID: 8459699172628831344}
+  - component: {fileID: 1159930680009841773}
   m_Layer: 0
   m_Name: cardboardBoxOpen
   m_TagString: Untagged
@@ -254,6 +255,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &1159930680009841773
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6072254732162068072}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  _metal: 0
+  _minImpactSpeed: 2.2
+  _loudImpactSpeed: 9
+  _teleportSpeed: 40
 --- !u!1 &6155410789143760424
 GameObject:
   m_ObjectHideFlags: 0

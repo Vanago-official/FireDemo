@@ -36,6 +36,9 @@ namespace FireDemo.Core
         /// <summary>Екранні ефекти локального гравця (блискавки, спалахи). null — ефектів у сцені немає.</summary>
         public IScreenEffects ScreenEffects { get; set; }
 
+        /// <summary>Програвач звуків цієї машини. null — звуку в сцені немає.</summary>
+        public ISoundPlayer Sounds { get; set; }
+
         /// <summary>Сценарна подія (катсцена), що може забрати керування й камеру. null — такої немає.</summary>
         public ICinematicState Cinematic { get; set; }
 

@@ -314,6 +314,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &202342
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2427,6 +2428,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &9184883
 GameObject:
   m_ObjectHideFlags: 0
@@ -4889,6 +4891,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &16415956
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7503,6 +7506,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &26282375
 GameObject:
   m_ObjectHideFlags: 0
@@ -8219,6 +8223,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &27353950
 GameObject:
   m_ObjectHideFlags: 0
@@ -8724,6 +8729,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &29677136
 GameObject:
   m_ObjectHideFlags: 0
@@ -10326,6 +10332,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &35240039
 GameObject:
   m_ObjectHideFlags: 0
@@ -14198,6 +14205,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &50133635
 GameObject:
   m_ObjectHideFlags: 0
@@ -15595,6 +15603,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &54988521
 GameObject:
   m_ObjectHideFlags: 0
@@ -18716,6 +18725,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &69452683
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20114,6 +20124,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &74551401
 GameObject:
   m_ObjectHideFlags: 0
@@ -21112,6 +21123,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &78278685
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21570,6 +21582,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &79965900
 GameObject:
   m_ObjectHideFlags: 0
@@ -21690,6 +21703,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &79965906
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23188,6 +23202,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &85572455
 GameObject:
   m_ObjectHideFlags: 0
@@ -28109,6 +28124,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &101905882
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -32017,6 +32033,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &117803697
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -33266,6 +33283,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &123109548
 GameObject:
   m_ObjectHideFlags: 0
@@ -34455,6 +34473,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &125669129
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -37131,7 +37150,7 @@ ParticleSystem:
           m_PostInfinity: 2
           m_RotationOrder: 4
       cycleCount: 1
-      repeatInterval: 0.0001
+      repeatInterval: 0.01
       probability: 1
   SizeModule:
     enabled: 1
@@ -47030,6 +47049,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &161101169
 GameObject:
   m_ObjectHideFlags: 0
@@ -48531,6 +48551,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &165390803
 GameObject:
   m_ObjectHideFlags: 0
@@ -50873,6 +50894,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &170682189
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -54999,6 +55021,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &185369218
 GameObject:
   m_ObjectHideFlags: 0
@@ -55209,6 +55232,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &185486663
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -56955,6 +56979,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &192728002
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -61237,6 +61262,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &211944075
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -61668,6 +61694,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &212939946
 GameObject:
   m_ObjectHideFlags: 0
@@ -62042,6 +62069,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &213771860
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -62742,6 +62770,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &216129837
 GameObject:
   m_ObjectHideFlags: 0
@@ -64749,6 +64778,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &223543816
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -69241,6 +69271,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &244017460
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -69672,6 +69703,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &244718369
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -70828,6 +70860,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &248698801
 GameObject:
   m_ObjectHideFlags: 0
@@ -76677,6 +76710,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &269139246
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -78070,6 +78104,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &272009704
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -79317,6 +79352,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &275938760
 GameObject:
   m_ObjectHideFlags: 0
@@ -82997,6 +83033,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &288536963
 GameObject:
   m_ObjectHideFlags: 0
@@ -83875,6 +83912,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &291087058
 GameObject:
   m_ObjectHideFlags: 0
@@ -86870,6 +86908,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!1 &300661890
 GameObject:
   m_ObjectHideFlags: 0
@@ -87997,6 +88036,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &304062095
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -90633,6 +90673,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &316389745
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -94352,6 +94393,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &329604742
 GameObject:
   m_ObjectHideFlags: 0
@@ -95827,6 +95869,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &334322239
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -95931,6 +95974,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 2
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &336198311
 GameObject:
   m_ObjectHideFlags: 0
@@ -96487,6 +96531,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &337115919
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -98566,6 +98611,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &344327237
 GameObject:
   m_ObjectHideFlags: 0
@@ -100197,6 +100243,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &349984669
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -102373,6 +102420,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &359342214
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -104168,6 +104216,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &366408237
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -104996,6 +105045,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &369347396
 GameObject:
   m_ObjectHideFlags: 0
@@ -108884,6 +108934,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &383447002
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -109261,6 +109312,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &384617385
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -109448,6 +109500,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &386750820
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -110381,6 +110434,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &389870014
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -111335,6 +111389,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &392992892
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -111766,6 +111821,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &393969276
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -113258,6 +113314,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &398979986
 GameObject:
   m_ObjectHideFlags: 0
@@ -113855,6 +113912,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &399866057
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -114353,6 +114411,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &402168429
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -115038,6 +115097,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &405173398
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -115603,6 +115663,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &406683165
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -117762,6 +117823,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &416851689
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -118651,6 +118713,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &420665786
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -119203,6 +119266,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &422451771
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -120157,6 +120221,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &425548364
 GameObject:
   m_ObjectHideFlags: 0
@@ -122215,6 +122280,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &431217816
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -122794,6 +122860,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &432376057
 GameObject:
   m_ObjectHideFlags: 0
@@ -125862,6 +125929,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &443406736
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -126182,6 +126250,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &444713228
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -126644,6 +126713,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &446776935
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -126734,7 +126804,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 31d187d8bb66f7077a8520c21151c85f, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
@@ -127347,6 +127417,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &449254579
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -128186,6 +128257,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &451474343
 GameObject:
   m_ObjectHideFlags: 0
@@ -129924,6 +129996,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &457746738
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -130953,6 +131026,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &461838008
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -132002,6 +132076,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &466830506
 GameObject:
   m_ObjectHideFlags: 0
@@ -132640,6 +132715,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &469609434
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -132869,6 +132945,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &469657616
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -133255,6 +133332,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &471196795
 GameObject:
   m_ObjectHideFlags: 0
@@ -134531,6 +134609,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &475977093
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -138188,6 +138267,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &484462098
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -138529,6 +138609,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &484790743
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -142625,6 +142706,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &496430355
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -143638,6 +143720,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &499430734
 GameObject:
   m_ObjectHideFlags: 0
@@ -144403,6 +144486,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!1 &502711580
 GameObject:
   m_ObjectHideFlags: 0
@@ -145386,6 +145470,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &506284471
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -145875,6 +145960,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &509354500
 GameObject:
   m_ObjectHideFlags: 0
@@ -146705,6 +146791,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &510161898
 GameObject:
   m_ObjectHideFlags: 0
@@ -150352,6 +150439,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &524727068
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -151943,6 +152031,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &530838670
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -153158,6 +153247,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &535088540
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -153921,6 +154011,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &538864569
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -155621,6 +155712,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &543610921
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -156015,6 +156107,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &545728452
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -158143,6 +158236,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &553188226
 GameObject:
   m_ObjectHideFlags: 0
@@ -158449,6 +158543,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &555529186
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -160343,6 +160438,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &564538504
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -162822,6 +162918,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &575916332
 GameObject:
   m_ObjectHideFlags: 0
@@ -163318,6 +163415,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &577373064
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -165637,6 +165735,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &588846082
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -167339,6 +167438,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &594875915
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -169181,6 +169281,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &599262268
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -172038,6 +172139,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &612050138
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -173908,6 +174010,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &622850796
 GameObject:
   m_ObjectHideFlags: 0
@@ -176870,6 +176973,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &635731326
 GameObject:
   m_ObjectHideFlags: 0
@@ -178601,6 +178705,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &642740727
 GameObject:
   m_ObjectHideFlags: 0
@@ -179725,6 +179830,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &647410064
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -181944,6 +182050,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &656669663
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -183466,6 +183573,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &661563886
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -183729,6 +183837,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &664164676
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -185138,6 +185247,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &668528687
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -185479,6 +185589,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &669983051
 GameObject:
   m_ObjectHideFlags: 0
@@ -186245,6 +186356,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &673048051
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -190144,6 +190256,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &686136349
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -191482,6 +191595,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &691647701
 GameObject:
   m_ObjectHideFlags: 0
@@ -191761,6 +191875,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &692419189
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -197146,6 +197261,8 @@ GameObject:
   - component: {fileID: 712336292}
   - component: {fileID: 712336291}
   - component: {fileID: 712336290}
+  - component: {fileID: 712336295}
+  - component: {fileID: 712336294}
   m_Layer: 0
   m_Name: '[Game]'
   m_TagString: Untagged
@@ -198489,6 +198606,43 @@ MonoBehaviour:
   - {fileID: 189257153}
   _blast: {fileID: 133557958}
   _smoke: {fileID: 1785352063}
+--- !u!114 &712336294
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 712336263}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 697c58807c2dd76aabfe0a262807911c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Audio.WorldAudio
+  _context: {fileID: 1186488100}
+  _fluids:
+  - {fileID: 712336272}
+  _ambientVolume: 0.6
+  _dripsPerSecond: 6
+--- !u!114 &712336295
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 712336263}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53e118f87772b8467a59d1e90fafc612, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Audio.FireAudio
+  _context: {fileID: 1186488100}
+  _fire: {fileID: 712336267}
+  _loops: 4
+  _clusterSize: 4
+  _fullVolumeWeight: 6
+  _scanInterval: 0.2
+  _eventsPerScan: 2
+  _followRate: 3
 --- !u!1 &712350848
 GameObject:
   m_ObjectHideFlags: 0
@@ -199034,6 +199188,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &713504134
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -202549,6 +202704,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &726201880
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -203247,6 +203403,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &729152851
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -204038,6 +204195,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &729890584
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -209145,6 +209303,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &745789269
 GameObject:
   m_ObjectHideFlags: 0
@@ -209265,6 +209424,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &745789275
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -210575,6 +210735,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &752952486
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -211984,6 +212145,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &757892082
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -212547,6 +212709,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &759803551
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -214916,6 +215079,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &769705451
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -218174,6 +218338,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &781702130
 GameObject:
   m_ObjectHideFlags: 0
@@ -219710,6 +219875,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &787164724
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -222222,6 +222388,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &794453834
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -225705,6 +225872,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &807708523
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -225934,6 +226102,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &807994306
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -226620,6 +226789,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &811135312
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -228964,6 +229134,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &816892454
 GameObject:
   m_ObjectHideFlags: 0
@@ -235010,6 +235181,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &837380121
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -235698,6 +235870,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &839890518
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -239658,6 +239831,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &856744620
 GameObject:
   m_ObjectHideFlags: 0
@@ -240960,6 +241134,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &860891853
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -243388,6 +243563,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &868854542
 GameObject:
   m_ObjectHideFlags: 0
@@ -246280,6 +246456,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &881818962
 GameObject:
   m_ObjectHideFlags: 0
@@ -247739,6 +247916,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &887126611
 GameObject:
   m_ObjectHideFlags: 0
@@ -249566,6 +249744,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &892226004
 GameObject:
   m_ObjectHideFlags: 0
@@ -249834,6 +250013,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &892474094
 GameObject:
   m_ObjectHideFlags: 0
@@ -256852,6 +257032,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &901685245
 GameObject:
   m_ObjectHideFlags: 0
@@ -259941,6 +260122,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &911423098
 GameObject:
   m_ObjectHideFlags: 0
@@ -261281,6 +261463,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &916994116
 GameObject:
   m_ObjectHideFlags: 0
@@ -261488,6 +261671,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &917723704
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -261717,6 +261901,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &918317979
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -262886,6 +263071,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &921863090
 GameObject:
   m_ObjectHideFlags: 0
@@ -266003,6 +266189,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &930879390
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -274216,7 +274403,7 @@ ParticleSystem:
           m_PostInfinity: 2
           m_RotationOrder: 4
       cycleCount: 1
-      repeatInterval: 0.0001
+      repeatInterval: 0.01
       probability: 1
   SizeModule:
     enabled: 1
@@ -279001,6 +279188,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &963572199
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -279226,6 +279414,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &964529721
 GameObject:
   m_ObjectHideFlags: 0
@@ -280923,6 +281112,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &970510393
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -283436,6 +283626,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!1 &981989576
 GameObject:
   m_ObjectHideFlags: 0
@@ -289445,6 +289636,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1005441411
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -292066,6 +292258,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1013630002
 GameObject:
   m_ObjectHideFlags: 0
@@ -293893,6 +294086,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1021221387
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -294388,6 +294582,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1022051778
 GameObject:
   m_ObjectHideFlags: 0
@@ -294751,6 +294946,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1023631993
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -295021,6 +295217,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1024040584
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -298586,6 +298783,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1038464243
 GameObject:
   m_ObjectHideFlags: 0
@@ -298849,6 +299047,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1039157033
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -299906,6 +300105,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1041667271
 GameObject:
   m_ObjectHideFlags: 0
@@ -300026,6 +300226,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1041667277
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -301337,6 +301538,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1046256363
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -303109,6 +303311,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1052559479
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -308613,7 +308816,7 @@ ParticleSystem:
           m_PostInfinity: 2
           m_RotationOrder: 4
       cycleCount: 1
-      repeatInterval: 0.0001
+      repeatInterval: 0.01
       probability: 1
   SizeModule:
     enabled: 0
@@ -312516,6 +312719,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1070004913
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -314567,6 +314771,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1075978981
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -317401,6 +317606,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1088057385
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -317589,6 +317795,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1090019601
 GameObject:
   m_ObjectHideFlags: 0
@@ -317884,6 +318091,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1090420942
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -325789,6 +325997,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1133086324
 GameObject:
   m_ObjectHideFlags: 0
@@ -326663,6 +326872,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1139299645
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -327367,6 +327577,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1141034681
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -329445,6 +329656,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1150814187
 GameObject:
   m_ObjectHideFlags: 0
@@ -330951,7 +331163,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 63e1158b93df0933c8c596d0da4e8d89, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
@@ -335759,7 +335971,7 @@ ParticleSystem:
           m_PostInfinity: 2
           m_RotationOrder: 4
       cycleCount: 1
-      repeatInterval: 0.0001
+      repeatInterval: 0.01
       probability: 1
   SizeModule:
     enabled: 0
@@ -339662,6 +339874,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1168474473
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -340792,7 +341005,7 @@ ParticleSystem:
           m_PostInfinity: 2
           m_RotationOrder: 4
       cycleCount: 1
-      repeatInterval: 0.0001
+      repeatInterval: 0.01
       probability: 1
   SizeModule:
     enabled: 1
@@ -347844,6 +348057,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1178121553
 GameObject:
   m_ObjectHideFlags: 0
@@ -348054,6 +348268,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1178978611
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -350273,6 +350488,7 @@ GameObject:
   - component: {fileID: 1186488100}
   - component: {fileID: 1186488099}
   - component: {fileID: 1186488104}
+  - component: {fileID: 1186488105}
   m_Layer: 0
   m_Name: '[Network]'
   m_TagString: Untagged
@@ -350416,6 +350632,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: FireDemo::FireDemo.Core.SettingsService
   _context: {fileID: 1186488100}
   _sun: {fileID: 289712891}
+--- !u!114 &1186488105
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1186488098}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a39f267c9cb792b43a068c83a1508cb0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Audio.SoundPool
+  _context: {fileID: 1186488100}
+  _library: {fileID: 11400000, guid: 055a5bd005ef763a0a370d44401eee54, type: 2}
 --- !u!1 &1186523270
 GameObject:
   m_ObjectHideFlags: 0
@@ -351005,6 +351235,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1189701375
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -355176,6 +355407,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1204675607
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -355728,6 +355960,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1208815388
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -356448,6 +356681,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1210884445
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -359339,6 +359573,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1222679112
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -360882,6 +361117,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1227407001
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -361704,6 +361940,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1233074496
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -365200,6 +365437,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1249343963
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -369745,6 +369983,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1264891102
 GameObject:
   m_ObjectHideFlags: 0
@@ -369865,6 +370104,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1264891108
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -370184,6 +370424,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1265244365
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -371661,6 +371902,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1268581021
 GameObject:
   m_ObjectHideFlags: 0
@@ -374702,7 +374944,7 @@ ParticleSystem:
           m_PostInfinity: 2
           m_RotationOrder: 4
       cycleCount: 1
-      repeatInterval: 0.0001
+      repeatInterval: 0.01
       probability: 1
     - serializedVersion: 2
       time: 0.3
@@ -374760,7 +375002,7 @@ ParticleSystem:
           m_PostInfinity: 2
           m_RotationOrder: 4
       cycleCount: 1
-      repeatInterval: 0.0001
+      repeatInterval: 0.01
       probability: 1
     - serializedVersion: 2
       time: 0.5
@@ -374818,7 +375060,7 @@ ParticleSystem:
           m_PostInfinity: 2
           m_RotationOrder: 4
       cycleCount: 1
-      repeatInterval: 0.0001
+      repeatInterval: 0.01
       probability: 1
   SizeModule:
     enabled: 1
@@ -379815,6 +380057,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1278836185
 GameObject:
   m_ObjectHideFlags: 0
@@ -380378,6 +380621,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1280713940
 GameObject:
   m_ObjectHideFlags: 0
@@ -382166,6 +382410,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1285660363
 GameObject:
   m_ObjectHideFlags: 0
@@ -384807,6 +385052,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!1 &1297475861
 GameObject:
   m_ObjectHideFlags: 0
@@ -385705,6 +385951,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1301149549
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -387131,6 +387378,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1305437479
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -389288,6 +389536,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1313796076
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -389625,6 +389874,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1314344407
 GameObject:
   m_ObjectHideFlags: 0
@@ -397258,6 +397508,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1344174036
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -397757,6 +398008,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1345358356
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -398910,6 +399162,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1352232446
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -399134,6 +399387,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1354522719
 GameObject:
   m_ObjectHideFlags: 0
@@ -399397,6 +399651,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1354711602
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -399856,6 +400111,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1356441200
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -400182,6 +400438,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1357815971
 GameObject:
   m_ObjectHideFlags: 0
@@ -404147,6 +404404,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 2
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1369433905
 GameObject:
   m_ObjectHideFlags: 0
@@ -405637,6 +405895,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1375303372
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -406965,6 +407224,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1380161229
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -407884,6 +408144,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1381946977
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -408023,6 +408284,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1382925641
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -411691,6 +411953,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1396952187
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -412418,6 +412681,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1399432765
 GameObject:
   m_ObjectHideFlags: 0
@@ -416743,6 +417007,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1419233880
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -417445,6 +417710,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1420822913
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -418349,6 +418615,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1424144093
 GameObject:
   m_ObjectHideFlags: 0
@@ -419731,6 +419998,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1427489716
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -419870,6 +420138,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1427889335
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -420409,6 +420678,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1430539853
 GameObject:
   m_ObjectHideFlags: 0
@@ -420731,6 +421001,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1431349882
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -433832,6 +434103,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1475936835
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -434325,6 +434597,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1477398153
 GameObject:
   m_ObjectHideFlags: 0
@@ -436168,6 +436441,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1483576656
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -437396,6 +437670,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1489925761
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -441557,6 +441832,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1507900261
 GameObject:
   m_ObjectHideFlags: 0
@@ -442381,6 +442657,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1509942220
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -442996,6 +443273,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1511220564
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -444573,6 +444851,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1515841273
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -446426,6 +446705,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1521969146
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -447057,6 +447337,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1524223105
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -447245,6 +447526,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1524545588
 GameObject:
   m_ObjectHideFlags: 0
@@ -453591,6 +453873,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1547195915
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -455843,6 +456126,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1557401647
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -456464,6 +456748,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1559392943
 GameObject:
   m_ObjectHideFlags: 0
@@ -457803,6 +458088,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1566074265
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -458141,6 +458427,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1567653980
 GameObject:
   m_ObjectHideFlags: 0
@@ -459395,6 +459682,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1570977864
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -465139,7 +465427,7 @@ ParticleSystem:
           m_PostInfinity: 2
           m_RotationOrder: 4
       cycleCount: 1
-      repeatInterval: 0.0001
+      repeatInterval: 0.01
       probability: 1
   SizeModule:
     enabled: 0
@@ -470361,6 +470649,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1594675399
 GameObject:
   m_ObjectHideFlags: 0
@@ -471516,6 +471805,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1597405416
 GameObject:
   m_ObjectHideFlags: 0
@@ -473034,6 +473324,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1602729260
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -478661,6 +478952,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1626808057
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -479746,6 +480038,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1632723221
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -481077,6 +481370,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1639008837
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -483425,6 +483719,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1647885726
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -491827,6 +492122,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1665597707
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -493514,6 +493810,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1670491575
 GameObject:
   m_ObjectHideFlags: 0
@@ -493792,6 +494089,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1671024757
 GameObject:
   m_ObjectHideFlags: 0
@@ -495216,6 +495514,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1678836097
 GameObject:
   m_ObjectHideFlags: 0
@@ -495713,6 +496012,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1679833150
 GameObject:
   m_ObjectHideFlags: 0
@@ -496242,6 +496542,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1682150330
 GameObject:
   m_ObjectHideFlags: 0
@@ -496868,6 +497169,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1683876640
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -497219,6 +497521,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1684785549
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -499103,6 +499406,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1690790148
 GameObject:
   m_ObjectHideFlags: 0
@@ -499254,6 +499558,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1690916353
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -499851,6 +500156,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1693227337
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -503705,6 +504011,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1707935155
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -505222,6 +505529,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 2
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1715365380
 GameObject:
   m_ObjectHideFlags: 0
@@ -505342,6 +505650,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1715365386
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -510149,6 +510458,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1737249678
 GameObject:
   m_ObjectHideFlags: 0
@@ -513744,6 +514054,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1753747835
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -519779,6 +520090,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1773937406
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -531045,7 +531357,7 @@ ParticleSystem:
           m_PostInfinity: 2
           m_RotationOrder: 4
       cycleCount: 1
-      repeatInterval: 0.0001
+      repeatInterval: 0.01
       probability: 1
   SizeModule:
     enabled: 1
@@ -536339,6 +536651,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1796544486
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -536652,6 +536965,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1797433875
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -539005,6 +539319,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1809883112
 GameObject:
   m_ObjectHideFlags: 0
@@ -540117,6 +540432,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1812088874
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -542151,6 +542467,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1820355208
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -544747,6 +545064,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1829612130
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -546775,6 +547093,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1835709658
 GameObject:
   m_ObjectHideFlags: 0
@@ -547773,6 +548092,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1840343608
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -550732,6 +551052,7 @@ GameObject:
   - component: {fileID: 1850996190}
   - component: {fileID: 1850996189}
   - component: {fileID: 1850996194}
+  - component: {fileID: 1850996195}
   m_Layer: 0
   m_Name: UI
   m_TagString: Untagged
@@ -550899,6 +551220,19 @@ MonoBehaviour:
   _resumeButton: {fileID: 270095611}
   _pauseSettingsButton: {fileID: 1763391822}
   _leaveButton: {fileID: 418577320}
+--- !u!114 &1850996195
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1850996187}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fce8699d995b34946b7d1bf1f63d0b5a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Audio.UiAudio
+  _context: {fileID: 1186488100}
 --- !u!1 &1851679640
 GameObject:
   m_ObjectHideFlags: 0
@@ -552214,6 +552548,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1857415011
 GameObject:
   m_ObjectHideFlags: 0
@@ -553832,6 +554167,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1863017902
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -555030,6 +555366,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1865997764
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -557508,6 +557845,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1872925172
 GameObject:
   m_ObjectHideFlags: 0
@@ -558671,6 +559009,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1877524583
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -563009,6 +563348,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1894507913
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -564162,6 +564502,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1899872820
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -566350,6 +566691,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1907581488
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -566601,6 +566943,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1908843016
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -568478,6 +568821,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1918952052
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -571063,6 +571407,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1928840383
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -571286,6 +571631,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1929828451
 GameObject:
   m_ObjectHideFlags: 0
@@ -574184,6 +574530,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1940577025
 GameObject:
   m_ObjectHideFlags: 0
@@ -574357,6 +574704,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1940799082
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -580692,6 +581040,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1966568269
 GameObject:
   m_ObjectHideFlags: 0
@@ -582770,6 +583119,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1974948859
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -582994,6 +583344,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1975937864
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -583388,6 +583739,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1977419759
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -583588,6 +583940,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1978728269
 GameObject:
   m_ObjectHideFlags: 0
@@ -584261,6 +584614,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1980312463
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -585036,6 +585390,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1982952813
 GameObject:
   m_ObjectHideFlags: 0
@@ -587520,6 +587875,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1991068861
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -588079,6 +588435,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &1994130248
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -589060,6 +589417,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &1999406853
 GameObject:
   m_ObjectHideFlags: 0
@@ -591273,6 +591631,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &2006466322
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -593378,6 +593737,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &2013897894
 GameObject:
   m_ObjectHideFlags: 0
@@ -594109,6 +594469,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &2015645765
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -596512,6 +596873,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &2025327974
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -599438,6 +599800,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &2036290915
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -600056,6 +600419,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &2038099858
 GameObject:
   m_ObjectHideFlags: 0
@@ -602037,6 +602401,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &2046594254
 GameObject:
   m_ObjectHideFlags: 0
@@ -602153,6 +602518,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &2046998468
 GameObject:
   m_ObjectHideFlags: 0
@@ -602357,6 +602723,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &2047329069
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -604471,6 +604838,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &2054991608
 GameObject:
   m_ObjectHideFlags: 0
@@ -606222,6 +606590,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &2061718505
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -608357,6 +608726,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &2068739466
 GameObject:
   m_ObjectHideFlags: 0
@@ -609011,6 +609381,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &2070137924
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -609382,6 +609753,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &2072365401
 GameObject:
   m_ObjectHideFlags: 0
@@ -610137,6 +610509,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &2074908590
 GameObject:
   m_ObjectHideFlags: 0
@@ -611596,6 +611969,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &2079887466
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -615063,6 +615437,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &2091769682
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -617260,6 +617635,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &2099361369
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -620779,7 +621155,7 @@ ParticleSystem:
           m_PostInfinity: 2
           m_RotationOrder: 4
       cycleCount: 1
-      repeatInterval: 0.0001
+      repeatInterval: 0.01
       probability: 1
   SizeModule:
     enabled: 0
@@ -625055,6 +625431,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &2108653666
 GameObject:
   m_ObjectHideFlags: 0
@@ -625666,6 +626043,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &2111501347
 GameObject:
   m_ObjectHideFlags: 0
@@ -627058,6 +627436,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &2116193651
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -627791,6 +628170,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &2117833505
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -628822,6 +629202,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 5
   _minImpactImpulse: 15
+  _glass: 0
 --- !u!1 &2122405313
 GameObject:
   m_ObjectHideFlags: 0
@@ -629249,6 +629630,7 @@ MonoBehaviour:
   _despawnOnBreak: 0
   _fragmentCount: 0
   _minImpactImpulse: 8
+  _glass: 1
 --- !u!114 &2123280267
 MonoBehaviour:
   m_ObjectHideFlags: 0

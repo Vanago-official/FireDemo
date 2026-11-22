@@ -22,6 +22,7 @@ GameObject:
   - component: {fileID: 8523827155648886898}
   - component: {fileID: 5017053054838393457}
   - component: {fileID: 4485134885518193400}
+  - component: {fileID: 8554705853472244697}
   m_Layer: 0
   m_Name: tableCross
   m_TagString: Untagged
@@ -325,6 +326,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &8554705853472244697
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1848596541187492651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  _metal: 0
+  _minImpactSpeed: 2.2
+  _loudImpactSpeed: 9
+  _teleportSpeed: 40
 --- !u!1 &5121457499904136795
 GameObject:
   m_ObjectHideFlags: 0

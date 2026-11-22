@@ -1,3 +1,4 @@
+using FireDemo.Core;
 using FireDemo.Interaction;
 using FireDemo.Rope;
 using Unity.Netcode;
@@ -55,7 +56,11 @@ namespace FireDemo.Electric
         {
             _wire?.Dispose();
             _wire = null;
+            _hum?.Release();
+            _hum = null;
         }
+
+        ISoundLoop _hum;
 
         /// <summary>[Server] Прив'язати до опори.</summary>
         public void Configure(Vector3 anchor)
@@ -124,6 +129,11 @@ namespace FireDemo.Electric
                 if (spark && !_sparks.isPlaying) _sparks.Play(true);
                 else if (!spark && _sparks.isPlaying) _sparks.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             }
+
+            // Живий дріт гуде й потріскує на кінці.
+            bool live = show && _live.Value;
+            if (_hum == null && live) _hum = this.Sounds().StartLoopOrNull(SoundId.ElectricHumLoop, _tail != null ? _tail : transform);
+            if (_hum != null) _hum.Volume = live ? 1f : 0f;
         }
     }
 }

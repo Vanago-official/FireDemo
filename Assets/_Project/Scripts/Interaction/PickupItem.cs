@@ -1,3 +1,4 @@
+using FireDemo.Core;
 using FireDemo.Tools;
 using Unity.Netcode;
 using Unity.Netcode.Components;
@@ -174,7 +175,11 @@ namespace FireDemo.Interaction
             transform.localRotation = Quaternion.identity;
         }
 
-        void HandleHeldChanged(bool previous, bool current) => ApplyHeld(current);
+        void HandleHeldChanged(bool previous, bool current)
+        {
+            ApplyHeld(current);
+            if (current && !previous) this.PlaySound(SoundId.ItemPickup, transform.position);
+        }
         void HandleStowedChanged(bool previous, bool current) => ApplyStowed(current);
 
         // Схований предмет не малюється. forceRenderingOff не чіпає enabled, яким керують самі

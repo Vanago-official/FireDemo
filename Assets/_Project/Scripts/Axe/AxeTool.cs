@@ -155,6 +155,7 @@ namespace FireDemo.Axe
                 away.y = 0f;
                 away = away.sqrMagnitude > 1e-4f ? away.normalized : Vector3.forward;
                 health.Knock((away + Vector3.up * 0.5f).normalized * _config.KnockImpulse, _config.KnockSeconds);
+                HitSoundRpc(pushPoint ?? health.transform.position + Vector3.up, SoundId.PunchHit);
                 return;
             }
 
@@ -163,11 +164,13 @@ namespace FireDemo.Axe
             {
                 bool burst = connector.TryBurst(_config.HydrantBurstChance);
                 Debug.Log($"[Axe] {connector.DisplayName} hit ({how}){(burst ? " — it burst!" : string.Empty)}");
+                HitSoundRpc(pushPoint ?? transform.position, SoundId.PropImpactMetal);
                 return;
             }
 
             if (pushPoint.HasValue)
             {
+                HitSoundRpc(pushPoint.Value, SoundId.AxeHit);
                 var direction = pushPoint.Value - from;
                 if (direction.sqrMagnitude > 1e-6f)
                     ImpactPush.Apply(collider, ImpactRules.StrikeDirection(direction, _config.HitLift) * _config.HitImpulse,
@@ -182,7 +185,15 @@ namespace FireDemo.Axe
         }
 
         [Rpc(SendTo.Everyone)]
-        void SwingRpc() => _swingStart = Time.time;
+        void SwingRpc()
+        {
+            _swingStart = Time.time;
+            this.PlaySound(SoundId.AxeSwing, transform.position);
+        }
+
+        /// <summary>Звук влучання в те, що саме не звучить (гравець, гідрант, стіна). Ламке звучить само.</summary>
+        [Rpc(SendTo.Everyone)]
+        void HitSoundRpc(Vector3 point, SoundId sound) => this.PlaySound(sound, point);
 
         // ================= Усі машини =================
 

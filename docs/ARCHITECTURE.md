@@ -17,7 +17,8 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
   до ядра через інтерфейси (`IInteractable`, `IReleaseHandler`, `ITool`, `IToolGauge`, `IContinuousAimTool`, `IHandsBlocker`,
   `IMovementModifier`, `IMovementConstraint`, `IMovementPush`, `ILookDisturbance`, `IRagdollForce`, `ILocalPlayerStatus`) і події `GameEvents`.
 - **Фічі** можуть залежати від ядра і від інших фіч, але без циклів:
-  `Health → Fire`, `Water → Fire`, `Rope → Player`, `Electric → Fire, Water, Health, Rope`, `Extinguish → Fire, Water, Electric, Health`, `Hose → Extinguish, Fire, Water, Electric, Health, Rope`, `Axe → Health, Hose, Fire`, `Impact → Health, Axe`, `Avatar → Player, Interaction, Health, Impact`.
+  `Health → Fire`, `Water → Fire`, `Rope → Player`, `Electric → Fire, Water, Health, Rope`, `Extinguish → Fire, Water, Electric, Health`, `Hose → Extinguish, Fire, Water, Electric, Health, Rope`, `Axe → Health, Hose, Fire`, `Impact → Health, Axe`, `Avatar → Player, Interaction, Health, Impact`, `Audio → усі фічі` (лише слухає їх, як UI).
+- Звук фічі просять через `ISoundPlayer` з Core (`GameContext.Sounds`, для мережевих об'єктів — `this.PlaySound(SoundId…)`), тож від модуля Audio не залежать.
 - `UI` читає дані через `GameContext` та інтерфейси; посилання на системи фіч (напр. `FireSystem`) — серіалізовані поля.
 
 ## Мережа (Netcode for GameObjects 2.x)
@@ -73,6 +74,10 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 | `RopeSimulation` / `RopeRunner` / `RopeTube` | Rope | Фізична мотузка (рукав, дріт, шнур): verlet + колізії, зачепи й повідець (`GetLeash`), low-poly труба. Кожна машина симулює сама |
 | `Breakable` | Axe | Дошки і скло вікон: ламаються ударами, `RoundReset` відновлює; подія `Broken` для уламків |
 | `DebrisSystem` (+ `FragmentSlicer`, `DebrisConfig`) | Axe | Фізичні уламки-дошки (`WoodFragment`): спавн при руйнуванні, прибирання на `RoundReset` |
+| `ISoundPlayer`, `SoundId` | Core | Програвач звуків машини: разовий звук у точці / 2D, петлі (`ISoundLoop`: гучність, висота, позиція). null — звуку немає, фічі мовчать |
+| `SoundPool` (+ `SoundLibrary`, `SoundRules`) | Audio | На `[Network]`: пул голосів (24 разових + петлі), кулдаун, витіснення найменш важливого, відсікання за відстанню від камери; бібліотека `Settings/Audio/SoundLibrary` — `SoundId` → кліпи й параметри |
+| `FireAudio`, `WorldAudio`, `UiAudio` | Audio | Петлі горіння на найближчих скупченнях вогню, займання/шипіння з переходів стану вузлів; фон вулиці, плюх рідини, попіл, старт/кінець раунду; кліки й наведення в меню |
+| `PlayerAudio`, `ImpactAudio` | Audio | На гравці: кроки (у калюжі — хлюпають), падіння, горіння костюма, серцебиття (власнику). На фізичних предметах: стук за різким гальмуванням |
 
 Системи фіч (`FireSystem`, `HealthSystem`, `PuddleSystem`, `ElectricSystem`, `ScenarioDirector`) лежать на мережевому об'єкті `[Game]`
 разом з `GameStateController`.
@@ -98,6 +103,7 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
   атріум, ліфтова шахта, сходи, пожежна драбина, дах, меблі Kenney); `Level/…Details.cs` — деталі фасаду й вулиці, фон з
   Kenney City Kit і злиття статичних мешів по групах/поверхах (`CombineStatic`: мережеві об'єкти, тіла й джерела води не зливаються);
 - `KenneyImport` — масштаб імпорту FBX паків Kenney і меню **FireDemo/Setup/Remap Kenney Materials** (URP-матеріали `Materials/Kenney`);
+- `AudioBuilder` — меню **FireDemo/Setup/Build Audio**: імпорт кліпів `Audio/` (генерує `tools/audio/synth_sounds.py`), бібліотека звуків, компоненти звуку в сцені й на префабах (без мережевих компонентів — хеші префабів не змінюються). Викликається й у кінці `Build Main Scene` / `Rebuild Level`;
 - `ScenarioBuilder` — вступ раунду на `[Game]` (`ScenarioDirector`, `ScenarioStage`, `CutsceneCamera`), частинки вибуху, смуги катсцени в UI;
 - `GreyboxLevelBuilder` — стара сіра локація (двір і будинок), більше не викликається;
 - `PropPrefabBuilder` — префаби предметів (спреї — з `SprayConfigBuilder`, `SprayVfxBuilder`); `FireVfxBuilder`, `FireEmitterBuilder`, `ElectricVfxBuilder`, `WaterVfxBuilder` — матеріали й ефекти (меню `FireDemo/Setup/Rebuild Fire Visuals` і `FireDemo/Setup/Rebuild Water Visuals` перезбирають візуал вогню й води в наявній сцені).

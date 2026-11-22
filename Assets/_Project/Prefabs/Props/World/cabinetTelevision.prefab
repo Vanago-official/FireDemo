@@ -18,6 +18,7 @@ GameObject:
   - component: {fileID: 6843744270737033475}
   - component: {fileID: 4135006196544457372}
   - component: {fileID: 4427028046616210358}
+  - component: {fileID: 6378614456504481022}
   m_Layer: 0
   m_Name: cabinetTelevision
   m_TagString: Untagged
@@ -237,6 +238,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &6378614456504481022
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3498059727166749928}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  _metal: 0
+  _minImpactSpeed: 2.2
+  _loudImpactSpeed: 9
+  _teleportSpeed: 40
 --- !u!1 &5017608947907203198
 GameObject:
   m_ObjectHideFlags: 0

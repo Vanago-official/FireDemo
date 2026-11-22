@@ -114,6 +114,8 @@ namespace FireDemo.Hose
             if (IsServer) GameEvents.RoundReset -= HandleRoundReset;
             if (_particles != null) _particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (_line != null) _line.enabled = false;
+            _flowLoop?.Release();
+            _flowLoop = null;
             _hose?.Dispose();
             _hose = null;
         }
@@ -247,6 +249,24 @@ namespace FireDemo.Hose
         {
             if (!IsSpawned) return;
             ApplyVisuals();
+            ApplySound();
+        }
+
+        ISoundLoop _flowLoop;
+
+        // Шум струменя: що більший напір, то гучніше й вище.
+        void ApplySound()
+        {
+            bool on = _flowing.Value;
+            if (_flowLoop == null)
+            {
+                if (!on) return;
+                _flowLoop = this.Sounds().StartLoopOrNull(SoundId.HoseLoop, _particles != null ? _particles.transform : transform);
+                if (_flowLoop == null) return;
+            }
+            float pressure = Pressure;
+            _flowLoop.Volume = on ? Mathf.Lerp(0.55f, 1f, pressure) : 0f;
+            _flowLoop.Pitch = Mathf.Lerp(0.85f, 1.2f, pressure);
         }
 
         // ================= Сервер =================

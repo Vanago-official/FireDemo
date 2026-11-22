@@ -80,6 +80,8 @@ namespace FireDemo.Extinguish
         public override void OnNetworkDespawn()
         {
             if (_particles != null) _particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            _sprayLoop?.Release();
+            _sprayLoop = null;
         }
 
         // ---------- ITool (сервер) ----------
@@ -135,6 +137,7 @@ namespace FireDemo.Extinguish
         {
             if (!IsSpawned) return;
             ApplyVfx();
+            ApplySound();
         }
 
         // ================= Сервер =================
@@ -289,6 +292,7 @@ namespace FireDemo.Extinguish
         [Rpc(SendTo.Everyone)]
         void BurstRpc(Vector3 point)
         {
+            this.PlaySound(SoundId.CanisterBurst, point);
             if (_particles == null) return;
             float speed = _particles.main.startSpeed.constantMax;
             var emit = new ParticleSystem.EmitParams { applyShapeToPosition = false };
@@ -310,6 +314,24 @@ namespace FireDemo.Extinguish
         }
 
         // ================= Клієнти =================
+
+        ISoundLoop _sprayLoop;
+
+        // Шипіння струменя: петля створюється з першим пуском і живе, поки предмет у грі.
+        void ApplySound()
+        {
+            bool on = _spraying.Value;
+            if (_sprayLoop == null)
+            {
+                if (!on) return;
+                var id = Agent == CoolingAgent.Powder ? SoundId.PowderSprayLoop : SoundId.WaterSprayLoop;
+                _sprayLoop = this.Sounds().StartLoopOrNull(id, _particles != null ? _particles.transform : transform);
+                if (_sprayLoop == null) return;
+                // Піна — густіша, нижче.
+                _sprayLoop.Pitch = Agent == CoolingAgent.Foam ? 0.8f : 1f;
+            }
+            _sprayLoop.Volume = on ? 1f : 0f;
+        }
 
         // Частинки: у того, хто тримає, — за камерою (без затримки), в інших — за прицілом із сервера.
         void ApplyVfx()

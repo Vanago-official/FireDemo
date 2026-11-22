@@ -120,6 +120,8 @@ namespace FireDemo.EditorTools
             // Post-processing, екранні ефекти (віньєтки, блискавки) і дуги струму на гравці.
             ScreenEffectsBuilder.Build();
             ScenarioBuilder.Attach(gameState.gameObject, level, context, fire, StreetLevelBuilder.LoadOrCreateConfig());
+            // Звук: бібліотека, програвач, компоненти на префабах і в сцені.
+            AudioBuilder.Apply();
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -386,6 +388,7 @@ namespace FireDemo.EditorTools
             ScreenEffectsBuilder.Build();
             ScenarioBuilder.Attach(game, level, network.GetComponent<GameContext>(), game.GetComponent<FireSystem>(),
                 StreetLevelBuilder.LoadOrCreateConfig());
+            AudioBuilder.Apply();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();

@@ -231,6 +231,7 @@ GameObject:
   - component: {fileID: 9144408309303772888}
   - component: {fileID: 8493605539158534920}
   - component: {fileID: 6539470943055617002}
+  - component: {fileID: 7003253344479962220}
   m_Layer: 0
   m_Name: Axe
   m_TagString: Untagged
@@ -438,6 +439,22 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 32384ce9b81c82bd4a8607dd1bfeac54, type: 2}
   _pivot: {fileID: 3610410480059486801}
+--- !u!114 &7003253344479962220
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7902670161143239712}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  _metal: 1
+  _minImpactSpeed: 2.2
+  _loudImpactSpeed: 9
+  _teleportSpeed: 40
 --- !u!1 &8967755216136884042
 GameObject:
   m_ObjectHideFlags: 0

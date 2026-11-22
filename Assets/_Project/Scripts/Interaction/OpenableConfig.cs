@@ -35,6 +35,17 @@ namespace FireDemo.Interaction
         [Tooltip("Слабші удари ігноруються, Н·с.")]
         [Min(0f)] public float MinHitImpulse = 1f;
 
+        [Header("Звук")]
+        [Tooltip("Стулка рипить, коли рухається швидше, градусів/с.")]
+        [Min(1f)] public float CreakSpeed = 40f;
+        [Tooltip("Рипіння не частіше, ніж раз на стільки секунд.")]
+        [Min(0.1f)] public float CreakInterval = 0.9f;
+        [Tooltip("Стулка грюкає, коли зачиняється швидше, градусів/с; гучність росте до SlamLoudSpeed.")]
+        [Min(1f)] public float SlamSpeed = 60f;
+        [Min(1f)] public float SlamLoudSpeed = 400f;
+        [Tooltip("Стулка вважається зачиненою, коли кут менший, градуси.")]
+        [Min(0.1f)] public float ClosedAngle = 2f;
+
         [Header("Мережа")]
         [Tooltip("Кут шлемо, коли змінився більше за це, градуси.")]
         [Min(0.01f)] public float SyncThreshold = 0.5f;

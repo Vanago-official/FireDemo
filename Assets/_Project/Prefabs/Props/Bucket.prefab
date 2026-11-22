@@ -18,6 +18,7 @@ GameObject:
   - component: {fileID: 3809165887995878307}
   - component: {fileID: 3756874315513885995}
   - component: {fileID: 7654413674924335650}
+  - component: {fileID: 4508671106681249713}
   m_Layer: 0
   m_Name: Bucket
   m_TagString: Untagged
@@ -252,6 +253,22 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 08e700ae0b1001c64ab0f9171f2ef45b, type: 2}
   _playerHitScale: 1
+--- !u!114 &4508671106681249713
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1066785980468207265}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  _metal: 0
+  _minImpactSpeed: 2.2
+  _loudImpactSpeed: 9
+  _teleportSpeed: 40
 --- !u!1 &2437262870528179862
 GameObject:
   m_ObjectHideFlags: 0

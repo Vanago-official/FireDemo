@@ -17,6 +17,7 @@ GameObject:
   - component: {fileID: 5939441040654918747}
   - component: {fileID: 3731462156229128126}
   - component: {fileID: 9096893368536333278}
+  - component: {fileID: 3716204818174596259}
   m_Layer: 0
   m_Name: washer
   m_TagString: Untagged
@@ -220,6 +221,22 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 5728235b5908a5d1aa1ada22b2f8df28, type: 2}
   _displayName: washer
+--- !u!114 &3716204818174596259
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 666321661128614052}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  _metal: 0
+  _minImpactSpeed: 2.2
+  _loudImpactSpeed: 9
+  _teleportSpeed: 40
 --- !u!1 &8152725521423223124
 GameObject:
   m_ObjectHideFlags: 0

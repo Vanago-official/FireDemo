@@ -17,6 +17,7 @@ GameObject:
   - component: {fileID: 3493563428841788550}
   - component: {fileID: 8560938721974712960}
   - component: {fileID: 4239595119355572183}
+  - component: {fileID: 8579629727005135235}
   m_Layer: 0
   m_Name: dryer
   m_TagString: Untagged
@@ -220,6 +221,22 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 5728235b5908a5d1aa1ada22b2f8df28, type: 2}
   _displayName: dryer
+--- !u!114 &8579629727005135235
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6174780557043647959}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  _metal: 0
+  _minImpactSpeed: 2.2
+  _loudImpactSpeed: 9
+  _teleportSpeed: 40
 --- !u!1 &8921365704074029921
 GameObject:
   m_ObjectHideFlags: 0

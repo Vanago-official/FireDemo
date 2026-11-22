@@ -460,6 +460,7 @@ namespace FireDemo.Electric
             _nextBurst = (_nextBurst + 1) % _bursts.Length;
             burst.transform.position = position;
             burst.Emit(_shockBurstCount);
+            this.PlaySound(SoundId.Zap, position);
         }
     }
 }

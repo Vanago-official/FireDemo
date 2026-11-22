@@ -73,6 +73,7 @@ namespace FireDemo.Impact
             _nextLocal = Time.time + _config.PunchCooldown;
             _swingStart = Time.time;
             if (_feedback != null) _feedback.LocalShake(_config.PunchShake, 12f);
+            this.PlaySound(SoundId.PunchSwing, _eyes.position + _eyes.forward * 0.5f);
             PunchRpc(_eyes.position, _eyes.forward);
         }
 
@@ -109,6 +110,8 @@ namespace FireDemo.Impact
             SwingRpc();
 
             if (!PhysicsQueries.RaycastIgnoring(transform, origin, direction, _config.PunchReach, out var hit)) return;
+            // Ламке звучить само; решта — глухий удар кулаком.
+            if (hit.collider.GetComponentInParent<Breakable>() == null) PunchHitRpc(hit.point);
 
             var victim = hit.collider.GetComponentInParent<PlayerHealth>();
             if (victim != null)
@@ -158,7 +161,14 @@ namespace FireDemo.Impact
 
         /// <summary>Анімація кулака на всіх, крім власника (він уже почав сам).</summary>
         [Rpc(SendTo.NotOwner)]
-        void SwingRpc() => _swingStart = Time.time;
+        void SwingRpc()
+        {
+            _swingStart = Time.time;
+            this.PlaySound(SoundId.PunchSwing, _eyes.position + _eyes.forward * 0.5f);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void PunchHitRpc(Vector3 point) => this.PlaySound(SoundId.PunchHit, point);
 
         // ================= Усі машини =================
 

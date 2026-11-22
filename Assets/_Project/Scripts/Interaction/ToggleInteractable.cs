@@ -55,7 +55,14 @@ namespace FireDemo.Interaction
 
         void ResetState() => _isOn.Value = _initialState;
 
-        void HandleChanged(bool previous, bool current) => OnStateChanged(current, instant: false);
+        void HandleChanged(bool previous, bool current)
+        {
+            OnStateChanged(current, instant: false);
+            this.PlaySound(ToggleSound, transform.position);
+        }
+
+        /// <summary>Звук перемикання (кожна машина грає сама). None — об'єкт звучить сам (двері рипять від руху).</summary>
+        protected virtual SoundId ToggleSound => SoundId.SwitchClick;
 
         /// <summary>Оновити вигляд. instant — без анімації (спавн, підключення посеред гри).</summary>
         protected abstract void OnStateChanged(bool isOn, bool instant);

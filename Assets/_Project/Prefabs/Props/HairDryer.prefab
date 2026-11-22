@@ -281,6 +281,7 @@ GameObject:
   - component: {fileID: 3690914435980466562}
   - component: {fileID: 3386586500301838841}
   - component: {fileID: 2934969027432101360}
+  - component: {fileID: 6708741154561419142}
   m_Layer: 0
   m_Name: HairDryer
   m_TagString: Untagged
@@ -508,6 +509,22 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 08e700ae0b1001c64ab0f9171f2ef45b, type: 2}
   _playerHitScale: 1
+--- !u!114 &6708741154561419142
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5284632654894697912}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  _metal: 1
+  _minImpactSpeed: 2.2
+  _loudImpactSpeed: 9
+  _teleportSpeed: 40
 --- !u!1 &6891420756774572833
 GameObject:
   m_ObjectHideFlags: 0

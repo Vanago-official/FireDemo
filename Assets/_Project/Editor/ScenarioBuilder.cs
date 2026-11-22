@@ -317,7 +317,7 @@ namespace FireDemo.EditorTools
 
         /// <summary>
         /// Low-poly шахед з примітивів (forward — ніс): фюзеляж, трикутне крило з двох частин на бік,
-        /// кілі на кінцях крил, штовхальний гвинт ззаду. Без колайдерів. Гудіння — AudioSource без кліпа (кліп додається пізніше).
+        /// кілі на кінцях крил, штовхальний гвинт ззаду. Без колайдерів. Гудіння — AudioSource; кліп ставить AudioBuilder.
         /// </summary>
         static void BuildShahed(Transform level, ScenarioDirector director)
         {
@@ -379,7 +379,7 @@ namespace FireDemo.EditorTools
             });
         }
 
-        /// <summary>Точкове світло вибуху (вимкнене до вибуху) і AudioSource під звук вибуху — біля точки вибуху.</summary>
+        /// <summary>Точкове світло вибуху (вимкнене до вибуху) і AudioSource під звук вибуху (кліп ставить AudioBuilder) — біля точки вибуху.</summary>
         static (Light light, AudioSource boom) BuildBlastLightAndSound(Transform point)
         {
             foreach (var name in new[] { "BlastLight", "BlastSound" })

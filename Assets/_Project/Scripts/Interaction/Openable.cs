@@ -37,6 +37,10 @@ namespace FireDemo.Interaction
         float _angle, _velocity;
         float _leafWidth = 1f;
 
+        // Звук (кожна машина сама з видимого кута)
+        float _soundAngle;
+        float _nextCreak;
+
         // Сервер: хто тягне
         Vector3 _aimOrigin, _aimDirection, _localGrabPoint;
         float _holdDistance;
@@ -46,6 +50,8 @@ namespace FireDemo.Interaction
         public string DisplayName => _displayName;
         public float Mass => _config.LeafMass;
         bool IsGrabbed => _grabber.Value != NoGrabber;
+
+        protected override SoundId ToggleSound => SoundId.None;
 
         public bool CanGrab(ulong clientId) => IsSpawned && (!IsGrabbed || _grabber.Value == clientId);
 
@@ -107,6 +113,30 @@ namespace FireDemo.Interaction
             if (Mathf.Abs(_angle - target) < 0.01f) return;
             float t = 1f - Mathf.Exp(-_config.ClientSmoothing * Time.deltaTime);
             Apply(Mathf.Lerp(_angle, target, t));
+        }
+
+        void LateUpdate()
+        {
+            if (!IsSpawned || _config == null) return;
+            float dt = Time.deltaTime;
+            float previous = _soundAngle;
+            _soundAngle = _angle;
+            if (dt <= 0f) return;
+            float speed = Mathf.Abs(_angle - previous) / dt;
+            var position = _hinge.position;
+
+            // Грюк: щойно зачинилась на швидкості.
+            if (Mathf.Abs(_angle) <= _config.ClosedAngle && Mathf.Abs(previous) > _config.ClosedAngle && speed >= _config.SlamSpeed)
+            {
+                float loud = Mathf.InverseLerp(_config.SlamSpeed, _config.SlamLoudSpeed, speed);
+                this.PlaySound(SoundId.DoorSlam, position, Mathf.Lerp(0.35f, 1f, loud));
+                return;
+            }
+            if (speed >= _config.CreakSpeed && Time.time >= _nextCreak)
+            {
+                _nextCreak = Time.time + _config.CreakInterval;
+                this.PlaySound(SoundId.DoorCreak, position, Mathf.Clamp01(speed / (_config.CreakSpeed * 4f)), 0.9f + 0.2f * Mathf.InverseLerp(0f, 1f, _leafWidth));
+            }
         }
 
         void FixedUpdate()

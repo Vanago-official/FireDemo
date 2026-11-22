@@ -241,6 +241,7 @@ namespace FireDemo.Extinguish
         [Rpc(SendTo.ClientsAndHost)]
         void SplashRpc(Vector3 origin, Vector3 velocity, BucketContent kind)
         {
+            this.PlaySound(kind == BucketContent.Sand ? SoundId.SandSplash : SoundId.BucketSplash, origin);
             var system = kind == BucketContent.Sand ? _sandSplash : _waterSplash;
             if (system == null) return;
             var emit = new ParticleSystem.EmitParams { applyShapeToPosition = false };
@@ -252,7 +253,13 @@ namespace FireDemo.Extinguish
             }
         }
 
-        void HandleContentChanged(BucketContent previous, BucketContent current) => ApplyContent(current);
+        void HandleContentChanged(BucketContent previous, BucketContent current)
+        {
+            ApplyContent(current);
+            // Набрали — хлюп води чи шурхіт піску.
+            if (previous == BucketContent.Empty && current != BucketContent.Empty)
+                this.PlaySound(current == BucketContent.Sand ? SoundId.SandSplash : SoundId.WaterDrip, transform.position, 0.6f);
+        }
 
         void ApplyContent(BucketContent content)
         {

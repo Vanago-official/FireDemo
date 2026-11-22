@@ -29,6 +29,8 @@ namespace FireDemo.Axe
         [SerializeField, Min(0)] int _fragmentCount;
         [Tooltip("Імпульс удару кинутим предметом, що рахується як один удар сокирою, Н·с (удвічі сильніший — два). 0 — предметами не ламається.")]
         [SerializeField, Min(0f)] float _minImpactImpulse;
+        [Tooltip("Скло: дзенькає і б'ється замість стуку й тріску дерева.")]
+        [SerializeField] bool _glass;
 
         readonly NetworkVariable<byte> _hits = new();
 
@@ -103,7 +105,16 @@ namespace FireDemo.Axe
             if (_hits.Value != 0) _hits.Value = 0;
         }
 
-        void HandleHitsChanged(byte previous, byte current) => Apply();
+        void HandleHitsChanged(byte previous, byte current)
+        {
+            Apply();
+            // Звук — на кожній машині зі зміни стану (скидання раунду мовчить).
+            if (current <= previous) return;
+            bool broken = AxeRules.IsBroken(current, _hitsToBreak);
+            var sound = broken ? (_glass ? SoundId.GlassBreak : SoundId.WoodBreak)
+                : (_glass ? SoundId.PropImpactMetal : SoundId.AxeHit);
+            this.PlaySound(sound, DebrisPoint());
+        }
 
         void Apply()
         {

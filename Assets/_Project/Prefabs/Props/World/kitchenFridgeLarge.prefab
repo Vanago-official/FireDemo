@@ -49,6 +49,7 @@ GameObject:
   - component: {fileID: 764754179488002214}
   - component: {fileID: 855068990387777941}
   - component: {fileID: 1639787728860988409}
+  - component: {fileID: 755718730516915808}
   m_Layer: 0
   m_Name: kitchenFridgeLarge
   m_TagString: Untagged
@@ -252,6 +253,22 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 5728235b5908a5d1aa1ada22b2f8df28, type: 2}
   _displayName: kitchen fridge large
+--- !u!114 &755718730516915808
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9015439447681824272}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  _metal: 0
+  _minImpactSpeed: 2.2
+  _loudImpactSpeed: 9
+  _teleportSpeed: 40
 --- !u!1001 &485226621267966018
 PrefabInstance:
   m_ObjectHideFlags: 0

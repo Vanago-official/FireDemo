@@ -87,6 +87,8 @@ namespace FireDemo.Hose
         {
             _burst.OnValueChanged -= HandleBurstChanged;
             if (IsServer) GameEvents.RoundReset -= HandleRoundReset;
+            _jetLoop?.Release();
+            _jetLoop = null;
         }
 
         // ---------- IInteractable ----------
@@ -296,12 +298,31 @@ namespace FireDemo.Hose
         {
             // Спалах бризок у момент вибуху.
             if (current && !previous && _geyser != null) _geyser.Emit(60);
+            if (current && !previous) this.PlaySound(SoundId.CanisterBurst, transform.position, 1f, 0.7f);
         }
+
+        ISoundLoop _jetLoop;
 
         void ApplyVfx()
         {
             SetEmitting(_outletJet, IsSpawned && OutletOpen);
             SetEmitting(_geyser, IsSpawned && _burst.Value);
+            ApplySound();
+        }
+
+        // Одна петля на з'єднання: гейзер після розриву або струмінь відкритого патрубка.
+        void ApplySound()
+        {
+            bool geyser = IsSpawned && _burst.Value;
+            bool jet = IsSpawned && OutletOpen;
+            if (_jetLoop == null)
+            {
+                if (!geyser && !jet) return;
+                _jetLoop = this.Sounds().StartLoopOrNull(SoundId.GeyserLoop, transform);
+                if (_jetLoop == null) return;
+            }
+            _jetLoop.Volume = geyser ? 1f : jet ? 0.6f : 0f;
+            _jetLoop.Pitch = geyser ? 1f : 1.25f;
         }
 
         static void SetEmitting(ParticleSystem particles, bool on)

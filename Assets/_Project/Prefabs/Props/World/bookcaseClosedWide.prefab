@@ -50,6 +50,7 @@ GameObject:
   - component: {fileID: 3980412453400909434}
   - component: {fileID: 395352449659896882}
   - component: {fileID: 7120585515518596529}
+  - component: {fileID: 4899366455353201874}
   m_Layer: 0
   m_Name: bookcaseClosedWide
   m_TagString: Untagged
@@ -269,6 +270,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &4899366455353201874
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6820669820166482505}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  _metal: 0
+  _minImpactSpeed: 2.2
+  _loudImpactSpeed: 9
+  _teleportSpeed: 40
 --- !u!1001 &7408895686255267172
 PrefabInstance:
   m_ObjectHideFlags: 0

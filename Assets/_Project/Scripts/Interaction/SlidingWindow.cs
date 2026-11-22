@@ -1,3 +1,4 @@
+using FireDemo.Core;
 using UnityEngine;
 
 namespace FireDemo.Interaction
@@ -29,6 +30,8 @@ namespace FireDemo.Interaction
         {
             if (_sash != null) _closedLocal = _sash.localPosition;
         }
+
+        protected override SoundId ToggleSound => SoundId.DoorCreak;
 
         protected override void OnStateChanged(bool isOn, bool instant)
         {

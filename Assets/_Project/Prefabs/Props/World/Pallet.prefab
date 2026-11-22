@@ -687,6 +687,7 @@ GameObject:
   - component: {fileID: 7233777458590027472}
   - component: {fileID: 1575296018064150631}
   - component: {fileID: 528985993136445755}
+  - component: {fileID: 5533958551161267129}
   m_Layer: 0
   m_Name: Pallet
   m_TagString: Untagged
@@ -906,6 +907,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &5533958551161267129
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7172089849283487446}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  _metal: 0
+  _minImpactSpeed: 2.2
+  _loudImpactSpeed: 9
+  _teleportSpeed: 40
 --- !u!1 &7223132062409341870
 GameObject:
   m_ObjectHideFlags: 0

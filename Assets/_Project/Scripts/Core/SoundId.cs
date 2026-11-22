@@ -1,0 +1,67 @@
+namespace FireDemo.Core
+{
+    /// <summary>
+    /// Назви звуків гри. Фіча просить звук за назвою (<see cref="ISoundPlayer"/>), а кліпи й параметри
+    /// лежать у бібліотеці звуків модуля Audio. Нове значення додавай у кінець — номери зберігаються в ассеті.
+    /// </summary>
+    public enum SoundId
+    {
+        None = 0,
+
+        // Вогонь
+        FireLoop = 1,
+        FireIgnite = 2,
+        FireSizzle = 3,
+        FireCrumble = 4,
+        PlayerBurningLoop = 5,
+
+        // Удари й руйнування
+        GlassBreak = 10,
+        WoodBreak = 11,
+        AxeHit = 12,
+        AxeSwing = 13,
+        PunchSwing = 14,
+        PunchHit = 15,
+        BodyThud = 16,
+        PropImpact = 17,
+        PropImpactMetal = 18,
+
+        // Гравець
+        Footstep = 30,
+        FootstepWet = 31,
+        ItemPickup = 32,
+        Knockdown = 33,
+        HeartbeatLoop = 34,
+
+        // Світ
+        DoorCreak = 40,
+        DoorSlam = 41,
+        SwitchClick = 42,
+
+        // Вода й гасіння
+        WaterSprayLoop = 50,
+        PowderSprayLoop = 51,
+        HoseLoop = 52,
+        GeyserLoop = 53,
+        CanisterBurst = 54,
+        BucketSplash = 55,
+        SandSplash = 56,
+        WaterDrip = 57,
+        Slip = 58,
+
+        // Струм
+        Zap = 60,
+        ElectricHumLoop = 61,
+
+        // Сценарій
+        DroneBuzzLoop = 70,
+        Explosion = 71,
+
+        // UI і фон
+        UiClick = 80,
+        UiHover = 81,
+        RoundStart = 82,
+        RoundEnd = 83,
+        AmbientCityLoop = 84,
+    }
+}
