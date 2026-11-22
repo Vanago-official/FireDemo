@@ -187,7 +187,7 @@ namespace FireDemo.Extinguish
                 else hasFloor = TryFindFloor(hit, out floor);
             }
             if (hasFloor && _config.WaterPerSecond > 0f && _puddles != null)
-                _puddles.AddWater(floor, _config.WaterPerSecond * used);
+                _puddles.AddWater(floor, _config.WaterPerSecond * used, Vector3.ProjectOnPlane(direction, Vector3.up) * 1.2f);
 
             // Вода проводить струм: електричний вогонь або наелектризована вода на кінці струменя.
             if (_config.ConductsElectricity && _electric != null && health != null)
@@ -262,9 +262,9 @@ namespace FireDemo.Extinguish
                 _fire.ApplyCooling(point, _config.BurstRadius, _config.CoolingPerSecond * amount * _config.BurstCoolingMultiplier, Agent);
                 _fire.ReportAgent(point, point, _config.BurstRadius, Agent);
             }
-            if (_config.WaterPerSecond > 0f && _puddles != null &&
-                Physics.Raycast(point + Vector3.up * 0.3f, Vector3.down, out var down, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                _puddles.AddWater(down.point, _config.WaterPerSecond * amount);
+            // Залишок води вибухає з балона на всі боки й падає, де впаде.
+            if (_config.WaterPerSecond > 0f && _puddles != null)
+                _puddles.PourWater(point + Vector3.up * 0.1f, Vector3.up * 2.5f, _config.WaterPerSecond * amount);
 
             // Балон відлітає, як ракета.
             if (_body != null && !_body.isKinematic)

@@ -221,7 +221,8 @@ namespace FireDemo.Hose
             if (_puddles != null && _config.GeyserWaterPerSecond > 0f)
             {
                 var offset = Random.insideUnitCircle * _config.GeyserSplashRadius;
-                _puddles.AddWater(Anchor + new Vector3(offset.x, 0f, offset.y), _config.GeyserWaterPerSecond * dt);
+                var away = new Vector3(offset.x, 0f, offset.y);
+                _puddles.AddWater(Anchor + away, _config.GeyserWaterPerSecond * dt, away.normalized * 1.5f);
             }
 
             foreach (var health in Players())

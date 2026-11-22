@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using FireDemo.Core;
 using FireDemo.Fire;
 using Unity.Netcode;
@@ -6,130 +7,460 @@ using UnityEngine;
 
 namespace FireDemo.Water
 {
-    /// <summary>Стан калюжі для мережі: позиція, радіус (крок 5 см), під струмом.</summary>
-    public struct PuddleState : INetworkSerializeByMemcpy, IEquatable<PuddleState>
-    {
-        public Vector3 Position;
-        public float Radius;
-        public bool Electrified;
-
-        public bool Equals(PuddleState other) =>
-            Position == other.Position && Mathf.Approximately(Radius, other.Radius) && Electrified == other.Electrified;
-
-        public override bool Equals(object obj) => obj is PuddleState other && Equals(other);
-        public override int GetHashCode() => HashCode.Combine(Position, Radius, Electrified);
-    }
-
     /// <summary>
-    /// Мережевий адаптер <see cref="PuddleSimulation"/>. Воду додають лише на сервері
-    /// (інструменти); калюжі гасять вогонь, що до них доповзає. Клієнти отримують калюжі
-    /// через NetworkList і малюють їх самі (<see cref="PuddleVfx"/>).
+    /// Вода на підлозі — рідина з частинок (<see cref="FluidSimulation"/>), яку рахує лише сервер:
+    /// інструменти додають воду (<see cref="AddWater"/>, <see cref="PourWater"/>), вона тече, злипається
+    /// в калюжі, стікає вниз, гасить вогонь, проводить струм (по островах — зв'язаній воді).
+    /// Клієнтам сервер шле змінені частинки (<see cref="FluidPacket"/>, іменоване повідомлення), а клієнт
+    /// плавно доганяє їхні позиції. Малює воду <see cref="FluidSurfaceVfx"/> на кожній машині.
     /// </summary>
     public sealed class PuddleSystem : NetworkBehaviour
     {
-        const float RadiusStep = 0.05f;
-
         [SerializeField] PuddleConfig _config;
-        [Tooltip("Вогонь, який гасять калюжі. Може бути порожнім.")]
+        [SerializeField] FluidConfig _fluid;
+        [Tooltip("Вогонь, який гасить вода. Може бути порожнім.")]
         [SerializeField] FireSystem _fire;
 
-        NetworkList<PuddleState> _puddles;
+        struct ClientParticle
+        {
+            public ushort Id;
+            public Vector3 Target;
+            public Vector3 Display;
+            public bool Airborne;
+            public bool Electrified;
+            public float Size;
+        }
 
         // Сервер
-        PuddleSimulation _simulation;
+        FluidSimulation _sim;
+        float _stepTimer;
         float _tickTimer;
+        float _syncTimer;
+        readonly Dictionary<int, ulong> _sent = new();
+        readonly HashSet<ulong> _readyClients = new();
+        readonly List<FluidPacket.Particle> _updates = new();
+        readonly List<ushort> _removed = new();
+        readonly List<ulong> _targets = new();
+        readonly List<Rigidbody> _bodies = new();
+        readonly Collider[] _overlap = new Collider[64];
+        readonly Dictionary<ulong, Vector3> _playerPositions = new();
+        bool[] _electrifiedIslands = new bool[0];
+
+        // Клієнт
+        readonly List<ClientParticle> _view = new();
+        readonly Dictionary<ushort, int> _viewIndex = new();
 
         public PuddleConfig Config => _config;
-        public int Count => _puddles?.Count ?? 0;
-        public PuddleState Get(int i) => _puddles[i];
+        public FluidConfig Fluid => _fluid;
 
-        void Awake() => _puddles = new NetworkList<PuddleState>();
+        /// <summary>Частинка впала на підлогу з польоту (на всіх машинах) — для бризок.</summary>
+        public event Action<Vector3> Landed;
+
+        // ================= Перегляд (усі машини) =================
+
+        bool ServerSide => IsServer && _sim != null;
+
+        public int ParticleCount => !IsSpawned ? 0 : ServerSide ? _sim.Count : _view.Count;
+        public bool HasWater => ParticleCount > 0;
+        public Vector3 ParticlePosition(int i) => ServerSide ? _sim.Position(i) : _view[i].Display;
+        public bool ParticleAirborne(int i) => ServerSide ? _sim.Airborne(i) : _view[i].Airborne;
+        public bool ParticleElectrified(int i) => ServerSide ? _sim.Electrified(i) : _view[i].Electrified;
+        /// <summary>Об'єм частинки, л.</summary>
+        public float ParticleVolume(int i) => ServerSide ? _sim.Volume(i) : _view[i].Size * _fluid.ParticleVolume;
+
+        /// <summary>Чи точка у воді (на будь-якій машині); найближча частинка й чи вона під струмом.</summary>
+        public bool WaterAt(Vector3 point, out bool electrified, out Vector3 nearest)
+        {
+            electrified = false;
+            nearest = point;
+            if (!IsSpawned) return false;
+            if (ServerSide)
+            {
+                int i = _sim.Nearest(point, _config.WaterReach, _config.HeightTolerance);
+                if (i < 0) return false;
+                electrified = _sim.Electrified(i);
+                nearest = _sim.Position(i);
+                return true;
+            }
+            float best = _config.WaterReach * _config.WaterReach;
+            int found = -1;
+            for (int i = 0; i < _view.Count; i++)
+            {
+                var p = _view[i];
+                if (p.Airborne) continue;
+                var d = p.Display - point;
+                if (Mathf.Abs(d.y) > _config.HeightTolerance) continue;
+                float sqr = d.x * d.x + d.z * d.z;
+                if (sqr > best) continue;
+                best = sqr;
+                found = i;
+            }
+            if (found < 0) return false;
+            electrified = _view[found].Electrified;
+            nearest = _view[found].Display;
+            return true;
+        }
+
+        public bool WaterAt(Vector3 point) => WaterAt(point, out _, out _);
+
+        // ================= Життєвий цикл =================
 
         public override void OnNetworkSpawn()
         {
-            if (!IsServer) return;
-            _simulation = new PuddleSimulation(_config);
-            _puddles.Clear();
-            GameEvents.RoundReset += HandleRoundReset;
+            if (IsServer)
+            {
+                _sim = new FluidSimulation(_fluid, new UnityFluidWorld(Physics.DefaultRaycastLayers), Environment.TickCount);
+                GameEvents.RoundReset += HandleRoundReset;
+                NetworkManager.OnClientDisconnectCallback += HandleClientDisconnected;
+            }
+            else
+            {
+                NetworkManager.CustomMessagingManager.RegisterNamedMessageHandler(FluidPacket.MessageName, HandlePacket);
+                RequestSnapshotRpc();
+            }
         }
 
         public override void OnNetworkDespawn()
         {
-            if (!IsServer) return;
-            GameEvents.RoundReset -= HandleRoundReset;
-            _simulation = null;
+            if (IsServer)
+            {
+                GameEvents.RoundReset -= HandleRoundReset;
+                if (NetworkManager != null) NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
+                _sim = null;
+                _sent.Clear();
+                _readyClients.Clear();
+            }
+            else if (NetworkManager != null && NetworkManager.CustomMessagingManager != null)
+            {
+                NetworkManager.CustomMessagingManager.UnregisterNamedMessageHandler(FluidPacket.MessageName);
+            }
+            _view.Clear();
+            _viewIndex.Clear();
         }
 
         void Update()
         {
-            if (!IsSpawned || !IsServer || _simulation == null || _simulation.Count == 0) return;
-            _tickTimer += Time.deltaTime;
-            if (_tickTimer < _config.TickInterval) return;
-            float dt = _tickTimer;
-            _tickTimer = 0f;
+            if (!IsSpawned) return;
+            if (ServerSide) ServerUpdate();
+            else ClientUpdate();
+        }
 
-            _simulation.Tick(dt);
-            if (_fire != null)
+        // ================= Сервер: API =================
+
+        /// <summary>[Server] Вилити воду в точку на підлозі; <paramref name="velocity"/> — куди вона біжить.</summary>
+        public void AddWater(Vector3 point, float amount, Vector3 velocity = default)
+        {
+            if (!ServerSide || amount <= 0f) return;
+            var world = new UnityFluidWorld(Physics.DefaultRaycastLayers);
+            var normal = Vector3.up;
+            if (world.ProbeFloor(point + Vector3.up * 0.2f, 0.5f, out var floor, out var floorNormal, out bool sink))
             {
-                for (int i = 0; i < _simulation.Count; i++)
+                if (sink) return; // у ставок — просто вливається
+                point = floor;
+                normal = floorNormal;
+            }
+            _sim.Add(point, velocity, amount, true, normal);
+        }
+
+        /// <summary>[Server] Вода летить (вихлюп, розрив балона): падає, де впаде, і тече далі.</summary>
+        public void PourWater(Vector3 origin, Vector3 velocity, float amount)
+        {
+            if (!ServerSide || amount <= 0f) return;
+            _sim.Add(origin, velocity, amount, false, Vector3.up, spread: 1f);
+        }
+
+        /// <summary>[Server] Острови (зв'язана вода) — для струму.</summary>
+        public int IslandCount => ServerSide ? _sim.IslandCount : 0;
+
+        /// <summary>[Server] Острів, у якому точка (з запасом), або -1.</summary>
+        public int IslandAt(Vector3 point, float margin)
+        {
+            if (!ServerSide) return -1;
+            int i = _sim.Nearest(point, _config.WaterReach + margin, _config.HeightTolerance);
+            return i >= 0 ? _sim.Island(i) : -1;
+        }
+
+        /// <summary>[Server] Позначити острови, що торкаються водойми (ставок, колодязь).</summary>
+        public void MarkIslandsTouching(WaterConduction.Body body, float margin, bool[] mark)
+        {
+            if (!ServerSide) return;
+            for (int i = 0; i < _sim.Count; i++)
+            {
+                int island = _sim.Island(i);
+                if (island < 0 || island >= mark.Length || mark[island]) continue;
+                if (WaterConduction.Contains(body, _sim.Position(i), margin)) mark[island] = true;
+            }
+        }
+
+        /// <summary>[Server] Які острови під струмом (рахує електрика).</summary>
+        public void SetIslandsElectrified(bool[] live)
+        {
+            if (!ServerSide) return;
+            if (_electrifiedIslands.Length < live.Length) _electrifiedIslands = new bool[live.Length];
+            Array.Copy(live, _electrifiedIslands, live.Length);
+            for (int i = live.Length; i < _electrifiedIslands.Length; i++) _electrifiedIslands[i] = false;
+            ApplyElectrified();
+        }
+
+        /// <summary>[Server] Центр острова — звідки «б'є» струм.</summary>
+        public Vector3 IslandCenter(int island) => ServerSide && island >= 0 && island < _sim.IslandCount ? _sim.IslandBounds(island).center : Vector3.zero;
+
+        // ================= Сервер: цикл =================
+
+        void ServerUpdate()
+        {
+            float dt = Time.deltaTime;
+            _tickTimer += dt;
+            if (_tickTimer >= _config.TickInterval)
+            {
+                _tickTimer = 0f;
+                _sim.RebuildIslands();
+                ApplyElectrified();
+                CoolFire();
+                CollectBodies();
+            }
+
+            _stepTimer += dt;
+            if (_stepTimer >= _config.SimulationStep)
+            {
+                float step = Mathf.Min(_stepTimer, 0.1f);
+                _stepTimer = 0f;
+                PushBodies(step);
+                _sim.Step(step);
+                foreach (var landing in _sim.Landings) Landed?.Invoke(landing);
+                _sim.Landings.Clear();
+            }
+
+            _syncTimer += dt;
+            if (_syncTimer >= _config.SyncInterval)
+            {
+                _syncTimer = 0f;
+                SendDelta();
+            }
+        }
+
+        // Острови перенумеровуються щоразу — прапорець «під струмом» тримає кожна частинка.
+        void ApplyElectrified()
+        {
+            for (int i = 0; i < _sim.Count; i++)
+            {
+                int island = _sim.Island(i);
+                _sim.SetElectrified(i, island >= 0 && island < _electrifiedIslands.Length && _electrifiedIslands[island]);
+            }
+        }
+
+        void CoolFire()
+        {
+            if (_fire == null || _sim.Count == 0) return;
+            for (int i = 0; i < _fire.NodeCount; i++)
+            {
+                if (_fire.GetNodeState(i, out _) != FireNodeState.Burning) continue;
+                var node = _fire.NodePosition(i);
+                if (_sim.Nearest(node, _config.FireReach, _config.HeightTolerance) < 0) continue;
+                _fire.ApplyCooling(node, _config.FireReach, _config.FireCoolingPerTick);
+            }
+        }
+
+        // Рухомі тіла біля води (ящики, стільці, кинуті предмети). Гравців рахуємо окремо — за позицією.
+        void CollectBodies()
+        {
+            _bodies.Clear();
+            for (int island = 0; island < _sim.IslandCount; island++)
+            {
+                var bounds = _sim.IslandBounds(island);
+                var extents = bounds.extents + new Vector3(0.6f, 0.6f, 0.6f);
+                int count = Physics.OverlapBoxNonAlloc(bounds.center, extents, _overlap, Quaternion.identity,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                for (int k = 0; k < count; k++)
                 {
-                    var p = _simulation[i];
-                    _fire.ApplyCooling(p.Position, p.Radius, _config.FireCoolingPerTick);
+                    var body = _overlap[k].attachedRigidbody;
+                    if (body == null || body.isKinematic || _bodies.Contains(body)) continue;
+                    var root = body.transform.root.GetComponent<NetworkObject>();
+                    if (root != null && root.IsPlayerObject) continue;
+                    _bodies.Add(body);
                 }
             }
-            Publish();
         }
 
-        // ================= Сервер =================
-
-        /// <summary>[Server] Вилити воду в точку на підлозі.</summary>
-        public void AddWater(Vector3 point, float amount)
+        void PushBodies(float dt)
         {
-            if (!IsServer || _simulation == null) return;
-            if (_simulation.AddWater(point, amount) >= 0) Publish();
-        }
-
-        /// <summary>[Server] Калюжа під струмом (рахує система електрики).</summary>
-        public void SetElectrified(int i, bool value)
-        {
-            if (!IsServer || _simulation == null || i >= _simulation.Count) return;
-            if (_simulation[i].Electrified == value) return;
-            _simulation.SetElectrified(i, value);
-            Publish();
-        }
-
-        /// <summary>Калюжа, у якій точка (на будь-якій машині), або -1.</summary>
-        public int PuddleAt(Vector3 point, float margin = 0f)
-        {
-            for (int i = 0; i < Count; i++)
+            float minSqr = _config.PushMinSpeed * _config.PushMinSpeed;
+            foreach (var body in _bodies)
             {
-                var s = _puddles[i];
-                var p = new PuddleSimulation.Puddle { Position = s.Position, Radius = s.Radius };
-                if (PuddleSimulation.Contains(p, point, margin, _config.HeightTolerance)) return i;
+                if (body == null) continue;
+                var velocity = body.linearVelocity;
+                if (velocity.sqrMagnitude < minSqr) continue;
+                var bounds = BodyBounds(body);
+                float radius = Mathf.Clamp(Mathf.Max(bounds.extents.x, bounds.extents.z) + 0.1f, 0.15f, 1f);
+                _sim.Push(new Vector3(bounds.center.x, bounds.min.y, bounds.center.z), radius, velocity, _config.PushStrength);
             }
-            return -1;
+
+            foreach (var client in NetworkManager.ConnectedClientsList)
+            {
+                var player = client.PlayerObject;
+                if (player == null) continue;
+                var position = player.transform.position;
+                bool known = _playerPositions.TryGetValue(client.ClientId, out var last);
+                _playerPositions[client.ClientId] = position;
+                if (!known || dt <= 1e-4f) continue;
+                var velocity = (position - last) / dt;
+                if (velocity.sqrMagnitude < minSqr || velocity.sqrMagnitude > 400f) continue; // телепорт — не штовхає
+                _sim.Push(position, _config.PlayerPushRadius, velocity, _config.PushStrength);
+            }
+        }
+
+        static Bounds BodyBounds(Rigidbody body)
+        {
+            var colliders = body.GetComponentsInChildren<Collider>();
+            var bounds = new Bounds(body.position, Vector3.zero);
+            bool first = true;
+            foreach (var c in colliders)
+            {
+                if (c.isTrigger || !c.enabled) continue;
+                if (first) bounds = c.bounds;
+                else bounds.Encapsulate(c.bounds);
+                first = false;
+            }
+            return bounds;
         }
 
         void HandleRoundReset()
         {
-            _simulation.Clear();
-            Publish();
+            _sim.Clear();
+            _electrifiedIslands = new bool[0];
         }
 
-        void Publish()
+        // ================= Мережа: сервер =================
+
+        [Rpc(SendTo.Server)]
+        void RequestSnapshotRpc(RpcParams rpcParams = default)
         {
-            while (_puddles.Count > _simulation.Count) _puddles.RemoveAt(_puddles.Count - 1);
-            for (int i = 0; i < _simulation.Count; i++)
+            if (!ServerSide) return;
+            ulong client = rpcParams.Receive.SenderClientId;
+            _updates.Clear();
+            for (int i = 0; i < _sim.Count; i++) _updates.Add(Snapshot(i));
+            _removed.Clear();
+            Send(client, full: true);
+            _readyClients.Add(client);
+        }
+
+        void HandleClientDisconnected(ulong client)
+        {
+            _readyClients.Remove(client);
+            _playerPositions.Remove(client);
+        }
+
+        void SendDelta()
+        {
+            _updates.Clear();
+            _removed.Clear();
+            for (int i = 0; i < _sim.Count; i++)
             {
-                var p = _simulation[i];
-                var state = new PuddleState
+                var p = Snapshot(i);
+                ulong packed = FluidPacket.Pack(p);
+                if (_sent.TryGetValue(_sim.Id(i), out ulong last) && last == packed) continue;
+                _sent[_sim.Id(i)] = packed;
+                _updates.Add(p);
+            }
+            foreach (int id in _sim.RemovedIds)
+            {
+                _sent.Remove(id);
+                _removed.Add((ushort)id);
+            }
+            _sim.RemovedIds.Clear();
+            if (_updates.Count == 0 && _removed.Count == 0) return;
+
+            _targets.Clear();
+            foreach (ulong client in _readyClients)
+            {
+                if (client != NetworkManager.ServerClientId) _targets.Add(client);
+            }
+            if (_targets.Count == 0) return;
+            using var writer = FluidPacket.Build(false, _updates, _removed);
+            NetworkManager.CustomMessagingManager.SendNamedMessage(FluidPacket.MessageName, _targets, writer,
+                NetworkDelivery.ReliableFragmentedSequenced);
+        }
+
+        void Send(ulong client, bool full)
+        {
+            if (client == NetworkManager.ServerClientId) return;
+            using var writer = FluidPacket.Build(full, _updates, _removed);
+            NetworkManager.CustomMessagingManager.SendNamedMessage(FluidPacket.MessageName, client, writer,
+                NetworkDelivery.ReliableFragmentedSequenced);
+        }
+
+        FluidPacket.Particle Snapshot(int i) => new()
+        {
+            Id = (ushort)_sim.Id(i),
+            Position = _sim.Position(i),
+            Airborne = _sim.Airborne(i),
+            Electrified = _sim.Electrified(i),
+            Size = _sim.Volume(i) / _fluid.ParticleVolume,
+        };
+
+        // ================= Мережа: клієнт =================
+
+        readonly List<FluidPacket.Particle> _received = new();
+        readonly List<ushort> _receivedRemoved = new();
+
+        void HandlePacket(ulong sender, FastBufferReader reader)
+        {
+            FluidPacket.Read(reader, out bool full, _received, _receivedRemoved);
+            if (full)
+            {
+                _view.Clear();
+                _viewIndex.Clear();
+            }
+            foreach (ushort id in _receivedRemoved) RemoveView(id);
+            foreach (var p in _received)
+            {
+                if (_viewIndex.TryGetValue(p.Id, out int i))
                 {
-                    Position = p.Position,
-                    Radius = Mathf.Max(RadiusStep, Mathf.Round(p.Radius / RadiusStep) * RadiusStep),
-                    Electrified = p.Electrified,
-                };
-                if (i >= _puddles.Count) _puddles.Add(state);
-                else if (!_puddles[i].Equals(state)) _puddles[i] = state;
+                    var v = _view[i];
+                    if (v.Airborne && !p.Airborne) Landed?.Invoke(p.Position);
+                    v.Target = p.Position;
+                    v.Airborne = p.Airborne;
+                    v.Electrified = p.Electrified;
+                    v.Size = p.Size;
+                    _view[i] = v;
+                }
+                else
+                {
+                    _viewIndex[p.Id] = _view.Count;
+                    _view.Add(new ClientParticle
+                    {
+                        Id = p.Id,
+                        Target = p.Position,
+                        Display = p.Position,
+                        Airborne = p.Airborne,
+                        Electrified = p.Electrified,
+                        Size = p.Size,
+                    });
+                }
+            }
+        }
+
+        void RemoveView(ushort id)
+        {
+            if (!_viewIndex.TryGetValue(id, out int i)) return;
+            int last = _view.Count - 1;
+            if (i != last)
+            {
+                _view[i] = _view[last];
+                _viewIndex[_view[i].Id] = i;
+            }
+            _view.RemoveAt(last);
+            _viewIndex.Remove(id);
+        }
+
+        void ClientUpdate()
+        {
+            float t = 1f - Mathf.Exp(-_config.ClientSmoothing * Time.deltaTime);
+            for (int i = 0; i < _view.Count; i++)
+            {
+                var v = _view[i];
+                v.Display = Vector3.Lerp(v.Display, v.Target, t);
+                _view[i] = v;
             }
         }
     }

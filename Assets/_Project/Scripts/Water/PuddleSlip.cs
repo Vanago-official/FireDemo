@@ -21,7 +21,7 @@ namespace FireDemo.Water
 
         void Update()
         {
-            if (!IsSpawned || !IsServer || _puddles == null || _puddles.Count == 0)
+            if (!IsSpawned || !IsServer || _puddles == null || !_puddles.HasWater)
             {
                 _lastPositions.Clear();
                 return;
@@ -42,7 +42,7 @@ namespace FireDemo.Water
                 if (!known) continue;
 
                 var velocity = (position - last) / dt;
-                if (_puddles.PuddleAt(position) < 0) continue;
+                if (!_puddles.WaterAt(position)) continue;
                 if (!SlipRules.ShouldSlip(velocity, _config.SlipMinSpeed, _config.SlipChancePerSecond, dt, Random.value)) continue;
 
                 var health = player.GetComponent<PlayerHealth>();

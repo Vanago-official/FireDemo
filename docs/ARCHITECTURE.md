@@ -58,8 +58,10 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 | `FireEmitters`, `FireFloorChar`, `FireVfxConfig` | Fire | Локальний візуал зі стану: сам вогонь — мальована піктограма (`VFX/FireIcon.png`, електричний — `FireIconElectric.png`) на кожному вогнищі, різного розміру, поверх диму; дим та іскри — спільні системи частинок, у які скрипт сам робить `Emit` з клітинок і поверхонь предметів (густина падає з відстанню); пул точкових ламп на кластерах вогню; шар диму під стелею над кластерами; полум'я з відкритих вікон, біля яких горить; один меш сліду на підлозі (квад на клітинку, колір вершини = обвуглення/жар/волога). Шейдери — `VFX/Shaders/Fire*` |
 | `BreakWhenBurnt` | Axe | Згоріле ламке (двері) розвалюється |
 | `PlayerHealth`, `PlayerCarrier`, `HealthSystem` | Health | Здоров'я, нокдаун, захист костюма, перенесення до швидкої, поразка |
-| `PuddleSystem` (+ `PuddleSimulation`, `PuddleVfx`) | Water | Калюжі: розтікання, гасіння вогню; `NetworkList<PuddleState>` |
+| `PuddleSystem` (+ `FluidSimulation`, `UnityFluidWorld`, `FluidPacket`, `FluidConfig`) | Water | Рідина з частинок: тече, зливається в калюжі, падає з країв, гасить вогонь; сервер рахує, клієнтам — дельти позицій іменованим повідомленням `FireDemo.Fluid` |
+| `FluidSurfaceVfx` (+ `FluidSurfaceMesh`) | Water | Локальна поверхня води з частинок (одна сітка, краї зливаються), мокрий слід, краплі в польоті, іскри |
 | `ElectricSystem` | Electric | Живі джерела → наелектризовані калюжі, електричний вогонь, удари струмом |
+| `WaterImpactVfx` (+ `WetSpots`, `WaterStreamVfx`, `WaterVfxConfig`) | Water | Локальний вигляд влучань води: бризки, кола, мокрі плями з патьоками |
 | `WaterSource` | Water | Маркер великого джерела води (кран, колодязь, ставок) |
 | `SprayTool` (+ `SprayCharge`, `SprayConfig`) | Extinguish | Пульверизатор і вогнегасники: струмінь, заряд, набір води |
 | `BucketTool` (+ `SplashPath`, `BucketConfig`, `SandSource`) | Extinguish | Відро: набір води / піску, вихлюп дугою |
@@ -98,7 +100,7 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 - `KenneyImport` — масштаб імпорту FBX паків Kenney і меню **FireDemo/Setup/Remap Kenney Materials** (URP-матеріали `Materials/Kenney`);
 - `ScenarioBuilder` — вступ раунду на `[Game]` (`ScenarioDirector`, `ScenarioStage`, `CutsceneCamera`), частинки вибуху, смуги катсцени в UI;
 - `GreyboxLevelBuilder` — стара сіра локація (двір і будинок), більше не викликається;
-- `PropPrefabBuilder` — префаби предметів (спреї — з `SprayConfigBuilder`, `SprayVfxBuilder`); `FireVfxBuilder`, `FireEmitterBuilder`, `ElectricVfxBuilder` — матеріали й ефекти (меню `FireDemo/Setup/Rebuild Fire Visuals` перезбирає візуал вогню в наявній сцені).
+- `PropPrefabBuilder` — префаби предметів (спреї — з `SprayConfigBuilder`, `SprayVfxBuilder`); `FireVfxBuilder`, `FireEmitterBuilder`, `ElectricVfxBuilder`, `WaterVfxBuilder` — матеріали й ефекти (меню `FireDemo/Setup/Rebuild Fire Visuals` і `FireDemo/Setup/Rebuild Water Visuals` перезбирають візуал вогню й води в наявній сцені).
 
 Після перезбирання змінюється `GlobalObjectIdHash` префабів — білд і редактор для кооп-тесту мають бути з однієї версії.
 

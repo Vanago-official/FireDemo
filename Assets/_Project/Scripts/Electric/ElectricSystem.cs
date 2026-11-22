@@ -40,6 +40,8 @@ namespace FireDemo.Electric
         readonly List<Vector3> _sources = new();
         readonly List<WaterConduction.Body> _bodies = new();
         bool[] _live = new bool[0];
+        bool[] _liveIslands = new bool[0];
+        bool[][] _touch = new bool[0][];
         readonly Dictionary<ulong, float> _nextShock = new();
         float _tickTimer;
 
@@ -149,8 +151,7 @@ namespace FireDemo.Electric
         /// <summary>Чи вода в цій точці під струмом: калюжа, ставок чи колодязь (на будь-якій машині).</summary>
         public bool IsWaterElectrified(Vector3 point)
         {
-            int i = _puddles != null ? _puddles.PuddleAt(point) : -1;
-            if (i >= 0 && _puddles.Get(i).Electrified) return true;
+            if (_puddles != null && _puddles.WaterAt(point, out bool electrified, out _) && electrified) return true;
             return ElectrifiedBodyAt(point, 0f) >= 0;
         }
 
@@ -196,23 +197,19 @@ namespace FireDemo.Electric
         }
 
         /// <summary>
-        /// Водойми з джерелом усередині — під струмом; далі струм іде ланцюжком дотиків
-        /// калюжа ↔ калюжа ↔ ставок (<see cref="WaterConduction"/>).
+        /// Вода з джерелом усередині — під струмом: острів рідини (зв'язана вода калюж) або водойма.
+        /// Далі струм іде дотиками: острів ↔ ставок/колодязь ↔ інша водойма ↔ інший острів.
         /// </summary>
         void UpdateWater()
         {
-            int puddleCount = _puddles != null ? _puddles.Count : 0;
+            int islandCount = _puddles != null ? _puddles.IslandCount : 0;
+            int bodyCount = _waterBodies.Length;
+            if (_liveIslands.Length != islandCount) _liveIslands = new bool[islandCount];
+            if (_live.Length != bodyCount) _live = new bool[bodyCount];
+            System.Array.Clear(_liveIslands, 0, islandCount);
+            System.Array.Clear(_live, 0, bodyCount);
+
             _bodies.Clear();
-            for (int i = 0; i < puddleCount; i++)
-            {
-                var p = _puddles.Get(i);
-                _bodies.Add(new WaterConduction.Body
-                {
-                    Position = p.Position,
-                    Radius = p.Radius,
-                    HeightTolerance = _puddles.Config.HeightTolerance,
-                });
-            }
             foreach (var body in _waterBodies)
             {
                 // Непровідні теж додаємо (щоб індекси збігалися) — далеко за межами світу.
@@ -221,28 +218,55 @@ namespace FireDemo.Electric
                     : new WaterConduction.Body { Position = Vector3.one * 1e6f });
             }
 
-            if (_live.Length != _bodies.Count) _live = new bool[_bodies.Count];
             float margin = _config.SourceInPuddleMargin;
-            for (int i = 0; i < _bodies.Count; i++)
+            foreach (var source in _sources)
             {
-                _live[i] = false;
-                if (_bodies[i].Radius <= 0f) continue;
-                foreach (var source in _sources)
+                int island = _puddles != null ? _puddles.IslandAt(source, margin) : -1;
+                if (island >= 0 && island < islandCount) _liveIslands[island] = true;
+                for (int i = 0; i < bodyCount; i++)
                 {
-                    if (WaterConduction.Contains(_bodies[i], source, margin))
+                    if (_bodies[i].Radius > 0f && WaterConduction.Contains(_bodies[i], source, margin)) _live[i] = true;
+                }
+            }
+
+            // Які острови торкаються яких водойм (рахуємо раз за тік).
+            if (_touch.Length != bodyCount) _touch = new bool[bodyCount][];
+            for (int i = 0; i < bodyCount; i++)
+            {
+                if (_touch[i] == null || _touch[i].Length != islandCount) _touch[i] = new bool[islandCount];
+                else System.Array.Clear(_touch[i], 0, islandCount);
+                if (_bodies[i].Radius > 0f && _puddles != null)
+                    _puddles.MarkIslandsTouching(_bodies[i], _config.WaterContactMargin, _touch[i]);
+            }
+
+            // Поширення, доки щось змінюється (островів і водойм мало).
+            bool changed = true;
+            while (changed)
+            {
+                changed = false;
+                for (int i = 0; i < bodyCount; i++)
+                {
+                    for (int k = 0; k < islandCount; k++)
                     {
-                        _live[i] = true;
-                        break;
+                        if (!_touch[i][k] || _live[i] == _liveIslands[k]) continue;
+                        _live[i] = _liveIslands[k] = true;
+                        changed = true;
+                    }
+                    if (!_live[i]) continue;
+                    for (int j = 0; j < bodyCount; j++)
+                    {
+                        if (_live[j] || _bodies[j].Radius <= 0f || !WaterConduction.Touch(_bodies[i], _bodies[j], _config.WaterContactMargin)) continue;
+                        _live[j] = true;
+                        changed = true;
                     }
                 }
             }
-            WaterConduction.Propagate(_bodies, _live, _config.WaterContactMargin);
 
-            for (int i = 0; i < puddleCount; i++) _puddles.SetElectrified(i, _live[i]);
+            if (_puddles != null) _puddles.SetIslandsElectrified(_liveIslands);
             int mask = 0;
-            for (int j = 0; j < _waterBodies.Length && j < 31; j++)
+            for (int j = 0; j < bodyCount && j < 31; j++)
             {
-                if (_live[puddleCount + j] && _waterBodies[j] != null && _waterBodies[j].Conductive) mask |= 1 << j;
+                if (_live[j] && _waterBodies[j] != null && _waterBodies[j].Conductive) mask |= 1 << j;
             }
             if (_electrifiedBodies.Value != mask) _electrifiedBodies.Value = mask;
         }
@@ -333,17 +357,16 @@ namespace FireDemo.Electric
 
         void ShockPlayersInPuddles()
         {
-            if (_puddles == null) return;
+            if (_puddles == null || !_puddles.HasWater) return;
             foreach (var client in NetworkManager.ConnectedClientsList)
             {
                 if (client.PlayerObject == null) continue;
                 var health = client.PlayerObject.GetComponent<PlayerHealth>();
                 if (health == null || health.Condition == PlayerCondition.Carried) continue;
                 var feet = health.transform.position;
-                int i = _puddles.PuddleAt(feet);
-                if (i >= 0 && _puddles.Get(i).Electrified)
+                if (_puddles.WaterAt(feet, out bool electrified, out var water) && electrified)
                 {
-                    Shock(health, _puddles.Get(i).Position);
+                    Shock(health, water);
                     continue;
                 }
                 int body = ElectrifiedBodyAt(feet, 0f);

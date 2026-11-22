@@ -77,6 +77,9 @@ namespace FireDemo.EditorTools
             so.FindProperty("m_ReflectionProbeBlending").boolValue = true;
             so.FindProperty("m_ReflectionProbeBoxProjection").boolValue = true;
             so.FindProperty("m_SupportsHDR").boolValue = true;
+            // Заломлення у воді (калюжі, краплі) читає _CameraOpaqueTexture.
+            so.FindProperty("m_RequireOpaqueTexture").boolValue = true;
+            so.FindProperty("m_OpaqueDownsampling").intValue = (int)Downsampling.None;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath);

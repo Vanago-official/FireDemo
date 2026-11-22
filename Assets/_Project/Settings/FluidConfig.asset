@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ad7db596492cfa849346d3f46257c93, type: 3}
+  m_Name: FluidConfig
+  m_EditorClassIdentifier: FireDemo::FireDemo.Water.FluidConfig
+  ParticleVolume: 0.04
+  MaxParticles: 2500
+  InteractionRadius: 0.3
+  CollisionRadius: 0.04
+  RestDensity: 2
+  Stiffness: 12
+  NearStiffness: 30
+  ViscosityLinear: 0.3
+  ViscosityQuadratic: 0.2
+  Gravity: 9.81
+  Friction: 2.5
+  SlopeStaticAccel: 0.6
+  StepUp: 0.12
+  StepDown: 0.15
+  FloorNormalY: 0.6
+  LandingKeep: 0.45
+  WallBounce: 0.15
+  SleepSpeed: 0.02
+  KillY: -30
+  MaxSubstep: 0.033333335
+  MaxSubsteps: 4
+  IslandLink: 0.9
+  LevelTolerance: 0.2
+  EvaporationPerSecond: 0

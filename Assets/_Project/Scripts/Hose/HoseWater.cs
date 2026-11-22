@@ -41,7 +41,7 @@ namespace FireDemo.Hose
             if (SprayTool.TryFindFloor(hit, out var floor))
             {
                 result.Floor = floor;
-                if (water > 0f && puddles != null) puddles.AddWater(floor, water);
+                if (water > 0f && puddles != null) puddles.AddWater(floor, water, Vector3.ProjectOnPlane(direction, Vector3.up) * 2f);
             }
             return result;
         }

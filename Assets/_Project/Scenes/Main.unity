@@ -202879,7 +202879,6 @@ GameObject:
   - component: {fileID: 712336273}
   - component: {fileID: 712336272}
   - component: {fileID: 712336271}
-  - component: {fileID: 712336270}
   - component: {fileID: 712336269}
   - component: {fileID: 712336268}
   - component: {fileID: 712336280}
@@ -202889,6 +202888,8 @@ GameObject:
   - component: {fileID: 712336285}
   - component: {fileID: 712336284}
   - component: {fileID: 712336283}
+  - component: {fileID: 712336287}
+  - component: {fileID: 712336288}
   m_Layer: 0
   m_Name: '[Game]'
   m_TagString: Untagged
@@ -203379,24 +203380,6 @@ MonoBehaviour:
   _building: {fileID: 416713755}
   _shockSparksPrefab: {fileID: 2486275802038390869, guid: 8e0562ad7ecb5c8e1ba86ab88348ddc4, type: 3}
   _shockBurstCount: 40
---- !u!114 &712336270
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 712336263}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ce0b1e863066c11818b74f4b6b3c4b25, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: FireDemo::FireDemo.Water.PuddleVfx
-  _puddles: {fileID: 712336272}
-  _discPrefab: {fileID: 5666508808552230212, guid: 8bccd7e6ac6b164639edf7f0d045df41, type: 3}
-  _sparksPrefab: {fileID: 2486275802038390869, guid: 8e0562ad7ecb5c8e1ba86ab88348ddc4, type: 3}
-  _waterColor: {r: 0.3, g: 0.55, b: 0.95, a: 0.55}
-  _electricColor: {r: 0.75, g: 0.9, b: 1, a: 0.85}
-  _maxSparks: 4
 --- !u!114 &712336271
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -203426,6 +203409,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: FireDemo::FireDemo.Water.PuddleSystem
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 00fecde9e8e99c0e193aa47931203f17, type: 2}
+  _fluid: {fileID: 11400000, guid: b02b7f45d89441de8bea2e6d29560b13, type: 2}
   _fire: {fileID: 712336267}
 --- !u!114 &712336273
 MonoBehaviour:
@@ -204194,6 +204178,42 @@ MonoBehaviour:
   _fire: {fileID: 712336267}
   _explosionPoint: {fileID: 597085893}
   _blastWindow: {fileID: 1209537368}
+--- !u!114 &712336287
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 712336263}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7850a6199ccf6e15080e562fe529fad6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Water.WaterImpactVfx
+  _config: {fileID: 11400000, guid: 04214dd2aad7fb61589c29b544870b0f, type: 2}
+  _puddles: {fileID: 712336272}
+  _spotPrefab: {fileID: 573668446745683868, guid: 50509b60e751dbcd1b30f51fef65d7ae, type: 3}
+  _splashPrefab: {fileID: 5194148208828101346, guid: da47a0bdd586f099191d11cab63ab7a0, type: 3}
+  _mistPrefab: {fileID: 6001794721005427582, guid: ff277a07a223bc18389137f3ebaee052, type: 3}
+  _ripplePrefab: {fileID: 8958652749572438613, guid: 8296fa08d5351b897bff26062fe29080, type: 3}
+--- !u!114 &712336288
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 712336263}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c1e6e5666ec108949b4f4ebb78d7d59, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Water.FluidSurfaceVfx
+  _puddles: {fileID: 712336272}
+  _config: {fileID: 11400000, guid: 04214dd2aad7fb61589c29b544870b0f, type: 2}
+  _wetMaterial: {fileID: 2100000, guid: 34cca93a1f50a9d5aba14c6f01a05ee8, type: 2}
+  _waterMaterial: {fileID: 2100000, guid: 99cda3dee7658038bb6a71ec5b0fd919, type: 2}
+  _dropletsPrefab: {fileID: 2158869036966375, guid: bae7f008e2420b244b0476bda6c735a9, type: 3}
+  _sparksPrefab: {fileID: 2486275802038390869, guid: 8e0562ad7ecb5c8e1ba86ab88348ddc4, type: 3}
 --- !u!1 &712459501
 GameObject:
   m_ObjectHideFlags: 0

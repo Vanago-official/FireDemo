@@ -507,10 +507,8 @@ namespace FireDemo.EditorTools
             SetRef(slip, "_puddles", puddles);
             SetRef(slip, "_config", puddleConfig);
 
-            var puddleVfx = game.AddComponent<PuddleVfx>();
-            SetRef(puddleVfx, "_puddles", puddles);
-            SetRef(puddleVfx, "_discPrefab", ElectricVfxBuilder.PuddleDisc);
-            SetRef(puddleVfx, "_sparksPrefab", ElectricVfxBuilder.Sparks);
+            // Рідина (конфіг), її поверхня; бризки, кола й мокрі плями від крапель води.
+            WaterVfxBuilder.SetupScene(game);
 
             var electric = level.Find(StreetLevelBuilder.ElectricGroupName);
             var system = game.AddComponent<ElectricSystem>();

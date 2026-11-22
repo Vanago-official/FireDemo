@@ -5,28 +5,22 @@ using UnityEngine.Rendering;
 namespace FireDemo.EditorTools
 {
     /// <summary>
-    /// Асети візуалу електрики й води: префаб іскор, диск калюжі, матеріали води й кабелю.
+    /// Асети візуалу електрики: префаб іскор, матеріал кабелю; заодно збирає вигляд води (<see cref="WaterVfxBuilder"/>).
     /// Ідемпотентний; м'яку текстуру бере у <see cref="FireVfxBuilder"/>.
     /// </summary>
     public static class ElectricVfxBuilder
     {
         const string VfxRoot = "Assets/_Project/VFX";
         const string SparksPrefabPath = VfxRoot + "/Sparks.prefab";
-        const string PuddleDiscPath = VfxRoot + "/PuddleDisc.prefab";
         const string CableMaterialPath = "Assets/_Project/Materials/Cable.mat";
 
         public static ParticleSystem Sparks { get; private set; }
-        public static GameObject PuddleDisc { get; private set; }
         public static Material Cable { get; private set; }
 
         public static void BuildAll()
         {
             var texture = FireVfxBuilder.LoadOrCreateSoftCircle();
             var sparksMat = FireVfxBuilder.ParticleMaterial("Sparks", texture, Color.white, additive: true);
-            var waterMat = FireVfxBuilder.ParticleMaterial("Water", texture, Color.white, additive: false);
-            // Калюжа — суцільна, без м'якої текстури.
-            waterMat.SetTexture("_BaseMap", null);
-            EditorUtility.SetDirty(waterMat);
 
             Cable = AssetDatabase.LoadAssetAtPath<Material>(CableMaterialPath);
             if (Cable == null)
@@ -37,7 +31,8 @@ namespace FireDemo.EditorTools
             }
 
             Sparks = BuildSparks(sparksMat);
-            PuddleDisc = BuildPuddleDisc(waterMat);
+            // Вигляд води (рідина, бризки, плями) — у WaterVfxBuilder.
+            WaterVfxBuilder.BuildAll();
         }
 
         /// <summary>Додає LineRenderer кабелю (світові координати, вимкнений до першого кадру).</summary>
@@ -90,25 +85,6 @@ namespace FireDemo.EditorTools
                 renderer.receiveShadows = false;
 
                 return PrefabUtility.SaveAsPrefabAsset(root, SparksPrefabPath).GetComponent<ParticleSystem>();
-            }
-            finally
-            {
-                Object.DestroyImmediate(root);
-            }
-        }
-
-        static GameObject BuildPuddleDisc(Material material)
-        {
-            var root = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            try
-            {
-                root.name = "PuddleDisc";
-                Object.DestroyImmediate(root.GetComponent<Collider>());
-                var renderer = root.GetComponent<MeshRenderer>();
-                renderer.sharedMaterial = material;
-                renderer.shadowCastingMode = ShadowCastingMode.Off;
-                renderer.receiveShadows = false;
-                return PrefabUtility.SaveAsPrefabAsset(root, PuddleDiscPath);
             }
             finally
             {

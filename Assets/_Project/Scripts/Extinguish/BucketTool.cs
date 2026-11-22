@@ -183,7 +183,8 @@ namespace FireDemo.Extinguish
             // Вода у водойму (ставок, колодязь) калюжі не робить.
             bool intoSource = landed && WaterSource.Of(hit.collider) != null;
             if (!intoSource && _puddles != null && TryFindFloor(landing, out var floor))
-                _puddles.AddWater(floor, _config.WaterVolume);
+                // Вода падає хвилею й біжить далі в бік вихлюпу.
+                _puddles.AddWater(floor, _config.WaterVolume, Vector3.ProjectOnPlane(velocity, Vector3.up) * 0.5f);
 
             var health = UserHealth();
             if (_electric != null && health != null)
