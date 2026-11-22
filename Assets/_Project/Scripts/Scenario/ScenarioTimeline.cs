@@ -7,7 +7,7 @@ namespace FireDemo.Scenario
     {
         /// <summary>Раунд не йде (лобі): машин немає, огородження сховані.</summary>
         Idle,
-        /// <summary>Раунд почався, гравці керують, вибуху ще не було.</summary>
+        /// <summary>Раунд почався, гравці керують, вибуху ще не було (наприкінці — підліт шахеда).</summary>
         Calm,
         /// <summary>Вибух: керування заблоковане, камера гравця трясеться.</summary>
         Reaction,
@@ -35,6 +35,10 @@ namespace FireDemo.Scenario
         public float ReturnProgress;
         /// <summary>Секунд від вибуху (від'ємне — вибуху ще не було).</summary>
         public float SinceExplosion;
+        /// <summary>Підліт шахеда 0 (з'явився звук) .. 1 (влучання). До підльоту — 0, після вибуху — 1.</summary>
+        public float Approach;
+        /// <summary>Шахед зараз летить (між початком підльоту і вибухом).</summary>
+        public bool Approaching;
 
         public bool Exploded => SinceExplosion >= 0f;
         public bool ControlsLocked => Phase == ScenarioPhase.Reaction || Phase == ScenarioPhase.Cutscene || Phase == ScenarioPhase.Return;
@@ -54,6 +58,8 @@ namespace FireDemo.Scenario
         readonly int _arrivalShot, _barrierShot;
 
         public float ExplosionTime { get; }
+        /// <summary>Коли починається підліт шахеда (звук), с від старту раунду.</summary>
+        public float ApproachStart { get; }
         public float CutsceneStart { get; }
         public float CutsceneEnd { get; }
         /// <summary>Кінець вступу (керування повернуто).</summary>
@@ -61,13 +67,14 @@ namespace FireDemo.Scenario
         public int ShotCount => _shots.Length;
 
         public ScenarioTimeline(float explosionDelay, float reactionDuration, float[] shotDurations,
-            float returnDuration, int arrivalShot, int barrierShot)
+            float returnDuration, int arrivalShot, int barrierShot, float approachDuration = 0f)
         {
             _shots = shotDurations != null ? (float[])shotDurations.Clone() : new float[0];
             for (int i = 0; i < _shots.Length; i++) _shots[i] = Mathf.Max(0.01f, _shots[i]);
             _arrivalShot = arrivalShot;
             _barrierShot = barrierShot;
             ExplosionTime = Mathf.Max(0f, explosionDelay);
+            ApproachStart = Mathf.Max(0f, ExplosionTime - Mathf.Max(0f, approachDuration));
             CutsceneStart = ExplosionTime + Mathf.Max(0f, reactionDuration);
             float total = 0f;
             foreach (float d in _shots) total += d;
@@ -76,7 +83,7 @@ namespace FireDemo.Scenario
         }
 
         public static ScenarioTimeline FromConfig(ScenarioConfig c) =>
-            new(c.ExplosionDelay, c.ReactionDuration, c.ShotDurations, c.ReturnDuration, c.ArrivalShot, c.BarrierShot);
+            new(c.ExplosionDelay, c.ReactionDuration, c.ShotDurations, c.ReturnDuration, c.ArrivalShot, c.BarrierShot, c.ApproachDuration);
 
         /// <summary>
         /// Стан на момент <paramref name="elapsed"/> с від старту раунду. Від'ємне чи NaN — раунд не йде (Idle).
@@ -93,9 +100,13 @@ namespace FireDemo.Scenario
 
             float t = (float)System.Math.Min(elapsed, 1e6);
             frame.SinceExplosion = t - ExplosionTime;
+            frame.Approach = t >= ExplosionTime ? 1f
+                : t <= ApproachStart ? 0f
+                : Mathf.Clamp01((t - ApproachStart) / (ExplosionTime - ApproachStart));
             if (skipped || t >= End)
             {
                 frame.Phase = ScenarioPhase.Done;
+                frame.Approach = 1f;
                 frame.VehicleProgress = frame.BarrierProgress = frame.ReturnProgress = 1f;
                 if (skipped) frame.SinceExplosion = Mathf.Max(frame.SinceExplosion, SkippedSinceExplosion);
                 return frame;
@@ -103,6 +114,7 @@ namespace FireDemo.Scenario
             if (t < ExplosionTime)
             {
                 frame.Phase = ScenarioPhase.Calm;
+                frame.Approaching = t >= ApproachStart && ExplosionTime > ApproachStart;
                 return frame;
             }
             if (t < CutsceneStart)

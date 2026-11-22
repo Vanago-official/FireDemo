@@ -12,20 +12,70 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0680330dffae202b0bd5ff02cb780155, type: 3}
   m_Name: ScenarioConfig
   m_EditorClassIdentifier: FireDemo::FireDemo.Scenario.ScenarioConfig
-  ExplosionDelay: 3
+  ExplosionDelay: 10
   IgniteCount: 5
   IgniteRadius: 2.5
-  ExplosionShake: 0.8
+  ExplosionShake: 1
   ShakeFade: 1.5
+  ApproachDuration: 7
+  FlightStart: {x: 280, y: 30}
+  FlightControlA: {x: 110, y: 32}
+  FlightControlB: {x: 45, y: 29}
+  FlightEndDepth: 1.5
+  FlightAcceleration: 1.25
+  BuzzVolumeStart: 0.03
+  BuzzVolumeEnd: 1
+  BuzzVolumePower: 2.5
+  BuzzPitch: {x: 0.92, y: 1.1}
+  FlashIntensity: 120
+  FlashRange: 90
+  FlashColor:
+    serializedVersion: 2
+    key0: {r: 1, g: 0.95, b: 0.8, a: 1}
+    key1: {r: 1, g: 0.7, b: 0.2, a: 1}
+    key2: {r: 1, g: 0.35, b: 0.05, a: 0}
+    key3: {r: 0.8, g: 0.1, b: 0.02, a: 0}
+    key4: {r: 0, g: 0, b: 0, a: 0}
+    key5: {r: 0, g: 0, b: 0, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 0
+    ctime1: 5243
+    ctime2: 22937
+    ctime3: 65535
+    ctime4: 0
+    ctime5: 0
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 65535
+    atime2: 0
+    atime3: 0
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 0
+    m_ColorSpace: -1
+    m_NumColorKeys: 4
+    m_NumAlphaKeys: 2
+  FlashDuration: 4
+  StreetTint: {r: 1, g: 0.35, b: 0.08, a: 1}
+  StreetTintStrength: 0.85
+  StreetTintDuration: 5
+  ScreenFlashColor: {r: 1, g: 0.85, b: 0.55, a: 0.9}
+  ScreenGlowColor: {r: 1, g: 0.3, b: 0.05, a: 0.3}
   ReactionDuration: 1.6
   ShotDurations:
-  - 4.5
+  - 6
   - 5.5
   - 4
   ArrivalShot: 1
   BarrierShot: 2
   ReplayShot: 0
   ReplaySpeed: 0.3
+  ReplayLead: 0.3
+  ReplayFlightSpan: 0.12
   ReturnDuration: 1.2
   VehicleTravel: 90
   ArrivalLags:

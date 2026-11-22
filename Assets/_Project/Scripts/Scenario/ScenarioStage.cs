@@ -23,7 +23,7 @@ namespace FireDemo.Scenario
         Pose[] _vehicleParks, _barrierPoses;
         Renderer[][] _vehicleRenderers, _barrierRenderers;
         Collider[][] _barrierColliders;
-        bool _blastPlayed, _replayPlayed, _smokeOn;
+        bool _blastPlayed, _replayPlayed, _replayCleared, _smokeOn;
         ParticleSystem[] _blastSystems;
 
         void Awake()
@@ -89,18 +89,31 @@ namespace FireDemo.Scenario
         {
             if (!frame.Exploded)
             {
-                _blastPlayed = _replayPlayed = false;
+                _blastPlayed = _replayPlayed = _replayCleared = false;
                 if (_smokeOn) StopSmoke();
                 return;
             }
-            // Спалах — у мить вибуху (не після пропуску), повтор — у своєму кадрі, сповільнено.
+            // Спалах — у мить вибуху (не після пропуску), повтор — у своєму кадрі, сповільнено,
+            // коли шахед у повторі долетить до вікна.
             if (!_blastPlayed)
             {
                 _blastPlayed = true;
                 if (frame.SinceExplosion < 1f) PlayBlast(1f);
             }
-            bool inReplay = frame.Phase == ScenarioPhase.Cutscene && frame.Shot == config.ReplayShot;
-            if (inReplay && !_replayPlayed)
+            bool inReplay = ScenarioBeats.IsReplay(frame, config);
+            bool replayBlasted = inReplay && ScenarioBeats.BlastAge(frame, config, out _) >= 0f;
+            // Поки шахед у повторі летить до вікна — прибираємо частинки й дим справжнього вибуху.
+            if (inReplay && !replayBlasted)
+            {
+                if (!_replayCleared)
+                {
+                    _replayCleared = true;
+                    if (_blast != null) _blast.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    if (_smokeOn) StopSmoke();
+                }
+                return;
+            }
+            if (replayBlasted && !_replayPlayed)
             {
                 _replayPlayed = true;
                 PlayBlast(config.ReplaySpeed);
