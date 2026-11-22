@@ -430,7 +430,8 @@ namespace FireDemo.EditorTools
         static FireSystem BuildFire(GameObject game, Transform fireAreas, GameContext context)
         {
             var config = LoadOrCreateAsset<FireConfig>(Root + "/Settings/FireConfig.asset");
-            var (flame, scorch) = FireVfxBuilder.BuildAll();
+            // Старий префаб полум'я лишається для вогню на гравці й катсцени.
+            FireVfxBuilder.BuildAll();
 
             var fire = game.AddComponent<FireSystem>();
             SetRef(fire, "_config", config);
@@ -440,16 +441,51 @@ namespace FireDemo.EditorTools
             var level = fireAreas != null ? fireAreas.parent : null;
             SetRefs(fire, "_staticObjects", level != null ? level.GetComponentsInChildren<Flammable>(true) : new Flammable[0]);
 
-            var charring = game.AddComponent<FireCharring>();
+            SetupFireVisuals(game, fire, context);
+            return fire;
+        }
+
+        /// <summary>
+        /// Локальний візуал вогню на [Game]: частинки (<see cref="FireEmitters"/>), слід на підлозі
+        /// (<see cref="FireFloorChar"/>), обвуглення предметів (<see cref="FireCharring"/>). Наявні компоненти
+        /// перепідключає, відсутні — додає.
+        /// </summary>
+        static void SetupFireVisuals(GameObject game, FireSystem fire, GameContext context)
+        {
+            var assets = FireEmitterBuilder.BuildAll();
+
+            if (!game.TryGetComponent<FireCharring>(out var charring)) charring = game.AddComponent<FireCharring>();
             SetRef(charring, "_fire", fire);
             SetRef(charring, "_ashPrefab", FireVfxBuilder.BuildAsh());
 
-            var vfx = game.AddComponent<FireVfx>();
-            SetRef(vfx, "_fire", fire);
-            SetRef(vfx, "_context", context);
-            SetRef(vfx, "_flamePrefab", flame);
-            SetRef(vfx, "_scorchPrefab", scorch);
-            return fire;
+            if (!game.TryGetComponent<FireEmitters>(out var emitters)) emitters = game.AddComponent<FireEmitters>();
+            SetRef(emitters, "_fire", fire);
+            SetRef(emitters, "_context", context);
+            SetRef(emitters, "_config", assets.Config);
+            SetRef(emitters, "_particlesPrefab", assets.Particles);
+
+            if (!game.TryGetComponent<FireFloorChar>(out var floor)) floor = game.AddComponent<FireFloorChar>();
+            SetRef(floor, "_fire", fire);
+            SetRef(floor, "_config", assets.Config);
+            SetRef(floor, "_material", assets.FloorChar);
+        }
+
+        /// <summary>Перезібрати візуал вогню в наявній сцені (матеріали, частинки, компоненти на [Game]).</summary>
+        [MenuItem("FireDemo/Setup/Rebuild Fire Visuals")]
+        public static void RebuildFireVisuals()
+        {
+            var game = GameObject.Find("[Game]");
+            var network = GameObject.Find("[Network]");
+            if (game == null || network == null)
+            {
+                Debug.LogError("[Setup] [Game] or [Network] not found — run Build Main Scene once");
+                return;
+            }
+            // Старий FireVfx прибрано з коду — його компонент у сцені лишився «missing script».
+            int removed = GameObjectUtility.RemoveMonoBehavioursWithMissingScript(game);
+            SetupFireVisuals(game, game.GetComponent<FireSystem>(), network.GetComponent<GameContext>());
+            EditorSceneManager.MarkSceneDirty(game.scene);
+            Debug.Log($"[Setup] Fire visuals rebuilt (removed {removed} missing scripts)");
         }
 
         /// <summary>Калюжі (сервер + локальний вигляд) і система струму на мережевому об'єкті гри.</summary>

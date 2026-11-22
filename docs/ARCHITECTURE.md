@@ -52,8 +52,9 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 | `IPromptProvider` | Interaction | Підказка компонента гравця під прицілом (напр. `RopeGrabber`) |
 | `InventoryState` / `InventoryRules` | Interaction | Інвентар 3 слоти: стан у `PlayerInteractor` (`NetworkVariable`), правила підбору й перемикання — чиста логіка |
 | `ITool` / `ToolHolder` | Tools | Інструмент у руках: `UsageHint`, `Equip/Unequip`, `Primary/Secondary Start/Stop`, `AimUpdated` |
-| `FireSystem` (+ `FireGrid`, `FireCellLayout`, `FireCoupling`, `FireArea`, `FireMaterial`, `FireVfx`) | Fire | Вузли вогню: клітинки території (`FireArea` → 0.9 м), сталі предмети (`Flammable` без фізики: меблі, двері), фізичні предмети (`FlammableBody`, слот сітки); тепло, поширення (стіни блокують, двері — динамічно, вгору сильніше), вологість, вигоряння, гасіння `ApplyCooling(…, agent)`; стан — 2 байти (стан + обвуглення) у `NetworkList<ushort>` / `NetworkVariable<ushort>` |
+| `FireSystem` (+ `FireGrid`, `FireCellLayout`, `FireCoupling`, `FireArea`, `FireMaterial`) | Fire | Вузли вогню: клітинки території (`FireArea` → 0.9 м), сталі предмети (`Flammable` без фізики: меблі, двері), фізичні предмети (`FlammableBody`, слот сітки); тепло, поширення (стіни блокують, двері — динамічно, вгору сильніше), вологість, вигоряння, гасіння `ApplyCooling(…, agent)`; стан — 2 байти (стан + обвуглення) у `NetworkList<ushort>` / `NetworkVariable<ushort>` |
 | `Flammable`, `FlammableBody`, `FireCharring` | Fire | Предмет, що горить (матеріал, паливо з габаритів); мережевий стан фізичного; локальний вигляд — обвуглення, жар, попіл |
+| `FireEmitters`, `FireFloorChar`, `FireVfxConfig` | Fire | Локальний візуал зі стану: 4 спільні системи частинок (полум'я, дим, іскри, марево), у які скрипт сам робить `Emit` з клітинок і поверхонь предметів (густина падає з відстанню); пул точкових ламп на кластерах вогню; один меш сліду на підлозі (квад на клітинку, колір вершини = обвуглення/жар/волога). Шейдери — `VFX/Shaders/Fire*` |
 | `BreakWhenBurnt` | Axe | Згоріле ламке (двері) розвалюється |
 | `PlayerHealth`, `PlayerCarrier`, `HealthSystem` | Health | Здоров'я, нокдаун, захист костюма, перенесення до швидкої, поразка |
 | `PuddleSystem` (+ `PuddleSimulation`, `PuddleVfx`) | Water | Калюжі: розтікання, гасіння вогню; `NetworkList<PuddleState>` |
@@ -96,7 +97,7 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 - `KenneyImport` — масштаб імпорту FBX паків Kenney і меню **FireDemo/Setup/Remap Kenney Materials** (URP-матеріали `Materials/Kenney`);
 - `ScenarioBuilder` — вступ раунду на `[Game]` (`ScenarioDirector`, `ScenarioStage`, `CutsceneCamera`), частинки вибуху, смуги катсцени в UI;
 - `GreyboxLevelBuilder` — стара сіра локація (двір і будинок), більше не викликається;
-- `PropPrefabBuilder` — префаби предметів (спреї — з `SprayConfigBuilder`, `SprayVfxBuilder`); `FireVfxBuilder`, `ElectricVfxBuilder` — матеріали й ефекти.
+- `PropPrefabBuilder` — префаби предметів (спреї — з `SprayConfigBuilder`, `SprayVfxBuilder`); `FireVfxBuilder`, `FireEmitterBuilder`, `ElectricVfxBuilder` — матеріали й ефекти (меню `FireDemo/Setup/Rebuild Fire Visuals` перезбирає візуал вогню в наявній сцені).
 
 Після перезбирання змінюється `GlobalObjectIdHash` префабів — білд і редактор для кооп-тесту мають бути з однієї версії.
 

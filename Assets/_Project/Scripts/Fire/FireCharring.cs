@@ -13,7 +13,7 @@ namespace FireDemo.Fire
         [Tooltip("Колір повністю обвугленого предмета.")]
         [SerializeField] Color _charColor = new(0.05f, 0.042f, 0.038f);
         [Tooltip("Колір жару (HDR).")]
-        [SerializeField, ColorUsage(false, true)] Color _glowColor = new(2.4f, 0.75f, 0.15f);
+        [SerializeField, ColorUsage(false, true)] Color _glowColor = new(0.7f, 0.2f, 0.04f);
         [Tooltip("Скільки секунд тліє згорілий предмет.")]
         [SerializeField, Min(0f)] float _emberTime = 15f;
         [Tooltip("Наскільки швидко видиме обвуглення доганяє стан (за секунду).")]
@@ -75,7 +75,7 @@ namespace FireDemo.Fire
                 case FireNodeState.Burning:
                     look.BurntTime = -1f;
                     float flicker = Mathf.PerlinNoise(t * 3.1f, look.Seed);
-                    glow = Mathf.Lerp(0.35f, 1f, view.Intensity) * Mathf.Lerp(0.55f, 1.1f, flicker) * Mathf.Clamp01(look.Char * 4f + 0.25f);
+                    glow = Mathf.Lerp(0.3f, 0.8f, view.Intensity) * Mathf.Lerp(0.5f, 1.1f, flicker) * Mathf.Clamp01(look.Char * 3f + 0.1f);
                     break;
                 case FireNodeState.BurntOut:
                     if (look.BurntTime < 0f) look.BurntTime = t;

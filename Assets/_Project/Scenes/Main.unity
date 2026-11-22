@@ -135875,7 +135875,7 @@ ParticleSystem:
           m_PostInfinity: 2
           m_RotationOrder: 4
       cycleCount: 1
-      repeatInterval: 0.0001
+      repeatInterval: 0.01
       probability: 1
   SizeModule:
     enabled: 1
@@ -207079,7 +207079,6 @@ GameObject:
   - component: {fileID: 712336266}
   - component: {fileID: 712336275}
   - component: {fileID: 712336267}
-  - component: {fileID: 712336274}
   - component: {fileID: 712336273}
   - component: {fileID: 712336272}
   - component: {fileID: 712336271}
@@ -207091,6 +207090,8 @@ GameObject:
   - component: {fileID: 712336278}
   - component: {fileID: 712336277}
   - component: {fileID: 712336276}
+  - component: {fileID: 712336282}
+  - component: {fileID: 712336281}
   m_Layer: 0
   m_Name: '[Game]'
   m_TagString: Untagged
@@ -207380,27 +207381,6 @@ MonoBehaviour:
   - {fileID: 419047559}
   - {fileID: 436739350}
   - {fileID: 885684672}
---- !u!114 &712336274
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 712336263}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cd381998fe8ee5208a3d8ccd8563227e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FireVfx
-  _fire: {fileID: 712336267}
-  _context: {fileID: 1186488100}
-  _flamePrefab: {fileID: 7974999056002355663, guid: 5ac8837879d4eb9f588155ef3ea1e02c, type: 3}
-  _scorchPrefab: {fileID: 7880518565656379085, guid: b1fb293f96c50b45e9ca35e27e8a1f19, type: 3}
-  _lightColor: {r: 1, g: 0.55, b: 0.2, a: 1}
-  _electricalFlameA: {r: 0.75, g: 0.9, b: 1, a: 1}
-  _electricalFlameB: {r: 0.3, g: 0.5, b: 1, a: 1}
-  _lightIntensity: 3
-  _lightRange: 6
 --- !u!114 &712336275
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -208109,10 +208089,41 @@ MonoBehaviour:
   m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FireCharring
   _fire: {fileID: 712336267}
   _charColor: {r: 0.05, g: 0.042, b: 0.038, a: 1}
-  _glowColor: {r: 2.4, g: 0.75, b: 0.15, a: 1}
+  _glowColor: {r: 0.7, g: 0.2, b: 0.04, a: 1}
   _emberTime: 15
   _charFollow: 0.5
   _ashPrefab: {fileID: 422253609148916854, guid: 25716048299c5cab490db419d991bd02, type: 3}
+--- !u!114 &712336281
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 712336263}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e74c32cbfb5854ad38ca820cdc4fed63, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FireFloorChar
+  _fire: {fileID: 712336267}
+  _config: {fileID: 11400000, guid: 0df2aebb60a305b16819bc9df4217dc0, type: 2}
+  _material: {fileID: 2100000, guid: 2df473c45405e7cc8ad5c6221e821e99, type: 2}
+--- !u!114 &712336282
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 712336263}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69bc7e4631ec070e1bdcc1cfb4812c6e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FireEmitters
+  _fire: {fileID: 712336267}
+  _context: {fileID: 1186488100}
+  _config: {fileID: 11400000, guid: 0df2aebb60a305b16819bc9df4217dc0, type: 2}
+  _particlesPrefab: {fileID: 6763025096744720807, guid: ce58e281c7be8bbaba07cb67734c95af, type: 3}
 --- !u!1 &713682207
 GameObject:
   m_ObjectHideFlags: 0
@@ -223181,7 +223192,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 52
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -249607,7 +249618,7 @@ ParticleSystem:
           m_PostInfinity: 2
           m_RotationOrder: 4
       cycleCount: 1
-      repeatInterval: 0.0001
+      repeatInterval: 0.01
       probability: 1
   SizeModule:
     enabled: 1
@@ -269606,7 +269617,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 46
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -379807,7 +379818,7 @@ ParticleSystem:
           m_PostInfinity: 2
           m_RotationOrder: 4
       cycleCount: 1
-      repeatInterval: 0.0001
+      repeatInterval: 0.01
       probability: 1
   SizeModule:
     enabled: 0
@@ -590822,7 +590833,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 128
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
