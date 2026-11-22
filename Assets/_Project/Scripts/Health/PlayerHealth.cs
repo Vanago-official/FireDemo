@@ -25,6 +25,8 @@ namespace FireDemo.Health
         readonly NetworkVariable<float> _protection = new(1f);
         readonly NetworkVariable<NetworkObjectReference> _carriedBy = new();
         readonly NetworkVariable<bool> _burning = new();
+        // Жар від вогню поруч (0..1) — для екранних ефектів власника; пишеться лише при помітній зміні.
+        readonly NetworkVariable<float> _heat = new();
 
         // Сервер
         ConditionMachine _machine;
@@ -135,6 +137,7 @@ namespace FireDemo.Health
             if (!_burning.Value && inFire && fireDamage > 0f) Ignite();
             if (damage > 0f) ApplyDamage(damage);
             if (Mathf.Abs(_protection.Value - _suit.Protection) > 0.004f) _protection.Value = _suit.Protection;
+            if (Mathf.Abs(_heat.Value - exposure) > 0.02f || (exposure == 0f && _heat.Value != 0f)) _heat.Value = exposure;
         }
 
         /// <summary>[Server] Гравець займається.</summary>
@@ -194,6 +197,7 @@ namespace FireDemo.Health
             _machine.Revive();
             _suit.Reset();
             _protection.Value = 1f;
+            _heat.Value = 0f;
             _burning.Value = false;
             _carriedBy.Value = default;
             Publish();
@@ -250,6 +254,8 @@ namespace FireDemo.Health
 
         public float Health01 => _config != null ? Mathf.Clamp01(_health.Value / _config.MaxHealth) : 0f;
         public float Protection01 => _protection.Value;
+        public float Heat01 => _burning.Value ? 1f : _heat.Value;
+        public bool Burning => _burning.Value;
 
         public string Message => _condition.Value switch
         {

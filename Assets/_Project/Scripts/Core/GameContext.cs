@@ -33,6 +33,9 @@ namespace FireDemo.Core
         /// <summary>Здоров'я локального гравця (лише на його машині). null, поки не заспавнився.</summary>
         public ILocalPlayerStatus LocalStatus { get; set; }
 
+        /// <summary>Екранні ефекти локального гравця (блискавки, спалахи). null — ефектів у сцені немає.</summary>
+        public IScreenEffects ScreenEffects { get; set; }
+
         /// <summary>Сценарна подія (катсцена), що може забрати керування й камеру. null — такої немає.</summary>
         public ICinematicState Cinematic { get; set; }
 

@@ -117,6 +117,8 @@ namespace FireDemo.EditorTools
             BuildUi(bootstrap, context, fire);
             HudBuilder.Build();
             MainMenuBuilder.BuildMenu();
+            // Post-processing, екранні ефекти (віньєтки, блискавки) і дуги струму на гравці.
+            ScreenEffectsBuilder.Build();
             ScenarioBuilder.Attach(gameState.gameObject, level, context, fire, StreetLevelBuilder.LoadOrCreateConfig());
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -380,6 +382,8 @@ namespace FireDemo.EditorTools
             SetRef(electric, "_building", electricGroup.GetComponent<BuildingWiring>());
 
             MainMenuBuilder.BuildMenu();
+            // Post-processing, екранні ефекти (віньєтки, блискавки) і дуги струму на гравці.
+            ScreenEffectsBuilder.Build();
             ScenarioBuilder.Attach(game, level, network.GetComponent<GameContext>(), game.GetComponent<FireSystem>(),
                 StreetLevelBuilder.LoadOrCreateConfig());
             EditorSceneManager.MarkSceneDirty(scene);

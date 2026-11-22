@@ -121,7 +121,7 @@ namespace FireDemo.Electric
             player.Knock(impulse, _config.ShockKnockSeconds);
             var feedback = player.GetComponent<Player.PlayerFeedback>();
             if (feedback != null) feedback.Shake(_config.ShockShakeTrauma, _config.ShockShakeFrequency, _config.ShockKnockSeconds);
-            ShockRpc(player.transform.position + Vector3.up * 1f);
+            PlayerShockedRpc(player.NetworkObject, player.transform.position + Vector3.up * 1f, _config.ShockKnockSeconds);
             Debug.Log($"[Electric] Player {id} shocked");
             return true;
         }
@@ -413,8 +413,25 @@ namespace FireDemo.Electric
             }
         }
 
+        /// <summary>
+        /// Гравця вдарило: іскри, дуги по тілу (усі машини) і блискавки на екрані (лише в нього самого).
+        /// </summary>
         [Rpc(SendTo.ClientsAndHost)]
-        void ShockRpc(Vector3 position)
+        void PlayerShockedRpc(NetworkObjectReference player, Vector3 position, float seconds)
+        {
+            ShockBurst(position);
+            if (!player.TryGet(out NetworkObject target, NetworkManager)) return;
+            var arcs = target.GetComponent<ShockArcs>();
+            if (arcs != null) arcs.Play(seconds, target.IsOwner);
+            if (!target.IsOwner) return;
+            var context = NetworkManager.GetComponent<GameContext>();
+            if (context != null && context.ScreenEffects != null) context.ScreenEffects.Shock(seconds);
+        }
+
+        [Rpc(SendTo.ClientsAndHost)]
+        void ShockRpc(Vector3 position) => ShockBurst(position);
+
+        void ShockBurst(Vector3 position)
         {
             var burst = _bursts[_nextBurst];
             _nextBurst = (_nextBurst + 1) % _bursts.Length;

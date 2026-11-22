@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 931f3e1f99b1bd01cbd073fda817c220, type: 3}
+  m_Name: ScreenEffectsConfig
+  m_EditorClassIdentifier: FireDemo::FireDemo.UI.ScreenEffectsConfig
+  BaseVignette: 0.2
+  HeatVignette: 0.5
+  HeatThreshold: 0.1
+  HeatColor: {r: 0.35, g: 0.1, b: 0, a: 1}
+  HeatResponse: 3
+  LowHealthThreshold: 0.4
+  LowHealthVignetteMin: 0.3
+  LowHealthVignetteMax: 0.45
+  PulseDepth: 0.12
+  PulseBpmMin: 70
+  PulseBpmMax: 140
+  LowHealthColor: {r: 0.55, g: 0, b: 0, a: 1}
+  ShockFlashExposure: 1.5
+  ShockFlashDecay: 6
+  ShockTint: {r: 0.75, g: 0.85, b: 1, a: 1}
+  ShockVignetteColor: {r: 0.05, g: 0.1, b: 0.35, a: 1}
+  ShockVignette: 0.45
+  LightningRefresh: 0.06
+  LightningBolts: 5
+  LightningFlicker: 0.75
