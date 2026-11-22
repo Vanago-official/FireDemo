@@ -5,9 +5,10 @@ using UnityEngine;
 namespace FireDemo.Fire
 {
     /// <summary>
-    /// Частинки вогню (локально, зі стану <see cref="FireSystem"/>): чотири спільні системи — полум'я, дим, іскри, марево —
-    /// і скрипт сам випускає в них частинки (<c>Emit</c>) з кожної палаючої клітинки й з поверхні кожного палаючого
-    /// предмета. Сотні вогнищ — один draw call на систему; густина падає з відстанню, межа — maxParticles систем.
+    /// Візуал вогню (локально, зі стану <see cref="FireSystem"/>). Сам вогонь — мальована піктограма (система Markers)
+    /// на кожному вогнищі: стилізовано й одразу видно, де горить і куди гасити. Навколо — дві спільні системи частинок
+    /// (дим, іскри), у які скрипт сам випускає частинки (<c>Emit</c>) з палаючих клітинок і поверхонь предметів.
+    /// Сотні вогнищ — один draw call на систему; густина падає з відстанню, межа — maxParticles систем.
     /// Світло — пул точкових ламп без тіней на найсильніших кластерах вогню біля камери.
     /// </summary>
     public sealed class FireEmitters : MonoBehaviour
@@ -15,7 +16,7 @@ namespace FireDemo.Fire
         [SerializeField] FireSystem _fire;
         [SerializeField] GameContext _context;
         [SerializeField] FireVfxConfig _config;
-        [Tooltip("Префаб з дочірніми системами Flames, Smoke, Embers, Haze.")]
+        [Tooltip("Префаб з дочірніми системами Markers, MarkersElectric, Smoke, Embers.")]
         [SerializeField] GameObject _particlesPrefab;
 
         enum Kind : byte { Cell, Object }
@@ -34,7 +35,9 @@ namespace FireDemo.Fire
             public float Detail;
         }
 
-        ParticleSystem _flames, _smoke, _embers, _haze;
+        ParticleSystem _smoke, _embers, _markers, _electricMarkers;
+        ParticleSystem.Particle[] _markerParticles = new ParticleSystem.Particle[256];
+        ParticleSystem.Particle[] _electricParticles = new ParticleSystem.Particle[64];
         readonly List<Source> _sources = new();
         readonly List<Renderer> _renderers = new();
         float _refreshTimer;
@@ -53,10 +56,10 @@ namespace FireDemo.Fire
             {
                 var root = Instantiate(_particlesPrefab, transform);
                 root.transform.position = Vector3.zero;
-                _flames = Find(root, "Flames");
                 _smoke = Find(root, "Smoke");
                 _embers = Find(root, "Embers");
-                _haze = Find(root, "Haze");
+                _markers = Find(root, "Markers");
+                _electricMarkers = Find(root, "MarkersElectric");
             }
 
             int lights = _fire.Config.MaxFireLights;
@@ -89,6 +92,7 @@ namespace FireDemo.Fire
             {
                 if (_sources.Count > 0) _sources.Clear();
                 UpdateLights(0f);
+                UpdateMarkers();
                 return;
             }
 
@@ -100,6 +104,63 @@ namespace FireDemo.Fire
             }
             Emit(Time.deltaTime);
             UpdateLights(Time.deltaTime);
+            UpdateMarkers();
+        }
+
+        // ---------- Піктограми ----------
+
+        /// <summary>
+        /// Одна мальована піктограма вогню на кожне палаюче вогнище: розмір — від сили вогню й розміру предмета,
+        /// трохи «дихає» й гойдається. Електричний вогонь — синя піктограма (окрема система MarkersElectric).
+        /// Частинки задаються щокадру (не живуть самі).
+        /// </summary>
+        void UpdateMarkers()
+        {
+            if (_markers == null) return;
+            int count = 0, electric = 0;
+            float t = Time.time;
+            foreach (var s in _sources)
+            {
+                if (!s.Burning) continue;
+
+                // Стале випадкове число вогнища з його позиції: зсув, фаза.
+                uint h = (uint)(s.Position.x * 73856093f) ^ (uint)(s.Position.y * 19349663f) ^ (uint)(s.Position.z * 83492791f);
+                float r1 = (h & 0xFFFF) / 65535f, r2 = ((h >> 16) & 0xFFFF) / 65535f;
+                float size = s.Kind == Kind.Cell
+                    ? _config.MarkerSize
+                    : Mathf.Clamp(Mathf.Sqrt(s.Area) * 0.8f, _config.MarkerSize, _config.MarkerSize * 2f);
+                // Різний розмір: сталий множник вогнища + повільне «дихання» зі своєю фазою + дрібне тремтіння.
+                float r3 = Mathf.Repeat(r1 * 7.31f + r2 * 3.17f, 1f);
+                float variation = Mathf.Lerp(_config.MarkerSizeRange.x, _config.MarkerSizeRange.y, r3);
+                float breath = 1f + _config.MarkerBreath * Mathf.Sin(t * (0.8f + r2 * 1.2f) + r1 * 40f);
+                size *= Mathf.Lerp(0.6f, 1f, s.Intensity) * variation * breath * (1f + 0.05f * Mathf.Sin(t * 6f + r1 * 20f));
+                Vector3 basePoint;
+                if (s.Kind == Kind.Cell)
+                {
+                    float j = _fire.Config.CellSize * 0.25f;
+                    basePoint = s.Position + new Vector3((r1 - 0.5f) * j, -FireCellLayout.CellLift, (r2 - 0.5f) * j);
+                }
+                else
+                {
+                    var b = s.Object.WorldBounds();
+                    basePoint = new Vector3(b.center.x, b.max.y - size * 0.25f, b.center.z);
+                }
+                bool blue = s.Electrical && _electricMarkers != null;
+                if (blue && electric == _electricParticles.Length) System.Array.Resize(ref _electricParticles, electric * 2);
+                if (!blue && count == _markerParticles.Length) System.Array.Resize(ref _markerParticles, count * 2);
+                ref var p = ref blue ? ref _electricParticles[electric++] : ref _markerParticles[count++];
+                p.position = basePoint + Vector3.up * (size * 0.5f);
+                p.startSize = size;
+                p.rotation = Mathf.Sin(t * 2.3f + r2 * 30f) * 5f;
+                p.startColor = new Color(1f, 1f, 1f, _config.MarkerAlpha);
+                p.startLifetime = 1f;
+                p.remainingLifetime = 1f;
+                p.velocity = Vector3.zero;
+                // Своя фаза колихання в шейдері (StableRandom).
+                p.randomSeed = h;
+            }
+            _markers.SetParticles(_markerParticles, count);
+            if (_electricMarkers != null) _electricMarkers.SetParticles(_electricParticles, electric);
         }
 
         // ---------- Що горить ----------
@@ -177,7 +238,6 @@ namespace FireDemo.Fire
         {
             var eye = _camera.transform.position;
             var forward = _camera.transform.forward;
-            float hazeSqr = _config.HazeDistance * _config.HazeDistance;
             float cellArea = _fire.Config.CellSize * _fire.Config.CellSize;
 
             foreach (var s in _sources)
@@ -195,16 +255,10 @@ namespace FireDemo.Fire
                 }
 
                 float areaFactor = s.Kind == Kind.Cell ? 1f : Mathf.Max(0.3f, s.Area / cellArea);
-                float flameRate = s.Kind == Kind.Cell
-                    ? _config.FlameRatePerCell
-                    : _config.FlameRatePerM2 * s.Area;
                 if (!behind)
                 {
-                    Emit(_flames, Count(flameRate * Mathf.Lerp(0.35f, 1f, s.Intensity) * detail, dt), s);
                     Emit(_embers, Count(_config.EmberRatePerCell * areaFactor * s.Intensity * detail
                         + (s.Electrical ? _config.ElectricalSparkRate * detail : 0f), dt), s);
-                    if (toSource.sqrMagnitude < hazeSqr)
-                        Emit(_haze, Count(_config.HazeRatePerCell * areaFactor * s.Intensity, dt), s);
                 }
                 Emit(_smoke, Count(_config.SmokeRatePerCell * areaFactor * s.Smoke * s.Intensity * Mathf.Sqrt(detail), dt), s);
             }
@@ -226,17 +280,7 @@ namespace FireDemo.Fire
                 var p = new ParticleSystem.EmitParams { applyShapeToPosition = false };
                 var origin = SamplePoint(s);
                 float strength = Mathf.Lerp(0.45f, 1f, s.Intensity);
-                if (system == _flames)
-                {
-                    float size = Random.Range(_config.FlameSize.x, _config.FlameSize.y) * strength * s.FlameHeight;
-                    // Білборд стоїть на точці основою: центр — на пів розміру вище.
-                    p.position = origin + Vector3.up * (size * 0.4f);
-                    p.velocity = new Vector3(Random.Range(-0.1f, 0.1f), Random.Range(_config.FlameRise.x, _config.FlameRise.y) * strength, Random.Range(-0.1f, 0.1f));
-                    p.startSize = size;
-                    p.startLifetime = Random.Range(_config.FlameLifetime.x, _config.FlameLifetime.y);
-                    p.startColor = s.Electrical ? _config.ElectricalTint : _config.FlameTint;
-                }
-                else if (system == _smoke)
+                if (system == _smoke)
                 {
                     float lift = smolder ? 0.1f : 0.8f * s.FlameHeight * strength;
                     p.position = origin + Vector3.up * lift + Random.insideUnitSphere * 0.15f;
@@ -247,7 +291,7 @@ namespace FireDemo.Fire
                     p.startColor = smolder ? _config.SmolderSmokeColor : _config.SmokeColor;
                     p.rotation = Random.Range(0f, 360f);
                 }
-                else if (system == _embers)
+                else
                 {
                     bool spark = s.Electrical && Random.value < 0.6f;
                     p.position = origin + Vector3.up * Random.Range(0.1f, 0.6f) * s.FlameHeight;
@@ -257,14 +301,6 @@ namespace FireDemo.Fire
                     p.startSize = Random.Range(0.025f, 0.06f);
                     p.startLifetime = spark ? Random.Range(0.25f, 0.6f) : Random.Range(1f, 2.4f);
                     p.startColor = spark ? new Color(0.75f, 0.9f, 1f) : new Color(1f, Random.Range(0.45f, 0.7f), 0.15f);
-                }
-                else
-                {
-                    p.position = origin + Vector3.up * (0.9f * s.FlameHeight * strength);
-                    p.velocity = Vector3.up * Random.Range(0.4f, 0.8f);
-                    p.startSize = Random.Range(1.1f, 1.8f) * strength * s.FlameHeight;
-                    p.startLifetime = Random.Range(0.9f, 1.4f);
-                    p.startColor = new Color(1f, 1f, 1f, strength);
                 }
                 system.Emit(p, 1);
             }

@@ -7,7 +7,7 @@ namespace FireDemo.Fire
     public sealed class FireVfxConfig : ScriptableObject
     {
         [Header("Дальність і бюджет")]
-        [Tooltip("Далі за цю відстань від камери вогонь не малюється частинками (лишаються світло й слід на підлозі), м.")]
+        [Tooltip("Далі за цю відстань від камери вогонь не малюється (лишаються світло й слід на підлозі), м.")]
         [Min(5f)] public float MaxDistance = 45f;
 
         [Tooltip("До цієї відстані — повна густина; далі частинок менше (∝ (FullDetail/d)²), м.")]
@@ -15,26 +15,6 @@ namespace FireDemo.Fire
 
         [Tooltip("Як часто оновлюється список того, що горить (с).")]
         [Range(0.05f, 1f)] public float RefreshInterval = 0.15f;
-
-        [Header("Полум'я")]
-        [Tooltip("Язиків полум'я за секунду з клітинки на повній силі.")]
-        [Min(0f)] public float FlameRatePerCell = 6f;
-
-        [Tooltip("Язиків полум'я за секунду з квадратного метра поверхні предмета на повній силі.")]
-        [Min(0f)] public float FlameRatePerM2 = 4f;
-
-        [Tooltip("Розмір язика (мін, макс) на повній силі, м. Множиться на FlameHeight матеріалу.")]
-        public Vector2 FlameSize = new(0.9f, 1.6f);
-
-        [Tooltip("Час життя язика (мін, макс), с.")]
-        public Vector2 FlameLifetime = new(0.55f, 0.95f);
-
-        [Tooltip("Швидкість угору (мін, макс), м/с.")]
-        public Vector2 FlameRise = new(0.35f, 0.8f);
-
-        public Color FlameTint = Color.white;
-        [Tooltip("Відтінок електричного вогню.")]
-        public Color ElectricalTint = new(0.55f, 0.75f, 1f);
 
         [Header("Дим")]
         [Tooltip("Клубів диму за секунду з клітинки на повній силі (× Smoke матеріалу).")]
@@ -49,12 +29,19 @@ namespace FireDemo.Fire
         public Color SmokeColor = new(0.16f, 0.15f, 0.14f, 0.55f);
         public Color SmolderSmokeColor = new(0.5f, 0.5f, 0.5f, 0.25f);
 
-        [Header("Іскри й марево")]
+        [Header("Іскри")]
         [Min(0f)] public float EmberRatePerCell = 0.7f;
         [Min(0f)] public float ElectricalSparkRate = 4f;
-        [Min(0f)] public float HazeRatePerCell = 0.5f;
-        [Tooltip("Марево — лише ближче за цю відстань, м.")]
-        [Min(1f)] public float HazeDistance = 18f;
+
+        [Header("Піктограма вогню")]
+        [Tooltip("Висота мальованої піктограми над палаючою клітинкою, м (на предметах — більша, від розміру).")]
+        [Min(0.1f)] public float MarkerSize = 1.4f;
+        [Tooltip("Розкид розміру між вогнищами: множник (мін, макс), сталий для кожного вогнища.")]
+        public Vector2 MarkerSizeRange = new(0.6f, 1.3f);
+        [Tooltip("Наскільки повільно «дихає» розмір кожного вогнища (частка розміру).")]
+        [Range(0f, 0.5f)] public float MarkerBreath = 0.15f;
+        [Tooltip("Непрозорість піктограми.")]
+        [Range(0f, 1f)] public float MarkerAlpha = 0.95f;
 
         [Header("Світло")]
         [Tooltip("Розмір кластера вогню для одного джерела світла, м.")]

@@ -3,15 +3,13 @@ using FireDemo.Fire;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 
 namespace FireDemo.EditorTools
 {
     /// <summary>
-    /// Візуал вогню території й предметів: матеріали з шейдерів <c>VFX/Shaders/Fire*</c>, префаб спільних систем
-    /// частинок (<c>VFX/FireParticles.prefab</c>: Flames, Smoke, Embers, Haze) для <see cref="FireEmitters"/>,
-    /// матеріал сліду на підлозі для <see cref="FireFloorChar"/>, конфіг <c>Settings/FireVfxConfig.asset</c>.
-    /// Марево потребує Opaque Texture у URP-ассеті — вмикається тут же (з 2× зменшенням).
+    /// Візуал вогню території й предметів: префаб спільних систем частинок (<c>VFX/FireParticles.prefab</c>:
+    /// Markers — мальована піктограма вогню, Smoke, Embers) для <see cref="FireEmitters"/>, матеріал сліду на підлозі
+    /// для <see cref="FireFloorChar"/>, конфіг <c>Settings/FireVfxConfig.asset</c>.
     /// </summary>
     public static class FireEmitterBuilder
     {
@@ -19,7 +17,8 @@ namespace FireDemo.EditorTools
         const string VfxRoot = Root + "/VFX";
         const string ParticlesPath = VfxRoot + "/FireParticles.prefab";
         const string ConfigPath = Root + "/Settings/FireVfxConfig.asset";
-        const string PipelinePath = Root + "/Settings/URP_Pipeline.asset";
+        const string IconPath = VfxRoot + "/FireIcon.png";
+        const string ElectricIconPath = VfxRoot + "/FireIconElectric.png";
 
         static readonly List<ParticleSystemVertexStream> Streams = new()
         {
@@ -39,7 +38,6 @@ namespace FireDemo.EditorTools
 
         public static Assets BuildAll()
         {
-            EnsureOpaqueTexture();
             var config = AssetDatabase.LoadAssetAtPath<FireVfxConfig>(ConfigPath);
             if (config == null)
             {
@@ -47,19 +45,19 @@ namespace FireDemo.EditorTools
                 AssetDatabase.CreateAsset(config, ConfigPath);
             }
 
-            var flame = ShaderMaterial("FireTongue", "FireDemo/FireFlame", 3000);
             var smoke = ShaderMaterial("FireSmokePuff", "FireDemo/FireSmoke", 3000);
-            var haze = ShaderMaterial("FireHeatHaze", "FireDemo/FireHeatHaze", 2990);
             var floor = ShaderMaterial("FireFloorChar", "FireDemo/FireFloorChar", 2950);
             var ember = FireVfxBuilder.ParticleMaterial("FireEmber", FireVfxBuilder.LoadOrCreateSoftCircle(), Color.white, additive: true);
+            var marker = MarkerMaterial("FireIcon", IconPath);
+            var electricMarker = MarkerMaterial("FireIconElectric", ElectricIconPath);
 
             var root = new GameObject("FireParticles");
             try
             {
-                Flames(root.transform, flame);
                 Smoke(root.transform, smoke);
                 Embers(root.transform, ember);
-                Haze(root.transform, haze);
+                Markers(root.transform, "Markers", marker);
+                Markers(root.transform, "MarkersElectric", electricMarker);
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, ParticlesPath);
                 AssetDatabase.SaveAssets();
                 return new Assets { Particles = prefab, FloorChar = floor, Config = config };
@@ -68,22 +66,6 @@ namespace FireDemo.EditorTools
             {
                 Object.DestroyImmediate(root);
             }
-        }
-
-        /// <summary>Opaque Texture потрібна мареву; 2× зменшення — дешевше на слабкій відеокарті.</summary>
-        static void EnsureOpaqueTexture()
-        {
-            var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(PipelinePath);
-            if (pipeline == null)
-            {
-                Debug.LogWarning($"[Setup] URP asset not found at {PipelinePath} — heat haze will show nothing");
-                return;
-            }
-            var so = new SerializedObject(pipeline);
-            so.FindProperty("m_RequireOpaqueTexture").boolValue = true;
-            so.FindProperty("m_OpaqueDownsampling").intValue = (int)Downsampling._2xBilinear;
-            so.ApplyModifiedPropertiesWithoutUndo();
-            EditorUtility.SetDirty(pipeline);
         }
 
         static Material ShaderMaterial(string name, string shaderName, int queue)
@@ -139,27 +121,6 @@ namespace FireDemo.EditorTools
             return ps;
         }
 
-        static void Flames(Transform parent, Material material)
-        {
-            var ps = System(parent, "Flames", material, 1600, ParticleSystemRenderMode.VerticalBillboard);
-            var col = ps.colorOverLifetime;
-            col.enabled = true;
-            col.color = Gradient(new[] { (0f, 0f), (0.12f, 1f), (0.7f, 0.9f), (1f, 0f) }, Color.white, Color.white);
-            var size = ps.sizeOverLifetime;
-            size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.55f), new Keyframe(0.3f, 1f), new Keyframe(1f, 0.7f)));
-            // Язики трохи гойдаються.
-            var noise = ps.noise;
-            noise.enabled = true;
-            noise.strength = 0.25f;
-            noise.frequency = 0.8f;
-            noise.scrollSpeed = 0.6f;
-            noise.quality = ParticleSystemNoiseQuality.Low;
-            var renderer = ps.GetComponent<ParticleSystemRenderer>();
-            renderer.sortMode = ParticleSystemSortMode.YoungestInFront;
-            renderer.maxParticleSize = 2f;
-        }
-
         static void Smoke(Transform parent, Material material)
         {
             var ps = System(parent, "Smoke", material, 700, ParticleSystemRenderMode.Billboard);
@@ -205,15 +166,36 @@ namespace FireDemo.EditorTools
             renderer.lengthScale = 1.5f;
         }
 
-        static void Haze(Transform parent, Material material)
+        /// <summary>Мальована піктограма вогню (<c>VFX/FireIcon.png</c>): звичайна альфа-прозорість.</summary>
+        static Material MarkerMaterial(string name, string texturePath)
         {
-            var ps = System(parent, "Haze", material, 200, ParticleSystemRenderMode.Billboard);
-            var col = ps.colorOverLifetime;
-            col.enabled = true;
-            col.color = Gradient(new[] { (0f, 0f), (0.3f, 1f), (1f, 0f) }, Color.white, Color.white);
-            var size = ps.sizeOverLifetime;
-            size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.8f, 1f, 1.4f));
+            if (AssetImporter.GetAtPath(texturePath) is TextureImporter importer)
+            {
+                bool dirty = importer.textureType != TextureImporterType.Default || !importer.alphaIsTransparency
+                    || importer.wrapMode != TextureWrapMode.Clamp;
+                if (dirty)
+                {
+                    importer.textureType = TextureImporterType.Default;
+                    importer.alphaIsTransparency = true;
+                    importer.wrapMode = TextureWrapMode.Clamp;
+                    importer.mipmapEnabled = true;
+                    importer.SaveAndReimport();
+                }
+            }
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+            // Порядок «поверх диму» — через sortingOrder рендерера (див. Markers): renderQueue матеріалу
+            // шейдер частинок URP скидає на 3000.
+            return FireVfxBuilder.ParticleMaterial(name, texture, Color.white, additive: false);
+        }
+
+        static void Markers(Transform parent, string name, Material material)
+        {
+            var ps = System(parent, name, material, 1024, ParticleSystemRenderMode.VerticalBillboard, streams: false);
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.sortMode = ParticleSystemSortMode.Distance;
+            renderer.maxParticleSize = 1f;
+            // Після диму й полум'я: піктограму закривають лише стіни (ZTest), а не дим.
+            renderer.sortingOrder = 10;
         }
 
         static ParticleSystem.MinMaxGradient Gradient((float time, float alpha)[] alphas, Color from, Color to)
