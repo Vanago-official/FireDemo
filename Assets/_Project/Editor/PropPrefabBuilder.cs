@@ -84,11 +84,36 @@ namespace FireDemo.EditorTools
             };
         }
 
+        const string RockModelPath = "Assets/ThirdParty/Kenney/NatureKit/Models/stone_smallA.fbx";
+        const string RockMaterialPath = Root + "/Materials/Kenney/Kenney_stone.mat";
+
+        /// <summary>
+        /// Камінь — модель Kenney ~0.3 м з опуклим колайдером за її формою: грані не дають котитися,
+        /// як котилася сфера. Без моделі — сфера-примітив (запасний варіант).
+        /// </summary>
         static GameObject BuildRock(InteractionConfig config, Material material)
         {
             var root = NewNetworkBody("Rock", mass: 1.5f, pickup: true, CollisionDetectionMode.ContinuousDynamic);
-            root.AddComponent<SphereCollider>().radius = 0.15f;
-            Visual(root.transform, PrimitiveType.Sphere, Vector3.zero, Vector3.one * 0.3f, material);
+            root.GetComponent<Rigidbody>().angularDamping = 0.4f;
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(RockModelPath);
+            if (mesh != null)
+            {
+                var visual = new GameObject("Visual");
+                visual.transform.SetParent(root.transform, false);
+                visual.transform.localPosition = new Vector3(0f, -0.15f, 0f);
+                visual.transform.localScale = new Vector3(0.29f, 0.52f, 0.29f);
+                visual.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var stone = AssetDatabase.LoadAssetAtPath<Material>(RockMaterialPath);
+                visual.AddComponent<MeshRenderer>().sharedMaterial = stone != null ? stone : material;
+                var collider = visual.AddComponent<MeshCollider>();
+                collider.sharedMesh = mesh;
+                collider.convex = true;
+            }
+            else
+            {
+                root.AddComponent<SphereCollider>().radius = 0.15f;
+                Visual(root.transform, PrimitiveType.Sphere, Vector3.zero, Vector3.one * 0.3f, material);
+            }
             AddPickup(root, config, "rock");
             return Save(root);
         }
@@ -471,8 +496,31 @@ namespace FireDemo.EditorTools
             go.GetComponent<MeshRenderer>().sharedMaterial = material;
         }
 
+        const string ImpactConfigPath = Root + "/Settings/ImpactConfig.asset";
+
+        // Пропи, що б'ють при сильному зіткненні (кинуті): ранять гравців, ламають вікна й двері.
+        // Сокира — ні (у неї свій кидок), шланг — слабше по гравцях (метляється й б'є часто).
+        static readonly Dictionary<string, float> ImpactProps = new()
+        {
+            { "Rock", 1f }, { "Crate", 1f }, { "Bucket", 1f }, { "HairDryer", 1f }, { "Hose", 0.5f },
+            { "PowderExtinguisher", 1f }, { "WaterExtinguisher", 1f }, { "Sprayer", 1f }, { WoodFragmentKey, 1f },
+        };
+
+        /// <summary>Удар предметом (<see cref="FireDemo.Impact.ImpactDamage"/>) з конфігом проєкту.</summary>
+        internal static void AddImpact(GameObject root, float playerHitScale = 1f)
+        {
+            // Не через «??»: відсутній компонент у редакторі — «фейковий null» Unity, не справжній.
+            var impact = root.GetComponent<FireDemo.Impact.ImpactDamage>();
+            if (impact == null) impact = root.AddComponent<FireDemo.Impact.ImpactDamage>();
+            var so = new SerializedObject(impact);
+            so.FindProperty("_config").objectReferenceValue = AssetDatabase.LoadAssetAtPath<FireDemo.Impact.ImpactConfig>(ImpactConfigPath);
+            so.FindProperty("_playerHitScale").floatValue = playerHitScale;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         static GameObject Save(GameObject root)
         {
+            if (ImpactProps.TryGetValue(root.name, out float playerHitScale)) AddImpact(root, playerHitScale);
             try
             {
                 return PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabFolder}/{root.name}.prefab");

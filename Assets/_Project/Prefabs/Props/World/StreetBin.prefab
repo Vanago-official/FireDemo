@@ -195,6 +195,7 @@ GameObject:
   - component: {fileID: 7117443646296009138}
   - component: {fileID: 1364243218072089150}
   - component: {fileID: 4833339931385413862}
+  - component: {fileID: 6158065112959988165}
   m_Layer: 0
   m_Name: StreetBin
   m_TagString: Untagged
@@ -371,6 +372,21 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 5728235b5908a5d1aa1ada22b2f8df28, type: 2}
   _displayName: bin
+--- !u!114 &6158065112959988165
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2341130563348778872}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d261ecff2395d1cf686cc0da2501e26a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Impact.ImpactDamage
+  ShowTopMostFoldoutHeaderGroup: 1
+  _config: {fileID: 11400000, guid: 08e700ae0b1001c64ab0f9171f2ef45b, type: 2}
+  _playerHitScale: 1
 --- !u!1 &6693937914359415153
 GameObject:
   m_ObjectHideFlags: 0

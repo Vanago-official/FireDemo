@@ -74,6 +74,8 @@ namespace FireDemo.EditorTools
             body.centerOfMass = new Vector3(bounds.center.x, bounds.size.y * 0.3f, bounds.center.z);
 
             if (entry.Powered) root.AddComponent<FireDemo.Electric.PoweredDevice>();
+            // Кинутий стілець чи тумба б'є: ламає вікна й двері, ранить гравців.
+            PropPrefabBuilder.AddImpact(root);
             string display = Display(key);
             if (entry.Pickup) PropPrefabBuilder.AddPickup(root, _interaction, display, canStow: false);
             else PropPrefabBuilder.AddCarryable(root, _interaction, display);

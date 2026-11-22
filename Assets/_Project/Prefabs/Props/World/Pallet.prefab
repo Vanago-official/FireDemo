@@ -596,6 +596,7 @@ GameObject:
   - component: {fileID: 7233777458590027472}
   - component: {fileID: 1575296018064150631}
   - component: {fileID: 528985993136445755}
+  - component: {fileID: 3054969038725275899}
   m_Layer: 0
   m_Name: Pallet
   m_TagString: Untagged
@@ -800,6 +801,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &3054969038725275899
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7172089849283487446}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d261ecff2395d1cf686cc0da2501e26a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Impact.ImpactDamage
+  ShowTopMostFoldoutHeaderGroup: 1
+  _config: {fileID: 11400000, guid: 08e700ae0b1001c64ab0f9171f2ef45b, type: 2}
+  _playerHitScale: 1
 --- !u!1 &7339446747522044187
 GameObject:
   m_ObjectHideFlags: 0

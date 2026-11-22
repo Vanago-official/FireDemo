@@ -380,7 +380,8 @@ namespace FireDemo.EditorTools
             // Скляні двері (у скляних перегородках) — лише ручки, без філенок поверх скла.
             var renderers = DoorDetails(leaf.transform.Find("Hinge"), mesh.transform, glazed, panels: material != _glassDoor);
             renderers.Insert(0, mesh);
-            AddBreakable(leaf, "door", 3, renderers.ToArray(), mesh.GetComponent<Collider>(), _woodChips, fragments: 5);
+            AddBreakable(leaf, "door", 3, renderers.ToArray(), mesh.GetComponent<Collider>(), _woodChips, fragments: 5,
+                minImpactImpulse: DoorBreakImpulse);
 
             // Дерев'яні двері на поверхах з вогнем горять; згорілі — розвалюються (і пропускають вогонь далі).
             if (!glazed && material != _glassDoor && IsFireFloor(Mathf.RoundToInt(y / _config.FloorHeight) + 1))
@@ -1182,15 +1183,22 @@ namespace FireDemo.EditorTools
             plank.transform.localRotation = Quaternion.Euler(0f, 0f, (index * 37 % 13 - 6) * 0.8f);
             var renderer = plank.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
-            AddBreakable(root, "boards", 2, renderer, plank.GetComponent<Collider>(), _woodChips, fragments: 2);
+            AddBreakable(root, "boards", 2, renderer, plank.GetComponent<Collider>(), _woodChips, fragments: 2,
+                minImpactImpulse: DoorBreakImpulse);
         }
 
+        /// <summary>
+        /// Імпульс кинутого предмета, що рахується як один удар сокирою по дверях і дошках, Н·с:
+        /// стілець (~5 кг × 8 м/с) — 2 удари, вогнегасник — 1–2, чашка — нічого.
+        /// </summary>
+        const float DoorBreakImpulse = 15f;
+
         static void AddBreakable(GameObject root, string displayName, int hits, Renderer renderer, Collider collider,
-            ParticleSystem debris, int fragments = 0) =>
-            AddBreakable(root, displayName, hits, new[] { renderer }, collider, debris, fragments);
+            ParticleSystem debris, int fragments = 0, float minImpactImpulse = 0f) =>
+            AddBreakable(root, displayName, hits, new[] { renderer }, collider, debris, fragments, minImpactImpulse);
 
         static void AddBreakable(GameObject root, string displayName, int hits, Renderer[] rendererList, Collider collider,
-            ParticleSystem debris, int fragments = 0)
+            ParticleSystem debris, int fragments = 0, float minImpactImpulse = 0f)
         {
             var breakable = root.AddComponent<Breakable>();
             Set(breakable, so =>
@@ -1199,6 +1207,7 @@ namespace FireDemo.EditorTools
                 so.FindProperty("_hitsToBreak").intValue = hits;
                 so.FindProperty("_debris").objectReferenceValue = debris;
                 so.FindProperty("_fragmentCount").intValue = fragments;
+                so.FindProperty("_minImpactImpulse").floatValue = minImpactImpulse;
                 var renderers = so.FindProperty("_renderers");
                 renderers.arraySize = rendererList.Length;
                 for (int i = 0; i < rendererList.Length; i++)

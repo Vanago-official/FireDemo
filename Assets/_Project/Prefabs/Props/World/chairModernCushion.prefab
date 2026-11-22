@@ -18,6 +18,7 @@ GameObject:
   - component: {fileID: 2496941203715546156}
   - component: {fileID: 9080915597821550007}
   - component: {fileID: 2318191924952267951}
+  - component: {fileID: 8257846546544800154}
   m_Layer: 0
   m_Name: chairModernCushion
   m_TagString: Untagged
@@ -238,6 +239,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &8257846546544800154
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5327956511388417255}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d261ecff2395d1cf686cc0da2501e26a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Impact.ImpactDamage
+  ShowTopMostFoldoutHeaderGroup: 1
+  _config: {fileID: 11400000, guid: 08e700ae0b1001c64ab0f9171f2ef45b, type: 2}
+  _playerHitScale: 1
 --- !u!1 &9159737685653620001
 GameObject:
   m_ObjectHideFlags: 0

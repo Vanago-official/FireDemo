@@ -232,6 +232,7 @@ GameObject:
   - component: {fileID: 4078003551843985477}
   - component: {fileID: 9203007568967302145}
   - component: {fileID: 5651352857229113280}
+  - component: {fileID: 6674750360463268598}
   m_Layer: 0
   m_Name: StreetBench
   m_TagString: Untagged
@@ -436,6 +437,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &6674750360463268598
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5987212672333111965}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d261ecff2395d1cf686cc0da2501e26a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Impact.ImpactDamage
+  ShowTopMostFoldoutHeaderGroup: 1
+  _config: {fileID: 11400000, guid: 08e700ae0b1001c64ab0f9171f2ef45b, type: 2}
+  _playerHitScale: 1
 --- !u!1 &6255015472195455227
 GameObject:
   m_ObjectHideFlags: 0

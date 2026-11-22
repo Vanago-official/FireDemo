@@ -325,7 +325,8 @@ namespace FireDemo.EditorTools
             panel.transform.localScale = new Vector3(doorWidth - 0.04f, _config.DoorHeight - 0.04f, 0.05f);
             panel.GetComponent<MeshRenderer>().sharedMaterial = _elevatorSteel;
             Box(root.transform, "Seam", root.transform.position + new Vector3(0f, 0f, -0.03f), new Vector3(0.02f, _config.DoorHeight - 0.1f, 0.01f), _dark, collider: false);
-            AddBreakable(root, "elevator door", 3, panel.GetComponent<MeshRenderer>(), panel.GetComponent<Collider>(), _woodChips, fragments: 0);
+            AddBreakable(root, "elevator door", 3, panel.GetComponent<MeshRenderer>(), panel.GetComponent<Collider>(), _woodChips, fragments: 0,
+                minImpactImpulse: DoorBreakImpulse);
 
             // Кнопка виклику й табло над дверима.
             Box(group, "CallButton", new Vector3(FrontBandX + doorCenter + 0.85f, y + 1.2f, ShaftMinZ - It * 0.5f - 0.01f),
@@ -603,12 +604,13 @@ namespace FireDemo.EditorTools
             var rects = new WallOpening[openings.Length];
             for (int i = 0; i < openings.Length; i++) rects[i] = openings[i].Rect;
             Wall(_floorGroup, name, from, to, _floorY, WallHeight, 0.06f, _partitionGlass, false, rects);
-            // Рама: стійки кожні 1.5 м і верхній ригель.
+            // Рама: стійки кожні 1.5 м і верхній ригель. У прорізах (двері) стійок немає — раму дає коробка дверей.
             float length = Vector2.Distance(from, to);
             var dir = (to - from).normalized;
             var rotation = Quaternion.Euler(0f, -Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg, 0f);
             for (float d = 0f; d <= length + 0.01f; d += 1.5f)
             {
+                if (InOpening(d, rects, 0.15f)) continue;
                 var p = from + dir * d;
                 Box(_floorGroup, $"{name}_Mullion", new Vector3(p.x, _floorY + WallHeight * 0.5f, p.y), new Vector3(0.06f, WallHeight, 0.1f), _metal,
                     collider: false, rotation: rotation);
@@ -616,6 +618,14 @@ namespace FireDemo.EditorTools
             for (int i = 0; i < openings.Length; i++)
                 if (openings[i].Kind == OpeningKind.Door)
                     DoorLeaf(_floorGroup, $"Door_{name}_{Mathf.RoundToInt(_floorY)}_{i}", from, to, _floorY, openings[i].Rect, _glassDoor, 0.06f);
+        }
+
+        /// <summary>Чи точка вздовж стіни <paramref name="d"/> потрапляє в проріз (з запасом <paramref name="margin"/>).</summary>
+        static bool InOpening(float d, WallOpening[] openings, float margin)
+        {
+            foreach (var o in openings)
+                if (d > o.Start - margin && d < o.End + margin) return true;
+            return false;
         }
 
         /// <summary>Світло кімнати (вимикач — на стіні за вказаною точкою й нормаллю, або без нього).</summary>

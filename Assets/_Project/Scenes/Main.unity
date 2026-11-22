@@ -3933,7 +3933,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &14612910
 GameObject:
   m_ObjectHideFlags: 0
@@ -9329,7 +9329,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &33405908
 GameObject:
   m_ObjectHideFlags: 0
@@ -9588,7 +9588,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &33752696
 GameObject:
   m_ObjectHideFlags: 0
@@ -18884,7 +18884,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &69512817
 GameObject:
   m_ObjectHideFlags: 0
@@ -35038,7 +35038,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &128636466
 GameObject:
   m_ObjectHideFlags: 0
@@ -39521,7 +39521,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &145381538
 GameObject:
   m_ObjectHideFlags: 0
@@ -49220,7 +49220,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &176779242
 GameObject:
   m_ObjectHideFlags: 0
@@ -82453,7 +82453,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &305005642
 GameObject:
   m_ObjectHideFlags: 0
@@ -85746,7 +85746,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &319149526
 GameObject:
   m_ObjectHideFlags: 0
@@ -87835,7 +87835,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &326259412
 GameObject:
   m_ObjectHideFlags: 0
@@ -96832,6 +96832,55 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 340896272}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &341059007
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 341059009}
+  - component: {fileID: 341059008}
+  m_Layer: 0
+  m_Name: PostProcess
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &341059008
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 341059007}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 0
+  blendDistance: 0
+  weight: 1
+  sharedProfile: {fileID: 11400000, guid: b393d47b83178f9ca8848f6db5ee3ce8, type: 2}
+--- !u!4 &341059009
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 341059007}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &341360188
 GameObject:
   m_ObjectHideFlags: 0
@@ -98635,7 +98684,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &348793609
 GameObject:
   m_ObjectHideFlags: 0
@@ -113993,7 +114042,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &391709050
 GameObject:
   m_ObjectHideFlags: 0
@@ -119346,7 +119395,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &415660031
 GameObject:
   m_ObjectHideFlags: 0
@@ -123928,7 +123977,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &431710604
 GameObject:
   m_ObjectHideFlags: 0
@@ -130510,7 +130559,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &454670978
 GameObject:
   m_ObjectHideFlags: 0
@@ -147874,7 +147923,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &512608746
 GameObject:
   m_ObjectHideFlags: 0
@@ -149595,6 +149644,71 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &517851534
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 517851535}
+  - component: {fileID: 517851536}
+  m_Layer: 0
+  m_Name: Probe_Floor6
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &517851535
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 517851534}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 15, y: 19.6, z: -9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1267477674}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!215 &517851536
+ReflectionProbe:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 517851534}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Type: 0
+  m_Mode: 2
+  m_RefreshMode: 2
+  m_TimeSlicingMode: 0
+  m_Resolution: 128
+  m_UpdateFrequency: 0
+  m_BoxSize: {x: 19.6, y: 3.3, z: 29.6}
+  m_BoxOffset: {x: 6, y: 0.049999237, z: 9}
+  m_NearClip: 0.1
+  m_FarClip: 200
+  m_ShadowDistance: 100
+  m_ClearFlags: 1
+  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IntensityMultiplier: 1
+  m_BlendDistance: 0.5
+  m_HDR: 1
+  m_BoxProjection: 1
+  m_RenderDynamicObjects: 0
+  m_UseOcclusionCulling: 1
+  m_Importance: 2
+  m_CustomBakedTexture: {fileID: 8900000, guid: b0f45d032adc098f5804d3ae4f838c20, type: 3}
 --- !u!1 &519035793
 GameObject:
   m_ObjectHideFlags: 0
@@ -159074,7 +159188,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &555927365
 GameObject:
   m_ObjectHideFlags: 0
@@ -160825,7 +160939,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &560859608
 GameObject:
   m_ObjectHideFlags: 0
@@ -171708,7 +171822,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &601627454
 GameObject:
   m_ObjectHideFlags: 0
@@ -173900,7 +174014,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &608668306
 GameObject:
   m_ObjectHideFlags: 0
@@ -177542,7 +177656,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &623459858
 GameObject:
   m_ObjectHideFlags: 0
@@ -185573,7 +185687,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &651036633
 GameObject:
   m_ObjectHideFlags: 0
@@ -192277,7 +192391,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 0
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &673530431
 GameObject:
   m_ObjectHideFlags: 0
@@ -193917,6 +194031,71 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 680986194}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &680997685
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 680997686}
+  - component: {fileID: 680997687}
+  m_Layer: 0
+  m_Name: Probe_Floor4
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &680997686
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 680997685}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 15, y: 12.4, z: -9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1267477674}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!215 &680997687
+ReflectionProbe:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 680997685}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Type: 0
+  m_Mode: 2
+  m_RefreshMode: 2
+  m_TimeSlicingMode: 0
+  m_Resolution: 128
+  m_UpdateFrequency: 0
+  m_BoxSize: {x: 19.6, y: 3.3, z: 29.6}
+  m_BoxOffset: {x: 6, y: 0.049999237, z: 9}
+  m_NearClip: 0.1
+  m_FarClip: 200
+  m_ShadowDistance: 100
+  m_ClearFlags: 1
+  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IntensityMultiplier: 1
+  m_BlendDistance: 0.5
+  m_HDR: 1
+  m_BoxProjection: 1
+  m_RenderDynamicObjects: 0
+  m_UseOcclusionCulling: 1
+  m_Importance: 2
+  m_CustomBakedTexture: {fileID: 8900000, guid: c56eb51c50de476ac9edaa490c3d3409, type: 3}
 --- !u!1 &681545960
 GameObject:
   m_ObjectHideFlags: 0
@@ -195072,7 +195251,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &685256172
 GameObject:
   m_ObjectHideFlags: 0
@@ -195452,7 +195631,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &687168669
 GameObject:
   m_ObjectHideFlags: 0
@@ -196011,7 +196190,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &688135270
 GameObject:
   m_ObjectHideFlags: 0
@@ -204475,7 +204654,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &713696309
 GameObject:
   m_ObjectHideFlags: 0
@@ -206619,7 +206798,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &722986109
 GameObject:
   m_ObjectHideFlags: 0
@@ -207410,7 +207589,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 0
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &725235971
 GameObject:
   m_ObjectHideFlags: 0
@@ -209258,7 +209437,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &731954033
 GameObject:
   m_ObjectHideFlags: 0
@@ -211615,7 +211794,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &740065421
 GameObject:
   m_ObjectHideFlags: 0
@@ -213819,7 +213998,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &748411196
 GameObject:
   m_ObjectHideFlags: 0
@@ -214133,7 +214312,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 0
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &750461183
 GameObject:
   m_ObjectHideFlags: 0
@@ -214391,7 +214570,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &751852327
 GameObject:
   m_ObjectHideFlags: 0
@@ -214796,6 +214975,55 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 753206827}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &753370144
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 753370146}
+  - component: {fileID: 753370145}
+  m_Layer: 0
+  m_Name: ScreenEffectsVolume
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &753370145
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 753370144}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 10
+  blendDistance: 0
+  weight: 1
+  sharedProfile: {fileID: 11400000, guid: c80fd50510f0781daa3e94998b244604, type: 2}
+--- !u!4 &753370146
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 753370144}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &753939010
 GameObject:
   m_ObjectHideFlags: 0
@@ -219132,7 +219360,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &770329599
 GameObject:
   m_ObjectHideFlags: 0
@@ -221664,6 +221892,71 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1892299327}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &779280188
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 779280189}
+  - component: {fileID: 779280190}
+  m_Layer: 0
+  m_Name: Probe_Floor3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &779280189
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 779280188}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 15, y: 8.8, z: -9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1267477674}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!215 &779280190
+ReflectionProbe:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 779280188}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Type: 0
+  m_Mode: 2
+  m_RefreshMode: 2
+  m_TimeSlicingMode: 0
+  m_Resolution: 128
+  m_UpdateFrequency: 0
+  m_BoxSize: {x: 19.6, y: 3.3, z: 29.6}
+  m_BoxOffset: {x: 6, y: 0.049999237, z: 9}
+  m_NearClip: 0.1
+  m_FarClip: 200
+  m_ShadowDistance: 100
+  m_ClearFlags: 1
+  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IntensityMultiplier: 1
+  m_BlendDistance: 0.5
+  m_HDR: 1
+  m_BoxProjection: 1
+  m_RenderDynamicObjects: 0
+  m_UseOcclusionCulling: 1
+  m_Importance: 2
+  m_CustomBakedTexture: {fileID: 8900000, guid: 3a83f3d0da3cfaf64850d2458f427969, type: 3}
 --- !u!1 &779534928
 GameObject:
   m_ObjectHideFlags: 0
@@ -230050,7 +230343,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &812773092
 GameObject:
   m_ObjectHideFlags: 0
@@ -232951,7 +233244,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &820649069
 GameObject:
   m_ObjectHideFlags: 0
@@ -234268,7 +234561,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &826398660
 GameObject:
   m_ObjectHideFlags: 0
@@ -237842,7 +238135,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &842789931
 GameObject:
   m_ObjectHideFlags: 0
@@ -240593,7 +240886,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &851366597
 GameObject:
   m_ObjectHideFlags: 0
@@ -244357,7 +244650,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 2
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &863461475
 GameObject:
   m_ObjectHideFlags: 0
@@ -248308,7 +248601,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &879399643
 GameObject:
   m_ObjectHideFlags: 0
@@ -248994,7 +249287,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &881104473
 GameObject:
   m_ObjectHideFlags: 0
@@ -255298,7 +255591,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &903090302
 GameObject:
   m_ObjectHideFlags: 0
@@ -262097,7 +262390,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &934354738
 GameObject:
   m_ObjectHideFlags: 0
@@ -286406,7 +286699,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1009180742
 GameObject:
   m_ObjectHideFlags: 0
@@ -292379,6 +292672,71 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &1031280161
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1031280162}
+  - component: {fileID: 1031280163}
+  m_Layer: 0
+  m_Name: Probe_Floor1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1031280162
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1031280161}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 15, y: 1.6, z: -9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1267477674}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!215 &1031280163
+ReflectionProbe:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1031280161}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Type: 0
+  m_Mode: 2
+  m_RefreshMode: 2
+  m_TimeSlicingMode: 0
+  m_Resolution: 128
+  m_UpdateFrequency: 0
+  m_BoxSize: {x: 19.6, y: 3.3, z: 29.6}
+  m_BoxOffset: {x: 6, y: 0.049999952, z: 9}
+  m_NearClip: 0.1
+  m_FarClip: 200
+  m_ShadowDistance: 100
+  m_ClearFlags: 1
+  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IntensityMultiplier: 1
+  m_BlendDistance: 0.5
+  m_HDR: 1
+  m_BoxProjection: 1
+  m_RenderDynamicObjects: 0
+  m_UseOcclusionCulling: 1
+  m_Importance: 2
+  m_CustomBakedTexture: {fileID: 8900000, guid: 6c799a6ff58c80be1a0380a2e2eff290, type: 3}
 --- !u!1 &1031775011
 GameObject:
   m_ObjectHideFlags: 0
@@ -292677,7 +293035,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1032640999
 GameObject:
   m_ObjectHideFlags: 0
@@ -295221,7 +295579,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 2
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1045484217
 GameObject:
   m_ObjectHideFlags: 0
@@ -295885,6 +296243,71 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1047943011}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1047986833
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1047986834}
+  - component: {fileID: 1047986835}
+  m_Layer: 0
+  m_Name: Probe_Floor7
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1047986834
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1047986833}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 15, y: 23.199999, z: -9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1267477674}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!215 &1047986835
+ReflectionProbe:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1047986833}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Type: 0
+  m_Mode: 2
+  m_RefreshMode: 2
+  m_TimeSlicingMode: 0
+  m_Resolution: 128
+  m_UpdateFrequency: 0
+  m_BoxSize: {x: 19.6, y: 3.3, z: 29.6}
+  m_BoxOffset: {x: 6, y: 0.049999237, z: 9}
+  m_NearClip: 0.1
+  m_FarClip: 200
+  m_ShadowDistance: 100
+  m_ClearFlags: 1
+  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IntensityMultiplier: 1
+  m_BlendDistance: 0.5
+  m_HDR: 1
+  m_BoxProjection: 1
+  m_RenderDynamicObjects: 0
+  m_UseOcclusionCulling: 1
+  m_Importance: 2
+  m_CustomBakedTexture: {fileID: 8900000, guid: 45e656ce7fe86e4438b2215864fec5d0, type: 3}
 --- !u!1 &1048378813
 GameObject:
   m_ObjectHideFlags: 0
@@ -303348,7 +303771,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1083537912
 GameObject:
   m_ObjectHideFlags: 0
@@ -308074,7 +308497,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1100719803
 GameObject:
   m_ObjectHideFlags: 0
@@ -319293,7 +319716,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1144676313
 GameObject:
   m_ObjectHideFlags: 0
@@ -321250,6 +321673,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1153194421}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1153278767
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1153278768}
+  - component: {fileID: 1153278771}
+  - component: {fileID: 1153278770}
+  - component: {fileID: 1153278769}
+  m_Layer: 0
+  m_Name: ScreenEffects
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1153278768
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1153278767}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1990981192}
+  m_Father: {fileID: 1850996193}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1153278769
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1153278767}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc228ace01be7642d8c5e534d85df922, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.UI.ScreenEffectsDriver
+  _context: {fileID: 1186488100}
+  _config: {fileID: 11400000, guid: bbae9cbf4909c18f4826f3cf2275dfba, type: 2}
+  _volume: {fileID: 753370145}
+  _lightning: {fileID: 1153278770}
+  _flames: {fileID: 1990981193}
+--- !u!114 &1153278770
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1153278767}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dac8a3c29c829a17fa1f2d7e54e84848, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.UI.LightningGraphic
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  _coreWidth: 3
+  _glowWidth: 16
+  _coreColor: {r: 0.92, g: 0.96, b: 1, a: 1}
+  _glowColor: {r: 0.35, g: 0.6, b: 1, a: 0.35}
+  _reach: 0.45
+  _jitter: 0.3
+--- !u!222 &1153278771
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1153278767}
+  m_CullTransparentMesh: 1
 --- !u!1 &1153513634
 GameObject:
   m_ObjectHideFlags: 0
@@ -321477,7 +321990,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 0
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1156073105
 GameObject:
   m_ObjectHideFlags: 0
@@ -321592,7 +322105,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1156102581
 GameObject:
   m_ObjectHideFlags: 0
@@ -324127,7 +324640,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1166025855
 GameObject:
   m_ObjectHideFlags: 0
@@ -326925,7 +327438,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1176790077
 GameObject:
   m_ObjectHideFlags: 0
@@ -329363,7 +329876,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1186488098
 GameObject:
   m_ObjectHideFlags: 0
@@ -335196,7 +335709,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1209454486
 GameObject:
   m_ObjectHideFlags: 0
@@ -338918,7 +339431,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1221177838
 GameObject:
   m_ObjectHideFlags: 0
@@ -340724,7 +341237,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 0
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1226696517
 GameObject:
   m_ObjectHideFlags: 0
@@ -346271,7 +346784,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1249070584
 GameObject:
   m_ObjectHideFlags: 0
@@ -351608,6 +352121,48 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1892299327}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1267477673
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1267477674}
+  m_Layer: 0
+  m_Name: ReflectionProbes
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1267477674
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1267477673}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1031280162}
+  - {fileID: 1578361542}
+  - {fileID: 779280189}
+  - {fileID: 680997686}
+  - {fileID: 1358331858}
+  - {fileID: 517851535}
+  - {fileID: 1047986834}
+  - {fileID: 2074109750}
+  - {fileID: 1365504213}
+  - {fileID: 1467940504}
+  - {fileID: 2019010745}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1267752140
 GameObject:
   m_ObjectHideFlags: 0
@@ -351813,7 +352368,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1268406496
 GameObject:
   m_ObjectHideFlags: 0
@@ -365362,7 +365917,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1314643436
 GameObject:
   m_ObjectHideFlags: 0
@@ -365571,7 +366126,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1315726857
 GameObject:
   m_ObjectHideFlags: 0
@@ -367551,7 +368106,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1322387638
 GameObject:
   m_ObjectHideFlags: 0
@@ -368891,7 +369446,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1326629613
 GameObject:
   m_ObjectHideFlags: 0
@@ -374943,7 +375498,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1346527145
 GameObject:
   m_ObjectHideFlags: 0
@@ -377210,6 +377765,71 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 20, y: 22, z: 16}
   m_Center: {x: 0, y: 11, z: 0}
+--- !u!1 &1358331857
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1358331858}
+  - component: {fileID: 1358331859}
+  m_Layer: 0
+  m_Name: Probe_Floor5
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1358331858
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1358331857}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 15, y: 16, z: -9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1267477674}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!215 &1358331859
+ReflectionProbe:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1358331857}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Type: 0
+  m_Mode: 2
+  m_RefreshMode: 2
+  m_TimeSlicingMode: 0
+  m_Resolution: 128
+  m_UpdateFrequency: 0
+  m_BoxSize: {x: 19.6, y: 3.3, z: 29.6}
+  m_BoxOffset: {x: 6, y: 0.049999237, z: 9}
+  m_NearClip: 0.1
+  m_FarClip: 200
+  m_ShadowDistance: 100
+  m_ClearFlags: 1
+  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IntensityMultiplier: 1
+  m_BlendDistance: 0.5
+  m_HDR: 1
+  m_BoxProjection: 1
+  m_RenderDynamicObjects: 0
+  m_UseOcclusionCulling: 1
+  m_Importance: 2
+  m_CustomBakedTexture: {fileID: 8900000, guid: 72073c32e973ef0dd9955bb5d9047809, type: 3}
 --- !u!1 &1358529304
 GameObject:
   m_ObjectHideFlags: 0
@@ -378780,6 +379400,71 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1365066509}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1365504212
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1365504213}
+  - component: {fileID: 1365504214}
+  m_Layer: 0
+  m_Name: Probe_Floor9
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1365504213
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1365504212}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 15, y: 30.4, z: -9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1267477674}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!215 &1365504214
+ReflectionProbe:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1365504212}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Type: 0
+  m_Mode: 2
+  m_RefreshMode: 2
+  m_TimeSlicingMode: 0
+  m_Resolution: 128
+  m_UpdateFrequency: 0
+  m_BoxSize: {x: 19.6, y: 3.3, z: 29.6}
+  m_BoxOffset: {x: 6, y: 0.049999237, z: 9}
+  m_NearClip: 0.1
+  m_FarClip: 200
+  m_ShadowDistance: 100
+  m_ClearFlags: 1
+  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IntensityMultiplier: 1
+  m_BlendDistance: 0.5
+  m_HDR: 1
+  m_BoxProjection: 1
+  m_RenderDynamicObjects: 0
+  m_UseOcclusionCulling: 1
+  m_Importance: 2
+  m_CustomBakedTexture: {fileID: 8900000, guid: 33d87e72f3c1d2e27b9c0bae72ad6c16, type: 3}
 --- !u!1 &1365808085
 GameObject:
   m_ObjectHideFlags: 0
@@ -385232,7 +385917,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1389069987
 GameObject:
   m_ObjectHideFlags: 0
@@ -390962,7 +391647,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1408368401
 GameObject:
   m_ObjectHideFlags: 0
@@ -393151,7 +393836,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1414219570
 GameObject:
   m_ObjectHideFlags: 0
@@ -400939,7 +401624,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1450926812
 GameObject:
   m_ObjectHideFlags: 0
@@ -403125,7 +403810,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1457012347
 GameObject:
   m_ObjectHideFlags: 0
@@ -406511,6 +407196,71 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1467897910}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1467940503
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1467940504}
+  - component: {fileID: 1467940505}
+  m_Layer: 0
+  m_Name: Probe_Street
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1467940504
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1467940503}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 2, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1267477674}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!215 &1467940505
+ReflectionProbe:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1467940503}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Type: 0
+  m_Mode: 2
+  m_RefreshMode: 2
+  m_TimeSlicingMode: 0
+  m_Resolution: 128
+  m_UpdateFrequency: 0
+  m_BoxSize: {x: 22, y: 14, z: 120}
+  m_BoxOffset: {x: 0, y: 4, z: 0}
+  m_NearClip: 0.1
+  m_FarClip: 200
+  m_ShadowDistance: 100
+  m_ClearFlags: 1
+  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IntensityMultiplier: 1
+  m_BlendDistance: 0.5
+  m_HDR: 1
+  m_BoxProjection: 1
+  m_RenderDynamicObjects: 0
+  m_UseOcclusionCulling: 1
+  m_Importance: 1
+  m_CustomBakedTexture: {fileID: 8900000, guid: f1e89bf8be3cbcdbb8a1d043cbb24441, type: 3}
 --- !u!1 &1468296746
 GameObject:
   m_ObjectHideFlags: 0
@@ -410951,7 +411701,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1485506521
 GameObject:
   m_ObjectHideFlags: 0
@@ -421045,6 +421795,7 @@ GameObject:
   - component: {fileID: 1507225250}
   - component: {fileID: 1507225249}
   - component: {fileID: 1507225248}
+  - component: {fileID: 1507225251}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -421126,6 +421877,50 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1507225251
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1507225247}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
+  m_RenderShadows: 1
+  m_RequiresDepthTextureOption: 2
+  m_RequiresOpaqueTextureOption: 2
+  m_CameraType: 0
+  m_Cameras: []
+  m_RendererIndex: -1
+  m_VolumeLayerMask:
+    serializedVersion: 2
+    m_Bits: 1
+  m_VolumeTrigger: {fileID: 0}
+  m_VolumeFrameworkUpdateModeOption: 2
+  m_RenderPostProcessing: 1
+  m_Antialiasing: 1
+  m_AntialiasingQuality: 2
+  m_StopNaN: 0
+  m_Dithering: 0
+  m_ClearDepth: 1
+  m_AllowXRRendering: 1
+  m_AllowHDROutput: 1
+  m_UseScreenCoordOverride: 0
+  m_ScreenSizeOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_ScreenCoordScaleBias: {x: 0, y: 0, z: 0, w: 0}
+  m_RequiresDepthTexture: 0
+  m_RequiresColorTexture: 0
+  m_TaaSettings:
+    m_Quality: 3
+    m_FrameInfluence: 0.1
+    m_JitterScale: 1
+    m_MipBias: 0
+    m_VarianceClampScale: 0.9
+    m_ContrastAdaptiveSharpening: 0
+  m_Version: 2
 --- !u!1 &1508266169
 GameObject:
   m_ObjectHideFlags: 0
@@ -434530,7 +435325,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1565658232
 GameObject:
   m_ObjectHideFlags: 0
@@ -434739,7 +435534,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1566747318
 GameObject:
   m_ObjectHideFlags: 0
@@ -434895,7 +435690,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1567220755
 GameObject:
   m_ObjectHideFlags: 0
@@ -442995,6 +443790,71 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &1578361541
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1578361542}
+  - component: {fileID: 1578361543}
+  m_Layer: 0
+  m_Name: Probe_Floor2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1578361542
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1578361541}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 15, y: 5.2, z: -9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1267477674}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!215 &1578361543
+ReflectionProbe:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1578361541}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Type: 0
+  m_Mode: 2
+  m_RefreshMode: 2
+  m_TimeSlicingMode: 0
+  m_Resolution: 128
+  m_UpdateFrequency: 0
+  m_BoxSize: {x: 19.6, y: 3.3, z: 29.6}
+  m_BoxOffset: {x: 6, y: 0.05000019, z: 9}
+  m_NearClip: 0.1
+  m_FarClip: 200
+  m_ShadowDistance: 100
+  m_ClearFlags: 1
+  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IntensityMultiplier: 1
+  m_BlendDistance: 0.5
+  m_HDR: 1
+  m_BoxProjection: 1
+  m_RenderDynamicObjects: 0
+  m_UseOcclusionCulling: 1
+  m_Importance: 2
+  m_CustomBakedTexture: {fileID: 8900000, guid: 3e6e72b109d392904b6b85bf2fbd133c, type: 3}
 --- !u!1 &1578408135
 GameObject:
   m_ObjectHideFlags: 0
@@ -450376,7 +451236,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1604119760
 GameObject:
   m_ObjectHideFlags: 0
@@ -452445,7 +453305,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1610922552
 GameObject:
   m_ObjectHideFlags: 0
@@ -457944,7 +458804,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1634403975
 GameObject:
   m_ObjectHideFlags: 0
@@ -460061,7 +460921,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1644780554
 GameObject:
   m_ObjectHideFlags: 0
@@ -460913,7 +461773,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1648280235
 GameObject:
   m_ObjectHideFlags: 0
@@ -463338,7 +464198,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1654580328
 GameObject:
   m_ObjectHideFlags: 0
@@ -467308,7 +468168,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1666592823
 GameObject:
   m_ObjectHideFlags: 0
@@ -472394,7 +473254,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1685890414
 GameObject:
   m_ObjectHideFlags: 0
@@ -474006,7 +474866,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 0
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1691468667
 GameObject:
   m_ObjectHideFlags: 0
@@ -480163,7 +481023,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1718009636
 GameObject:
   m_ObjectHideFlags: 0
@@ -480962,7 +481822,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1719815284
 GameObject:
   m_ObjectHideFlags: 0
@@ -481748,7 +482608,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1721345253
 GameObject:
   m_ObjectHideFlags: 0
@@ -481904,7 +482764,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1721748723
 GameObject:
   m_ObjectHideFlags: 0
@@ -497490,7 +498350,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1782327788
 GameObject:
   m_ObjectHideFlags: 0
@@ -506278,7 +507138,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1818684417
 GameObject:
   m_ObjectHideFlags: 0
@@ -509540,7 +510400,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 2
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1829276135
 GameObject:
   m_ObjectHideFlags: 0
@@ -512963,7 +513823,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1843514018
 GameObject:
   m_ObjectHideFlags: 0
@@ -515555,6 +516415,7 @@ RectTransform:
   m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 1153278768}
   - {fileID: 1897412174}
   - {fileID: 1754310873}
   - {fileID: 787961590}
@@ -517894,7 +518755,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1861026526
 GameObject:
   m_ObjectHideFlags: 0
@@ -524312,7 +525173,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1885846736
 GameObject:
   m_ObjectHideFlags: 0
@@ -533298,7 +534159,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 0
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1921844294
 GameObject:
   m_ObjectHideFlags: 0
@@ -536796,7 +537657,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1930965820
 GameObject:
   m_ObjectHideFlags: 0
@@ -540285,7 +541146,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1941080280
 GameObject:
   m_ObjectHideFlags: 0
@@ -542041,7 +542902,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1947263019
 GameObject:
   m_ObjectHideFlags: 0
@@ -552296,7 +553157,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1984463869
 GameObject:
   m_ObjectHideFlags: 0
@@ -553179,7 +554040,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1988179063
 GameObject:
   m_ObjectHideFlags: 0
@@ -553789,6 +554650,77 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!1 &1990981191
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1990981192}
+  - component: {fileID: 1990981194}
+  - component: {fileID: 1990981193}
+  m_Layer: 0
+  m_Name: Flames
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1990981192
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1990981191}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1153278768}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1990981193
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1990981191}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba9a524a6810bfc0ca1f27d54e4bca17, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.UI.FlameOverlayGraphic
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  _bottomTongues: 14
+  _outline: {r: 0.45, g: 0.05, b: 0.02, a: 0.9}
+  _body: {r: 1, g: 0.45, b: 0.08, a: 0.85}
+  _core: {r: 1, g: 0.85, b: 0.3, a: 0.9}
+  _outlineScale: 1.12
+  _coreScale: 0.55
+--- !u!222 &1990981194
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1990981191}
+  m_CullTransparentMesh: 1
 --- !u!1 &1991445599
 GameObject:
   m_ObjectHideFlags: 0
@@ -555874,7 +556806,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1998161621
 GameObject:
   m_ObjectHideFlags: 0
@@ -556425,7 +557357,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &1999915658
 GameObject:
   m_ObjectHideFlags: 0
@@ -566594,6 +567526,71 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!1 &2019010744
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2019010745}
+  - component: {fileID: 2019010746}
+  m_Layer: 0
+  m_Name: Probe_Alley
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2019010745
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2019010744}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 34.5, y: 2, z: -2}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1267477674}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!215 &2019010746
+ReflectionProbe:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2019010744}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Type: 0
+  m_Mode: 2
+  m_RefreshMode: 2
+  m_TimeSlicingMode: 0
+  m_Resolution: 128
+  m_UpdateFrequency: 0
+  m_BoxSize: {x: 8, y: 14, z: 40}
+  m_BoxOffset: {x: 0, y: 4, z: 0}
+  m_NearClip: 0.1
+  m_FarClip: 200
+  m_ShadowDistance: 100
+  m_ClearFlags: 1
+  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IntensityMultiplier: 1
+  m_BlendDistance: 0.5
+  m_HDR: 1
+  m_BoxProjection: 1
+  m_RenderDynamicObjects: 0
+  m_UseOcclusionCulling: 1
+  m_Importance: 1
+  m_CustomBakedTexture: {fileID: 8900000, guid: 9aa93b8a876fb148c904e4600cef48db, type: 3}
 --- !u!1 &2020199280
 GameObject:
   m_ObjectHideFlags: 0
@@ -567998,7 +568995,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &2024416311
 GameObject:
   m_ObjectHideFlags: 0
@@ -570769,7 +571766,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 0
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &2034481917
 GameObject:
   m_ObjectHideFlags: 0
@@ -572123,7 +573120,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 0
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &2040883299
 GameObject:
   m_ObjectHideFlags: 0
@@ -575404,7 +576401,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &2053236141
 GameObject:
   m_ObjectHideFlags: 0
@@ -576222,7 +577219,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &2056979973
 GameObject:
   m_ObjectHideFlags: 0
@@ -577487,7 +578484,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &2060966901
 GameObject:
   m_ObjectHideFlags: 0
@@ -582335,6 +583332,71 @@ CapsuleCollider:
   m_Height: 2
   m_Direction: 1
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &2074109749
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2074109750}
+  - component: {fileID: 2074109751}
+  m_Layer: 0
+  m_Name: Probe_Floor8
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2074109750
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2074109749}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 15, y: 26.8, z: -9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1267477674}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!215 &2074109751
+ReflectionProbe:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2074109749}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Type: 0
+  m_Mode: 2
+  m_RefreshMode: 2
+  m_TimeSlicingMode: 0
+  m_Resolution: 128
+  m_UpdateFrequency: 0
+  m_BoxSize: {x: 19.6, y: 3.3, z: 29.6}
+  m_BoxOffset: {x: 6, y: 0.049999237, z: 9}
+  m_NearClip: 0.1
+  m_FarClip: 200
+  m_ShadowDistance: 100
+  m_ClearFlags: 1
+  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IntensityMultiplier: 1
+  m_BlendDistance: 0.5
+  m_HDR: 1
+  m_BoxProjection: 1
+  m_RenderDynamicObjects: 0
+  m_UseOcclusionCulling: 1
+  m_Importance: 2
+  m_CustomBakedTexture: {fileID: 8900000, guid: a313605b3e68bf7cd91b1d3e0c18587e, type: 3}
 --- !u!1 &2074648795
 GameObject:
   m_ObjectHideFlags: 0
@@ -589879,7 +590941,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &2106215575
 GameObject:
   m_ObjectHideFlags: 0
@@ -590704,7 +591766,7 @@ MonoBehaviour:
   _debrisCount: 25
   _despawnOnBreak: 0
   _fragmentCount: 5
-  _minImpactImpulse: 0
+  _minImpactImpulse: 15
 --- !u!1 &2108935748
 GameObject:
   m_ObjectHideFlags: 0
@@ -602244,3 +603306,6 @@ SceneRoots:
   - {fileID: 2138650477}
   - {fileID: 1841162465}
   - {fileID: 1897266260}
+  - {fileID: 341059009}
+  - {fileID: 753370146}
+  - {fileID: 1267477674}

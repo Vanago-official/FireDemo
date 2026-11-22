@@ -49,6 +49,7 @@ GameObject:
   - component: {fileID: 6277278984714376762}
   - component: {fileID: 6659103460908572485}
   - component: {fileID: 6642396548868477992}
+  - component: {fileID: 342504990530954236}
   m_Layer: 0
   m_Name: bookcaseClosedDoors
   m_TagString: Untagged
@@ -253,6 +254,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &342504990530954236
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5181500605888617082}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d261ecff2395d1cf686cc0da2501e26a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Impact.ImpactDamage
+  ShowTopMostFoldoutHeaderGroup: 1
+  _config: {fileID: 11400000, guid: 08e700ae0b1001c64ab0f9171f2ef45b, type: 2}
+  _playerHitScale: 1
 --- !u!1001 &5826655587870184545
 PrefabInstance:
   m_ObjectHideFlags: 0
