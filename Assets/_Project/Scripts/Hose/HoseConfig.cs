@@ -26,7 +26,13 @@ namespace FireDemo.Hose
         [Min(0f)] public float CoolingPerSecond = 1.1f;
 
         [Tooltip("Скільки води (умовні літри) за секунду падає в калюжу.")]
-        [Min(0f)] public float WaterPerSecond = 1f;
+        [Min(0f)] public float WaterPerSecond = 2f;
+
+        [Tooltip("Швидкість крапель біля наконечника, м/с (як у частинок струменя HoseJet).")]
+        [Min(0.5f)] public float StreamSpeed = 17f;
+
+        [Tooltip("Розкид крапель поперек струменя, м/с.")]
+        [Min(0f)] public float StreamSpread = 0.5f;
 
         [Tooltip("Вода проводить струм: гасіння електричного вогню чи води під струмом може вдарити.")]
         public bool ConductsElectricity = true;
@@ -176,10 +182,13 @@ namespace FireDemo.Hose
         [Min(0f)] public float GeyserCoolingPerSecond = 0.6f;
 
         [Tooltip("Вода в калюжу довкола, л/с.")]
-        [Min(0f)] public float GeyserWaterPerSecond = 1.5f;
+        [Min(0f)] public float GeyserWaterPerSecond = 3f;
 
         [Tooltip("Наскільки далеко від гідранта падає вода, м.")]
-        [Min(0f)] public float GeyserSplashRadius = 1.2f;
+        [Min(0f)] public float GeyserSplashRadius = 2.5f;
+
+        [Tooltip("Швидкість крапель гейзера вгору, м/с (як у частинок HydrantGeyser).")]
+        [Min(0.5f)] public float GeyserLaunchSpeed = 12f;
 
         [Header("Відкритий патрубок (шланг від'єднали, вентиль відкритий)")]
         [Min(0.5f)] public float OutletRange = 6f;
@@ -188,7 +197,10 @@ namespace FireDemo.Hose
 
         [Min(0f)] public float OutletCoolingPerSecond = 0.7f;
 
-        [Min(0f)] public float OutletWaterPerSecond = 1f;
+        [Min(0f)] public float OutletWaterPerSecond = 2f;
+
+        [Tooltip("Швидкість крапель з патрубка, м/с (частинки — той самий HoseJet).")]
+        [Min(0.5f)] public float OutletStreamSpeed = 17f;
 
         [Tooltip("Гравця в струмені ближче за це збиває, м.")]
         [Min(0f)] public float OutletKnockRange = 2f;

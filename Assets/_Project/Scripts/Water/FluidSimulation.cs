@@ -12,6 +12,8 @@ namespace FireDemo.Water
         public float Distance;
         /// <summary>Водойма (ставок, колодязь): вода вливається й зникає.</summary>
         public bool Sink;
+        /// <summary>Гравець (або те, що він тримає): крапля відскакує й стікає, а не лягає на нього.</summary>
+        public bool Body;
     }
 
     /// <summary>Світ для рідини: підлога й перешкоди. У грі — фізика Unity, у тестах — проста геометрія.</summary>
@@ -23,6 +25,12 @@ namespace FireDemo.Water
 
         /// <summary>Сфера радіуса <paramref name="radius"/> з <paramref name="from"/> до <paramref name="to"/>: що зачепила першим.</summary>
         bool Cast(Vector3 from, Vector3 to, float radius, out FluidHit hit);
+
+        /// <summary>
+        /// Те саме для краплі в польоті: бачить і гравців (<see cref="FluidHit.Body"/>) — струмінь об них
+        /// розбивається. Вода на підлозі гравців не бачить (її розштовхує <see cref="FluidSimulation.Push"/>).
+        /// </summary>
+        bool CastAirborne(Vector3 from, Vector3 to, float radius, out FluidHit hit) => Cast(from, to, radius, out hit);
     }
 
     /// <summary>
@@ -41,7 +49,14 @@ namespace FireDemo.Water
         /// Між перевірками висота береться з площини підлоги (промені — найдорожче в симуляції).
         /// </summary>
         const float ReprobeDistance = 0.08f;
-        const int MaxNeighbors = 48;
+        /// <summary>
+        /// Стіни перевіряються, лише коли частинка зрушила більше за це від останньої перевірки, м:
+        /// SphereCast іде по всьому шляху з тієї точки, тож крізь стіну вода не просочиться, а спокійна
+        /// калюжа, що ледь ворушиться, не робить жодного запиту до фізики.
+        /// </summary>
+        const float CastSkip = 0.02f;
+        /// <summary>Найбільше сусідів на частинку: решта не враховується (дешевше, у спокійній калюжі їх ~15).</summary>
+        const int MaxNeighbors = 24;
 
         readonly FluidConfig _config;
         readonly IFluidWorld _world;
@@ -52,6 +67,8 @@ namespace FireDemo.Water
         Vector3[] _velocity;
         Vector3[] _normal;
         Vector3[] _probed;
+        Vector3[] _cast;
+        Vector3[] _stepStart;
         float[] _volume;
         bool[] _airborne;
         bool[] _electrified;
@@ -73,6 +90,7 @@ namespace FireDemo.Water
         int[] _neighborStart;
         int[] _neighborCount;
         int[] _neighbors;
+        float[] _neighborR;
         int[] _parent;
 
         /// <summary>Id частинок, що зникли (влились у водойму, висохли, злились). Читає й чистить мережа.</summary>
@@ -92,6 +110,8 @@ namespace FireDemo.Water
             _velocity = new Vector3[n];
             _normal = new Vector3[n];
             _probed = new Vector3[n];
+            _cast = new Vector3[n];
+            _stepStart = new Vector3[n];
             _volume = new float[n];
             _airborne = new bool[n];
             _electrified = new bool[n];
@@ -108,6 +128,7 @@ namespace FireDemo.Water
             _neighborStart = new int[n];
             _neighborCount = new int[n];
             _neighbors = new int[n * MaxNeighbors];
+            _neighborR = new float[n * MaxNeighbors];
             _parent = new int[n];
         }
 
@@ -116,10 +137,28 @@ namespace FireDemo.Water
 
         public int Count => _count;
         public int Capacity => _position.Length;
+
+        int _limit = int.MaxValue;
+
+        /// <summary>
+        /// Скільки частинок дозволено (налаштування «вода на карті»), не більше за <see cref="Capacity"/>.
+        /// Понад ліміт зникає найстаріша вода: нова завжди з'являється. Порядок у масивах — від найстаріших.
+        /// </summary>
+        public int Limit
+        {
+            get => Mathf.Min(_limit, Capacity);
+            set => _limit = Mathf.Max(1, value);
+        }
         public int IslandCount => _islandCount;
         /// <summary>Межі острова (для пошуку тіл, що його топчуть).</summary>
         public Bounds IslandBounds(int island) => _islandBounds[island];
         public Vector3 Position(int i) => _position[i];
+
+        /// <summary>
+        /// Позиція для показу між кроками: від початку останнього кроку (<paramref name="t"/> = 0) до кінця (1).
+        /// Симуляція крокує рідше за кадри — так вода рухається плавно щокадру.
+        /// </summary>
+        public Vector3 DisplayPosition(int i, float t) => Vector3.LerpUnclamped(_stepStart[i], _position[i], t);
         public Vector3 Velocity(int i) => _velocity[i];
         public Vector3 Normal(int i) => _normal[i];
         public float Volume(int i) => _volume[i];
@@ -165,17 +204,14 @@ namespace FireDemo.Water
                 var v = velocity + radial * (spread * (0.5f + 0.5f * (float)_random.NextDouble()));
                 var p = point + offset;
 
-                if (_count >= _position.Length)
-                {
-                    int j = Nearest(p, float.MaxValue, float.MaxValue, includeAirborne: true);
-                    if (j >= 0) _volume[j] += each;
-                    continue;
-                }
+                if (_count >= Limit) RemoveOldest(_count - Limit + 1);
 
                 int i = _count++;
                 _position[i] = p;
                 _previous[i] = p;
                 _probed[i] = p;
+                _cast[i] = p;
+                _stepStart[i] = p;
                 _velocity[i] = grounded ? Tangent(v, normal) : v;
                 _normal[i] = normal;
                 _volume[i] = each;
@@ -185,6 +221,41 @@ namespace FireDemo.Water
                 _id[i] = _nextId++;
                 _island[i] = -1;
                 if (_nextId >= 0xFFFF) _nextId = 1; // id влазить у ushort мережі
+            }
+        }
+
+        /// <summary>
+        /// Струмінь: за останні <paramref name="duration"/> с із сопла <paramref name="origin"/> вилетіло
+        /// <paramref name="volume"/> води зі швидкістю <paramref name="velocity"/>. Частинки розкладаються
+        /// вздовж дуги за свій «вік» (струмінь суцільний, а не пачками раз на тік); якщо на шляху від сопла
+        /// щось є (стіна, гравець) — частинка стартує із сопла, і зіткнення рахує звичайний політ.
+        /// <paramref name="spread"/> — розкид швидкості поперек струменя, м/с.
+        /// </summary>
+        public void AddStream(Vector3 origin, Vector3 velocity, float volume, float duration, float spread)
+        {
+            if (volume <= 0f) return;
+            // Частинки цілі: дрібна порція (пульверизатор — соті літра за тік) дає частинку з імовірністю
+            // за об'ємом, а не крихітну частинку щотіку. Об'єм зберігається в середньому.
+            float exact = volume / _config.ParticleVolume;
+            int n = Mathf.FloorToInt(exact + (float)_random.NextDouble());
+            if (n <= 0) return;
+            float each = exact >= 1f ? volume / n : _config.ParticleVolume;
+            var g = new Vector3(0f, -_config.Gravity, 0f);
+            var forward = velocity.sqrMagnitude > 1e-6f ? velocity.normalized : Vector3.up;
+            for (int k = 0; k < n; k++)
+            {
+                float age = duration * (k + (float)_random.NextDouble()) / n;
+                var jitter = RandomInsideSphere() * spread;
+                jitter -= Vector3.Dot(jitter, forward) * forward;
+                var v0 = velocity + jitter;
+                var p = origin + v0 * age + g * (0.5f * age * age);
+                var v = v0 + g * age;
+                if (_world.CastAirborne(origin, p, _config.CollisionRadius, out _))
+                {
+                    p = origin;
+                    v = v0;
+                }
+                Add(p, v, each, false, Vector3.up, 0f);
             }
         }
 
@@ -227,10 +298,27 @@ namespace FireDemo.Water
         public void Step(float dt)
         {
             if (dt <= 0f || _count == 0) return;
+            EnforceLimit();
+            Array.Copy(_position, _stepStart, _count);
             int substeps = Mathf.Clamp(Mathf.CeilToInt(dt / _config.MaxSubstep), 1, _config.MaxSubsteps);
             float h = Mathf.Min(dt / substeps, _config.MaxSubstep);
             for (int s = 0; s < substeps; s++) Substep(h);
             BuildHash();
+        }
+
+        // Понад ліміт (вода прибула або ліміт зменшили) — зникає найстаріша вода.
+        void EnforceLimit()
+        {
+            if (_count > Limit) RemoveOldest(_count - Limit);
+        }
+
+        // Прибрати count найстаріших частинок (початок масивів: Compact зберігає порядок додавання).
+        void RemoveOldest(int count)
+        {
+            count = Mathf.Min(count, _count);
+            if (count <= 0) return;
+            for (int i = 0; i < count; i++) _dead[i] = true;
+            Compact();
         }
 
         void Substep(float dt)
@@ -288,26 +376,33 @@ namespace FireDemo.Water
         // В'язкість (Clavet): сусіди, що зближуються, гасять відносну швидкість.
         void ApplyViscosity(float dt)
         {
+            // Скалярна арифметика замість операторів Vector3 — у Mono це помітно швидше.
             float radius = _config.InteractionRadius;
+            float invRadius = 1f / radius;
+            float linear = _config.ViscosityLinear, quadratic = _config.ViscosityQuadratic;
             for (int i = 0; i < _count; i++)
             {
                 if (_airborne[i]) continue;
                 int start = _neighborStart[i], end = start + _neighborCount[i];
+                var pi = _position[i];
                 for (int k = start; k < end; k++)
                 {
                     int j = _neighbors[k];
                     if (j <= i) continue;
-                    var d = _position[j] - _position[i];
-                    float r = d.magnitude;
+                    float r = _neighborR[k];
                     if (r < 1e-5f || r >= radius) continue;
-                    float q = r / radius;
-                    var dir = d / r;
-                    float u = Vector3.Dot(_velocity[i] - _velocity[j], dir);
+                    var pj = _position[j];
+                    float inv = 1f / r;
+                    float dx = (pj.x - pi.x) * inv, dy = (pj.y - pi.y) * inv, dz = (pj.z - pi.z) * inv;
+                    var vi = _velocity[i];
+                    var vj = _velocity[j];
+                    float u = (vi.x - vj.x) * dx + (vi.y - vj.y) * dy + (vi.z - vj.z) * dz;
                     if (u <= 0f) continue;
-                    var impulse = dir * (dt * (1f - q) * (_config.ViscosityLinear * u + _config.ViscosityQuadratic * u * u));
+                    float impulse = dt * (1f - r * invRadius) * (linear * u + quadratic * u * u);
                     float mi = _volume[i], mj = _volume[j], sum = mi + mj;
-                    _velocity[i] -= impulse * (mj / sum);
-                    _velocity[j] += impulse * (mi / sum);
+                    float a = impulse * (mj / sum), b = impulse * (mi / sum);
+                    _velocity[i] = new Vector3(vi.x - dx * a, vi.y - dy * a, vi.z - dz * a);
+                    _velocity[j] = new Vector3(vj.x + dx * b, vj.y + dy * b, vj.z + dz * b);
                 }
             }
         }
@@ -331,6 +426,8 @@ namespace FireDemo.Water
                     var pj = _position[j];
                     float dx = pj.x - pi.x, dy = pj.y - pi.y, dz = pj.z - pi.z;
                     float r = Mathf.Sqrt(dx * dx + dy * dy + dz * dz);
+                    // Відстань знадобиться ще раз нижче (позиції між циклами не змінюються).
+                    _neighborR[k] = r;
                     if (r >= radius) continue;
                     float q = 1f - r * invRadius;
                     float w = _volume[j] / m0;
@@ -348,10 +445,10 @@ namespace FireDemo.Water
                 for (int k = start; k < end; k++)
                 {
                     int j = _neighbors[k];
+                    float r = _neighborR[k];
+                    if (r >= radius) continue;
                     var pj = _position[j];
                     float dx = pj.x - pi.x, dy = pj.y - pi.y, dz = pj.z - pi.z;
-                    float r = Mathf.Sqrt(dx * dx + dy * dy + dz * dz);
-                    if (r >= radius) continue;
                     float q = 1f - r * invRadius;
                     if (r < 1e-5f)
                     {
@@ -386,29 +483,42 @@ namespace FireDemo.Water
             var move = to - from;
 
             // Стіни й предмети — трохи над підлогою, щоб низький поріг не зупиняв воду.
-            if (move.sqrMagnitude > 1e-8f &&
-                _world.Cast(from + n * WallProbeLift, to + n * WallProbeLift, _config.CollisionRadius, out var hit))
+            // Шлях — від останньої перевіреної точки (див. CastSkip), а не лише за цей крок.
+            var checkedFrom = _cast[i];
+            var path = to - checkedFrom;
+            if (path.sqrMagnitude > CastSkip * CastSkip)
             {
-                if (hit.Sink)
+                var lift = n * WallProbeLift;
+                var checkedTo = to;
+                if (_world.Cast(checkedFrom + lift, to + lift, _config.CollisionRadius, out var hit))
                 {
-                    _dead[i] = true;
-                    return;
-                }
-                if (hit.Normal.y < _config.FloorNormalY)
-                {
-                    float length = move.magnitude;
-                    to = from + move * (Mathf.Max(0f, hit.Distance - 0.002f) / length);
-                    // Ковзання вздовж стіни: прибрати складову руху в стіну.
-                    var wallNormal = Tangent(hit.Normal, n);
-                    if (wallNormal.sqrMagnitude > 1e-6f)
+                    if (hit.Sink)
                     {
-                        wallNormal.Normalize();
-                        var rest = move * (1f - Mathf.Clamp01(hit.Distance / length));
-                        float into = Vector3.Dot(rest, wallNormal);
-                        if (into < 0f) rest -= into * wallNormal;
-                        to += rest * 0.5f;
+                        _dead[i] = true;
+                        return;
+                    }
+                    if (hit.Normal.y < _config.FloorNormalY)
+                    {
+                        float length = path.magnitude;
+                        var stop = checkedFrom + path * (Mathf.Max(0f, hit.Distance - 0.002f) / length);
+                        // Ковзання вздовж стіни: прибрати складову руху в стіну.
+                        var rest = to - stop;
+                        var wallNormal = Tangent(hit.Normal, n);
+                        if (wallNormal.sqrMagnitude > 1e-6f)
+                        {
+                            wallNormal.Normalize();
+                            float into = Vector3.Dot(rest, wallNormal);
+                            if (into < 0f) rest -= into * wallNormal;
+                            to = stop + rest * 0.5f;
+                        }
+                        else
+                        {
+                            to = stop;
+                        }
+                        checkedTo = stop;
                     }
                 }
+                _cast[i] = checkedTo;
             }
 
             var fromProbe = to - _probed[i];
@@ -452,11 +562,19 @@ namespace FireDemo.Water
             var from = _previous[i];
             var to = _position[i];
             var velocity = _velocity[i];
-            if (_world.Cast(from, to, _config.CollisionRadius, out var hit))
+            if (_world.CastAirborne(from, to, _config.CollisionRadius, out var hit))
             {
                 if (hit.Sink)
                 {
                     _dead[i] = true;
+                    return;
+                }
+                if (hit.Body)
+                {
+                    // Гравець: струмінь розбивається бризками й стікає вниз, на ньому вода не лежить.
+                    _position[i] = hit.Point + hit.Normal * _config.CollisionRadius;
+                    var bounce = Vector3.Reflect(velocity, hit.Normal) * _config.BodyBounce;
+                    _velocity[i] = bounce + Tangent(RandomOnCircle(), Vector3.up) * (_config.BodyBounce * velocity.magnitude * 0.3f);
                     return;
                 }
                 if (hit.Normal.y >= _config.FloorNormalY)
@@ -472,6 +590,7 @@ namespace FireDemo.Water
                     }
                     _position[i] = landing;
                     _probed[i] = landing;
+                    _cast[i] = landing;
                     _velocity[i] = Tangent(velocity, _normal[i]) * _config.LandingKeep;
                     Landings.Add(landing);
                     return;
@@ -543,7 +662,10 @@ namespace FireDemo.Water
                         if (j == i || _cellKey[j] != key) continue;
                         var q = _position[j];
                         float ex = q.x - p.x, ey = q.y - p.y, ez = q.z - p.z;
-                        if (ey > level || ey < -level || ex * ex + ey * ey + ez * ez >= r2) continue;
+                        float d2 = ex * ex + ey * ey + ez * ez;
+                        if (ey > level || ey < -level || d2 >= r2) continue;
+                        // Відстань — для в'язкості (позиції до неї не змінюються).
+                        _neighborR[start + found] = Mathf.Sqrt(d2);
                         _neighbors[start + found++] = j;
                     }
                 }
@@ -707,6 +829,8 @@ namespace FireDemo.Water
                     _velocity[write] = _velocity[read];
                     _normal[write] = _normal[read];
                     _probed[write] = _probed[read];
+                    _cast[write] = _cast[read];
+                    _stepStart[write] = _stepStart[read];
                     _volume[write] = _volume[read];
                     _airborne[write] = _airborne[read];
                     _electrified[write] = _electrified[read];
@@ -726,6 +850,15 @@ namespace FireDemo.Water
             double a = _random.NextDouble() * Math.PI * 2.0;
             double r = Math.Sqrt(_random.NextDouble());
             return new Vector3((float)(Math.Cos(a) * r), 0f, (float)(Math.Sin(a) * r));
+        }
+
+        Vector3 RandomInsideSphere()
+        {
+            while (true)
+            {
+                var v = new Vector3((float)_random.NextDouble() * 2f - 1f, (float)_random.NextDouble() * 2f - 1f, (float)_random.NextDouble() * 2f - 1f);
+                if (v.sqrMagnitude <= 1f) return v;
+            }
         }
 
         Vector3 RandomOnCircle()

@@ -354,7 +354,10 @@ namespace FireDemo.EditorTools
                     case OpeningKind.Gap:
                         break;
                     default:
-                        PaneInOpening(parent, $"Glass_{fullName}_{i}", from, to, y, o.Rect, o.Kind == OpeningKind.Glass ? _shopGlass : _glass);
+                        var paneMaterial = o.Kind == OpeningKind.Glass ? _shopGlass : _glass;
+                        // Перший поверх (вітрини, скло біля входу) — б'ється: з вулиці можна влізти.
+                        if (floor == 1) BreakablePaneInOpening(parent, $"Glass_{fullName}_{i}", from, to, y, o.Rect, paneMaterial);
+                        else PaneInOpening(parent, $"Glass_{fullName}_{i}", from, to, y, o.Rect, paneMaterial);
                         break;
                 }
             }
@@ -406,6 +409,28 @@ namespace FireDemo.EditorTools
             var rotation = Quaternion.Euler(0f, -Mathf.Atan2(dir.z, dir.x) * Mathf.Rad2Deg, 0f);
             var center = new Vector3(from.x, y, from.y) + dir * (o.Start + o.Width * 0.5f) + Vector3.up * ((o.Bottom + o.Top) * 0.5f);
             Box(parent, name, center, new Vector3(o.Width, o.Top - o.Bottom, 0.04f), material, rotation: rotation);
+            PaneFrame(parent, center, rotation, o.Width, o.Top - o.Bottom, material == _shopGlass);
+        }
+
+        /// <summary>
+        /// Скло в прорізі, що б'ється (як вікна): корінь з NetworkObject і <see cref="Breakable"/>, дочірнє скло
+        /// з колайдером (CombineStatic об'єкти з NetworkObject не зливає — меш лишається окремим і ховається).
+        /// Рама — статична. Б'ється сокирою, кулаком і кинутим важким предметом.
+        /// </summary>
+        void BreakablePaneInOpening(Transform parent, string name, Vector2 from, Vector2 to, float y, WallOpening o, Material material)
+        {
+            var dir2 = (to - from).normalized;
+            var dir = new Vector3(dir2.x, 0f, dir2.y);
+            var rotation = Quaternion.Euler(0f, -Mathf.Atan2(dir.z, dir.x) * Mathf.Rad2Deg, 0f);
+            var center = new Vector3(from.x, y, from.y) + dir * (o.Start + o.Width * 0.5f) + Vector3.up * ((o.Bottom + o.Top) * 0.5f);
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.SetPositionAndRotation(center, rotation);
+            root.AddComponent<NetworkObject>();
+            BoxLocal(root.transform, "Glass", Vector3.zero, new Vector3(o.Width, o.Top - o.Bottom, 0.04f), material);
+            var glass = root.transform.Find("Glass");
+            AddBreakable(root, "window", 1, glass.GetComponent<Renderer>(), glass.GetComponent<Collider>(), _glassShards,
+                minImpactImpulse: WindowBreakImpulse);
             PaneFrame(parent, center, rotation, o.Width, o.Top - o.Bottom, material == _shopGlass);
         }
 

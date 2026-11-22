@@ -48,6 +48,8 @@ namespace FireDemo.Water
         [Range(0f, 1f)] public float LandingKeep = 0.45f;
         [Tooltip("Частка швидкості, що лишається після удару об стіну в польоті.")]
         [Range(0f, 1f)] public float WallBounce = 0.15f;
+        [Tooltip("Частка швидкості, з якою крапля відскакує від гравця (струмінь розбивається об тіло).")]
+        [Range(0f, 1f)] public float BodyBounce = 0.3f;
         [Tooltip("Нижче цієї висоти частинка зникає (впала за межі світу), м.")]
         public float KillY = -30f;
 

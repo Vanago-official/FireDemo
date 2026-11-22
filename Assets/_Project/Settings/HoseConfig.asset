@@ -18,7 +18,9 @@ MonoBehaviour:
   TickInterval: 0.1
   CoolingRadius: 1.4
   CoolingPerSecond: 1.1
-  WaterPerSecond: 1
+  WaterPerSecond: 4
+  StreamSpeed: 17
+  StreamSpread: 0.5
   ConductsElectricity: 1
   PressureFillSeconds: 5
   PressureDecaySeconds: 2.5
@@ -66,12 +68,14 @@ MonoBehaviour:
   GeyserKnockSeconds: 1.5
   GeyserCoolingRadius: 2.5
   GeyserCoolingPerSecond: 0.6
-  GeyserWaterPerSecond: 1.5
-  GeyserSplashRadius: 1.2
+  GeyserWaterPerSecond: 6
+  GeyserSplashRadius: 2.5
+  GeyserLaunchSpeed: 12
   OutletRange: 6
   OutletCoolingRadius: 1
   OutletCoolingPerSecond: 0.7
-  OutletWaterPerSecond: 1
+  OutletWaterPerSecond: 4
+  OutletStreamSpeed: 17
   OutletKnockRange: 2
   OutletKnockImpulse: 6
   OutletKnockSeconds: 1.2

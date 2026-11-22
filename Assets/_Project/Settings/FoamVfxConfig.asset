@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 460e93de76392e5508c6d74ebda03562, type: 3}
+  m_Name: FoamVfxConfig
+  m_EditorClassIdentifier: FireDemo::FireDemo.Water.WaterVfxConfig
+  MaxSpots: 48
+  MergeDistance: 0.15
+  SpotMinSize: 0.12
+  SpotMaxSize: 0.5
+  SpotGrowPerHit: 0.006
+  SpotHoldSeconds: 6
+  SpotDrySeconds: 20
+  DripSpeed: 0.35
+  DripLength: 3
+  SurfaceSpacing: 0.1
+  SurfaceRadius: 0.5
+  SurfaceRestThickness: 2
+  SurfaceThreshold: 0.4
+  SurfaceLevelHeight: 1
+  WetTrailSeconds: 8
+  SurfaceBulge: 1
+  SurfaceRate: 30
+  DropletSize: 0.2
+  DropletMaxSize: 0.5
+  MaxElectricSparks: 0
+  ImpactsPerFrame: 12
+  SplashPerImpact: 2
+  SplashSpeed: 1.8
+  SplashBounce: 0.2
+  MistChance: 0.12
+  RippleInterval: 0.06

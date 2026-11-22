@@ -12,11 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8ad7db596492cfa849346d3f46257c93, type: 3}
   m_Name: FluidConfig
   m_EditorClassIdentifier: FireDemo::FireDemo.Water.FluidConfig
-  ParticleVolume: 0.04
-  MaxParticles: 2500
-  InteractionRadius: 0.3
-  CollisionRadius: 0.04
-  RestDensity: 2
+  ParticleVolume: 0.08
+  MaxParticles: 3750
+  InteractionRadius: 0.4
+  CollisionRadius: 0.05
+  RestDensity: 1.6
   Stiffness: 12
   NearStiffness: 30
   ViscosityLinear: 0.3
@@ -29,10 +29,10 @@ MonoBehaviour:
   FloorNormalY: 0.6
   LandingKeep: 0.45
   WallBounce: 0.15
-  SleepSpeed: 0.02
+  BodyBounce: 0.3
   KillY: -30
-  MaxSubstep: 0.033333335
-  MaxSubsteps: 4
+  MaxSubstep: 0.05
+  MaxSubsteps: 2
   IslandLink: 0.9
   LevelTolerance: 0.2
   EvaporationPerSecond: 0

@@ -148,7 +148,8 @@ namespace FireDemo.Water
         void AddDroplet(int index, Vector3 position, float volume)
         {
             if (index >= _dropletBuffer.Length) System.Array.Resize(ref _dropletBuffer, _dropletBuffer.Length * 2);
-            float size = Mathf.Clamp(0.05f * Mathf.Pow(volume / 0.04f, 1f / 3f), 0.03f, 0.15f);
+            float size = Mathf.Clamp(_config.DropletSize * Mathf.Pow(volume / 0.04f, 1f / 3f),
+                _config.DropletSize * 0.5f, _config.DropletMaxSize);
             _dropletBuffer[index] = new ParticleSystem.Particle
             {
                 position = position,

@@ -8,10 +8,11 @@ namespace FireDemo.Tests.Health
     public class BurnRulesTests
     {
         [Test]
-        public void Extinguishes_WaterAndPowder_NotSand()
+        public void Extinguishes_WaterPowderFoam_NotSand()
         {
             Assert.IsTrue(BurnRules.Extinguishes(CoolingAgent.Water));
             Assert.IsTrue(BurnRules.Extinguishes(CoolingAgent.Powder));
+            Assert.IsTrue(BurnRules.Extinguishes(CoolingAgent.Foam));
             Assert.IsFalse(BurnRules.Extinguishes(CoolingAgent.Sand));
         }
 

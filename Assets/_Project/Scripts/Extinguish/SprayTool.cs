@@ -10,10 +10,10 @@ using UnityEngine;
 namespace FireDemo.Extinguish
 {
     /// <summary>
-    /// Спрей у руках: пульверизатор, водяний або порошковий вогнегасник (різниця — у <see cref="SprayConfig"/>).
+    /// Спрей у руках: пульверизатор, водяний або пінний вогнегасник (різниця — у <see cref="SprayConfig"/>).
     /// ЛКМ (утримання) — розпилювати. Якщо інструмент заряджається і приціл на джерелі води
     /// (<see cref="WaterSource"/>) — ЛКМ набирає воду замість розпилення.
-    /// Сервер рахує струмінь (охолодження вогню, калюжі, удар струмом) і заряд;
+    /// Сервер рахує струмінь (охолодження вогню, краплі води чи піни з сопла, удар струмом) і заряд;
     /// клієнти малюють частинки за станом <c>_spraying</c> і напрямком прицілу.
     /// </summary>
     public sealed class SprayTool : NetworkBehaviour, ITool
@@ -35,6 +35,7 @@ namespace FireDemo.Extinguish
         float _nextTick;
         FireSystem _fire;
         PuddleSystem _puddles;
+        PuddleSystem _foam;
         ElectricSystem _electric;
 
         // Клієнт
@@ -65,7 +66,8 @@ namespace FireDemo.Extinguish
                 if (game != null)
                 {
                     _fire = game.GetComponent<FireSystem>();
-                    _puddles = game.GetComponent<PuddleSystem>();
+                    _puddles = PuddleSystem.Find(game.gameObject, FluidKind.Water);
+                    _foam = PuddleSystem.Find(game.gameObject, FluidKind.Foam);
                     _electric = game.GetComponent<ElectricSystem>();
                 }
                 float capacity = SprayCharge.RollCapacity(_config.Capacity, _config.CapacitySpread, Random.value);
@@ -178,16 +180,21 @@ namespace FireDemo.Extinguish
             var result = Cool(origin, end, used);
             if (_fire != null) _fire.ReportAgent(origin, end, _config.CoolingRadius, Agent);
 
-            // Куди падає вода: у водойму (ставок, колодязь) — без калюжі, інакше на підлогу під точкою.
-            bool hasFloor = false;
+            // Вода й піна — краплі рідини із сопла: летять дугою, б'ються об стіни й гравців, стікають у калюжу.
+            var nozzle = _particles != null ? _particles.transform.position : origin;
+            var velocity = direction * _config.StreamSpeed;
+            if (_config.WaterPerSecond > 0f && _puddles != null)
+                _puddles.EmitStream(nozzle, velocity, _config.WaterPerSecond * used, dt, _config.StreamSpread);
+            if (_config.FoamPerSecond > 0f && _foam != null)
+                _foam.EmitStream(nozzle, velocity, _config.FoamPerSecond * used, dt, _config.StreamSpread);
+
+            // Куди дістав струмінь (для удару струмом з наелектризованої води).
             var floor = end;
             if (hasHit)
             {
                 if (waterSource != null) floor = hit.point;
-                else hasFloor = TryFindFloor(hit, out floor);
+                else if (!TryFindFloor(hit, out floor)) floor = end;
             }
-            if (hasFloor && _config.WaterPerSecond > 0f && _puddles != null)
-                _puddles.AddWater(floor, _config.WaterPerSecond * used, Vector3.ProjectOnPlane(direction, Vector3.up) * 1.2f);
 
             // Вода проводить струм: електричний вогонь або наелектризована вода на кінці струменя.
             if (_config.ConductsElectricity && _electric != null && health != null)
@@ -201,8 +208,9 @@ namespace FireDemo.Extinguish
         /// Охолодити перший вогонь, повз який проходить струмінь (вузли на підлозі, а приціл
         /// зазвичай у полум'я або стіну за ним); якщо такого немає — точку, куди дістав струмінь.
         /// </summary>
-        // Без води в заряді (порошковий) — порошок; інакше вода.
-        CoolingAgent Agent => _config.WaterPerSecond > 0f ? CoolingAgent.Water : CoolingAgent.Powder;
+        // Піна в заряді — піна; вода — вода; ні того, ні іншого — порошок.
+        CoolingAgent Agent => _config.FoamPerSecond > 0f ? CoolingAgent.Foam
+            : _config.WaterPerSecond > 0f ? CoolingAgent.Water : CoolingAgent.Powder;
 
         CoolingResult Cool(Vector3 origin, Vector3 end, float seconds)
         {
@@ -265,6 +273,8 @@ namespace FireDemo.Extinguish
             // Залишок води вибухає з балона на всі боки й падає, де впаде.
             if (_config.WaterPerSecond > 0f && _puddles != null)
                 _puddles.PourWater(point + Vector3.up * 0.1f, Vector3.up * 2.5f, _config.WaterPerSecond * amount);
+            if (_config.FoamPerSecond > 0f && _foam != null)
+                _foam.PourWater(point + Vector3.up * 0.1f, Vector3.up * 2.5f, _config.FoamPerSecond * amount);
 
             // Балон відлітає, як ракета.
             if (_body != null && !_body.isKinematic)
@@ -275,7 +285,7 @@ namespace FireDemo.Extinguish
             BurstRpc(point);
         }
 
-        // Бризки / хмара порошку на всі боки — кожна машина випускає сама.
+        // Бризки води / піни на всі боки — кожна машина випускає сама.
         [Rpc(SendTo.Everyone)]
         void BurstRpc(Vector3 point)
         {

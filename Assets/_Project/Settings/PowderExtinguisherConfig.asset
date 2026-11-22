@@ -22,6 +22,9 @@ MonoBehaviour:
   RefillPerSecond: 2
   RefillReach: 2.5
   WaterPerSecond: 0
+  FoamPerSecond: 2.4
+  StreamSpeed: 10
+  StreamSpread: 0.6
   ConductsElectricity: 0
   BurstImpulse: 35
   BurstChance: 0.3

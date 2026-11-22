@@ -25,13 +25,19 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _Alpha: 0.92
     - _CenterAlpha: 0.12
     - _EdgeAlpha: 0.9
     - _Glint: 0.7
+    - _Highlight: 0.32
+    - _Outline: 0.16
     - _Reflectivity: 0.7
     - _Refraction: 0.006
     - _Specular: 2.5
     m_Colors:
+    - _HighlightColor: {r: 1, g: 1, b: 1, a: 1}
+    - _OutlineColor: {r: 0.05, g: 0.2, b: 0.45, a: 1}
+    - _ShadeColor: {r: 0.16, g: 0.52, b: 0.95, a: 1}
     - _Tint: {r: 0.82, g: 0.93, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

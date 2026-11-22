@@ -9,9 +9,10 @@ using UnityEngine.Rendering.Universal;
 namespace FireDemo.EditorTools
 {
     /// <summary>
-    /// Вигляд води: матеріали на шейдерах FireDemo/WaterDroplet, FluidWet, FluidWater, WetSurface, StaticWater;
+    /// Вигляд води й піни: матеріали на шейдерах FireDemo/WaterDroplet, FluidWet, FluidWater, FluidFoam, WetSurface, StaticWater;
     /// краплі рідини в польоті, квад мокрої плями, бризки / мряка / кола від влучань;
-    /// конфіги <see cref="WaterVfxConfig"/> і <see cref="FluidConfig"/>; статична вода (ставок, колодязь, фонтан, відро).
+    /// конфіги <see cref="WaterVfxConfig"/> і <see cref="FluidConfig"/> (води й піни); статична вода (ставок, колодязь, фонтан, відро);
+    /// піна в сцені — дочірній об'єкт <c>[Game]/Foam</c> зі своєю <see cref="PuddleSystem"/>.
     /// Вмикає Opaque Texture у пайплайні (заломлення). Ідемпотентно: наявні асети змінюються на місці,
     /// тож посилання на них у префабах і сцені не губляться.
     /// </summary>
@@ -24,20 +25,33 @@ namespace FireDemo.EditorTools
         const string RingTexturePath = VfxRoot + "/WaterRing.png";
         const string FluidConfigPath = Root + "/Settings/FluidConfig.asset";
         const string WetSpotPath = VfxRoot + "/WetSpot.prefab";
+        const string FoamFluidConfigPath = Root + "/Settings/FoamFluidConfig.asset";
+        const string FoamPuddleConfigPath = Root + "/Settings/FoamPuddleConfig.asset";
+        const string FoamVfxConfigPath = Root + "/Settings/FoamVfxConfig.asset";
+        const string FoamObjectName = "Foam";
 
         /// <summary>Шари, об'єкти яких частинки води не бачать.</summary>
         static readonly string[] IgnoredLayers = { "Ignore Raycast", "UI", "TransparentFX", "Water" };
 
         static Material _droplet;
+        static Material _foamDroplet;
 
         /// <summary>Матеріал крапель (струмінь, бризки).</summary>
         public static Material Droplet => _droplet != null ? _droplet : _droplet = BuildDropletMaterial();
+
+        /// <summary>Матеріал крапель піни (той самий шейдер, білі кольори).</summary>
+        public static Material FoamDroplet => _foamDroplet != null ? _foamDroplet : _foamDroplet = BuildFoamDropletMaterial();
 
         public static WaterVfxConfig Config { get; private set; }
         public static FluidConfig Fluid { get; private set; }
         public static Material FluidWet { get; private set; }
         public static Material FluidWater { get; private set; }
         public static ParticleSystem FluidDroplets { get; private set; }
+        public static FluidConfig FoamFluid { get; private set; }
+        public static PuddleConfig FoamPuddle { get; private set; }
+        public static WaterVfxConfig FoamVfx { get; private set; }
+        public static Material FluidFoam { get; private set; }
+        public static ParticleSystem FoamDroplets { get; private set; }
         public static GameObject WetSpot { get; private set; }
         public static ParticleSystem Splash { get; private set; }
         public static ParticleSystem ImpactMist { get; private set; }
@@ -68,6 +82,11 @@ namespace FireDemo.EditorTools
             Fluid = LoadOrCreate<FluidConfig>(FluidConfigPath);
             FluidWet = ShaderMaterial("FluidWet", "FireDemo/FluidWet");
             FluidWater = ShaderMaterial("FluidWater", "FireDemo/FluidWater");
+            _foamDroplet = BuildFoamDropletMaterial();
+            FluidFoam = ShaderMaterial("FluidFoam", "FireDemo/FluidFoam");
+            FoamFluid = LoadOrCreate<FluidConfig>(FoamFluidConfigPath, FoamFluidDefaults);
+            FoamPuddle = LoadOrCreate<PuddleConfig>(FoamPuddleConfigPath, FoamPuddleDefaults);
+            FoamVfx = LoadOrCreate<WaterVfxConfig>(FoamVfxConfigPath, FoamVfxDefaults);
             WetSpot = BuildWetSpot();
             BuildImpactParticles();
             ApplyStaticWater();
@@ -99,6 +118,90 @@ namespace FireDemo.EditorTools
             SetRef(impacts, "_splashPrefab", Splash);
             SetRef(impacts, "_mistPrefab", ImpactMist);
             SetRef(impacts, "_ripplePrefab", Ripple);
+
+            SetupFoam(game, puddles);
+        }
+
+        // Піна — друга рідина: дочірній об'єкт [Game]/Foam (NetworkBehaviour-и дітей мережевого об'єкта
+        // працюють як звичайні), своя симуляція, ковзання й поверхня. Струм піна не проводить —
+        // ElectricSystem її не бачить.
+        static void SetupFoam(GameObject game, PuddleSystem water)
+        {
+            var child = game.transform.Find(FoamObjectName);
+            if (child == null)
+            {
+                child = new GameObject(FoamObjectName).transform;
+                child.SetParent(game.transform, false);
+            }
+            var go = child.gameObject;
+
+            var foam = go.GetComponent<PuddleSystem>();
+            if (foam == null) foam = go.AddComponent<PuddleSystem>();
+            var so = new SerializedObject(foam);
+            so.FindProperty("_kind").enumValueIndex = (int)FluidKind.Foam;
+            so.FindProperty("_config").objectReferenceValue = FoamPuddle;
+            so.FindProperty("_fluid").objectReferenceValue = FoamFluid;
+            so.FindProperty("_fire").objectReferenceValue = water != null ? new SerializedObject(water).FindProperty("_fire").objectReferenceValue : null;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var slip = go.GetComponent<PuddleSlip>();
+            if (slip == null) slip = go.AddComponent<PuddleSlip>();
+            SetRef(slip, "_puddles", foam);
+            SetRef(slip, "_config", FoamPuddle);
+
+            var surface = go.GetComponent<FluidSurfaceVfx>();
+            if (surface == null) surface = go.AddComponent<FluidSurfaceVfx>();
+            SetRef(surface, "_puddles", foam);
+            SetRef(surface, "_config", FoamVfx);
+            SetRef(surface, "_wetMaterial", FluidWet);
+            SetRef(surface, "_waterMaterial", FluidFoam);
+            SetRef(surface, "_dropletsPrefab", FoamDroplets);
+            SetRef(surface, "_sparksPrefab", null);
+        }
+
+        // Піна: густа й в'язка — лягає горбом, ледве тече, тримається на схилах, тане за ~40 с.
+        static void FoamFluidDefaults(FluidConfig c)
+        {
+            c.ParticleVolume = 0.12f;
+            c.MaxParticles = 1200;
+            c.InteractionRadius = 0.42f;
+            c.CollisionRadius = 0.05f;
+            c.RestDensity = 3.5f;
+            c.Stiffness = 6f;
+            c.NearStiffness = 20f;
+            c.ViscosityLinear = 2f;
+            c.ViscosityQuadratic = 1f;
+            c.Friction = 7f;
+            c.SlopeStaticAccel = 3.5f;
+            c.LandingKeep = 0.15f;
+            c.WallBounce = 0.05f;
+            c.BodyBounce = 0.15f;
+            c.EvaporationPerSecond = 0.002f;
+        }
+
+        // На піні ковзається частіше й з повільнішого бігу — мультяшно.
+        static void FoamPuddleDefaults(PuddleConfig c)
+        {
+            c.WaterReach = 0.35f;
+            c.FireReach = 0.5f;
+            c.PlayerPushRadius = 0.5f;
+            c.SlipMinSpeed = 4f;
+            c.SlipChancePerSecond = 0.6f;
+            c.SlipSpeedMultiplier = 1.6f;
+        }
+
+        // Поверхня піни: товща (більша спокійна товщина), без мокрого сліду надовго.
+        static void FoamVfxDefaults(WaterVfxConfig c)
+        {
+            c.SurfaceSpacing = 0.08f;
+            c.SurfaceRadius = 0.5f;
+            c.SurfaceRestThickness = 2f;
+            c.SurfaceThreshold = 0.4f;
+            c.WetTrailSeconds = 8f;
+            c.SurfaceBulge = 1f;
+            c.DropletSize = 0.2f;
+            c.DropletMaxSize = 0.5f;
+            c.MaxElectricSparks = 0;
         }
 
         /// <summary>Колізія частинок води зі світом: крапля гасне на поверхні й (за потреби) шле влучання.</summary>
@@ -155,6 +258,17 @@ namespace FireDemo.EditorTools
 
         static Material BuildDropletMaterial() => ShaderMaterial("WaterDroplet", "FireDemo/WaterDroplet");
 
+        static Material BuildFoamDropletMaterial()
+        {
+            var mat = ShaderMaterial("FoamDroplet", "FireDemo/WaterDroplet");
+            mat.SetColor("_Tint", new Color(0.98f, 0.99f, 1f));
+            mat.SetColor("_ShadeColor", new Color(0.74f, 0.82f, 0.93f));
+            mat.SetColor("_OutlineColor", new Color(0.38f, 0.48f, 0.62f));
+            mat.SetFloat("_Highlight", 0.22f);
+            mat.SetFloat("_Alpha", 1f);
+            return mat;
+        }
+
         /// <summary>Ставок, колодязь, фонтан і вода у відрі — відкрита вода без краю.</summary>
         static void ApplyStaticWater()
         {
@@ -172,11 +286,13 @@ namespace FireDemo.EditorTools
 
         static WaterVfxConfig LoadOrCreateConfig() => LoadOrCreate<WaterVfxConfig>(ConfigPath);
 
-        static T LoadOrCreate<T>(string path) where T : ScriptableObject
+        // Наявний асет не перезаписується (налаштування автора зберігаються); новий отримує стартові значення.
+        static T LoadOrCreate<T>(string path, System.Action<T> defaults = null) where T : ScriptableObject
         {
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
             if (asset != null) return asset;
             asset = ScriptableObject.CreateInstance<T>();
+            defaults?.Invoke(asset);
             AssetDatabase.CreateAsset(asset, path);
             return asset;
         }
@@ -215,7 +331,7 @@ namespace FireDemo.EditorTools
             {
                 var main = BaseMain(ps, 300);
                 main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.7f);
-                main.startSize = new ParticleSystem.MinMaxCurve(0.025f, 0.06f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.24f);
                 main.startColor = new Color(0.9f, 0.96f, 1f, 1f);
                 main.gravityModifier = 1f;
                 FadeOut(ps, 0.8f);
@@ -241,6 +357,21 @@ namespace FireDemo.EditorTools
                 Renderer(ps, Droplet);
             });
 
+            // Краплі піни в польоті — те саме, білі.
+            FoamDroplets = EditParticles("FoamDroplets", ps =>
+            {
+                var main = BaseMain(ps, 4096);
+                main.startLifetime = 1f;
+                main.startSize = 0.08f;
+                main.gravityModifier = 0f;
+                main.playOnAwake = true;
+                var fade = ps.colorOverLifetime;
+                fade.enabled = false;
+                var collision = ps.collision;
+                collision.enabled = false;
+                Renderer(ps, FoamDroplet);
+            });
+
             // Мряка від удару струменя: м'які клубки, що ростуть і тануть.
             ImpactMist = EditParticles("WaterImpactMist", ps =>
             {
@@ -262,8 +393,8 @@ namespace FireDemo.EditorTools
             {
                 var main = BaseMain(ps, 60);
                 main.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.2f);
-                main.startSize = new ParticleSystem.MinMaxCurve(0.1f, 0.16f);
-                main.startColor = new Color(0.92f, 0.97f, 1f, 0.55f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.16f, 0.26f);
+                main.startColor = new Color(0.92f, 0.97f, 1f, 0.8f);
                 main.gravityModifier = 0f;
                 main.startRotation3D = true;
                 main.startRotationX = Mathf.PI * 0.5f;

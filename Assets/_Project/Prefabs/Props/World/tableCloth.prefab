@@ -18,10 +18,10 @@ GameObject:
   - component: {fileID: 6253953977682902429}
   - component: {fileID: 6551574035067006525}
   - component: {fileID: 400598641120469422}
+  - component: {fileID: 2210359698786635641}
   - component: {fileID: 1366531008241176741}
   - component: {fileID: 7734381012707438475}
   - component: {fileID: 4174501448986434694}
-  - component: {fileID: 2210359698786635641}
   m_Layer: 0
   m_Name: tableCloth
   m_TagString: Untagged
@@ -57,7 +57,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3742939986
+  GlobalObjectIdHash: 2520308078
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -267,6 +267,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.16, y: 0.573468, z: 0.16}
   m_Center: {x: 0.761488, y: 0.286734, z: 0.3673733}
+--- !u!114 &2210359698786635641
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3259681407429564990}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d261ecff2395d1cf686cc0da2501e26a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Impact.ImpactDamage
+  ShowTopMostFoldoutHeaderGroup: 1
+  _config: {fileID: 11400000, guid: 08e700ae0b1001c64ab0f9171f2ef45b, type: 2}
+  _playerHitScale: 1
 --- !u!114 &1366531008241176741
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -310,21 +325,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
   ShowTopMostFoldoutHeaderGroup: 1
---- !u!114 &2210359698786635641
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3259681407429564990}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d261ecff2395d1cf686cc0da2501e26a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: FireDemo::FireDemo.Impact.ImpactDamage
-  ShowTopMostFoldoutHeaderGroup: 1
-  _config: {fileID: 11400000, guid: 08e700ae0b1001c64ab0f9171f2ef45b, type: 2}
-  _playerHitScale: 1
 --- !u!1 &5686761820874976887
 GameObject:
   m_ObjectHideFlags: 0

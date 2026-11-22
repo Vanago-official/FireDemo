@@ -7,15 +7,25 @@ using UnityEngine;
 
 namespace FireDemo.Water
 {
+    /// <summary>Що за рідина: вода чи піна (пінний вогнегасник). Кожна — своя <see cref="PuddleSystem"/>.</summary>
+    public enum FluidKind : byte
+    {
+        Water,
+        Foam,
+    }
+
     /// <summary>
     /// Вода на підлозі — рідина з частинок (<see cref="FluidSimulation"/>), яку рахує лише сервер:
     /// інструменти додають воду (<see cref="AddWater"/>, <see cref="PourWater"/>), вона тече, злипається
     /// в калюжі, стікає вниз, гасить вогонь, проводить струм (по островах — зв'язаній воді).
     /// Клієнтам сервер шле змінені частинки (<see cref="FluidPacket"/>, іменоване повідомлення), а клієнт
     /// плавно доганяє їхні позиції. Малює воду <see cref="FluidSurfaceVfx"/> на кожній машині.
+    /// Піна — та сама рідина з іншим <see cref="FluidConfig"/> (<see cref="FluidKind.Foam"/>, на дочірньому
+    /// об'єкті <c>[Game]/Foam</c>), зі своїм каналом повідомлень. Струм проводить лише вода (див. ElectricSystem).
     /// </summary>
     public sealed class PuddleSystem : NetworkBehaviour
     {
+        [SerializeField] FluidKind _kind;
         [SerializeField] PuddleConfig _config;
         [SerializeField] FluidConfig _fluid;
         [Tooltip("Вогонь, який гасить вода. Може бути порожнім.")]
@@ -29,10 +39,15 @@ namespace FireDemo.Water
             public bool Airborne;
             public bool Electrified;
             public float Size;
+            /// <summary>Швидкість краплі в польоті (з двох пакетів) — щоб між пакетами вона летіла, а не стояла.</summary>
+            public Vector3 Velocity;
+            public Vector3 Received;
+            public float ReceivedAt;
         }
 
         // Сервер
         FluidSimulation _sim;
+        SettingsService _settings;
         float _stepTimer;
         float _tickTimer;
         float _syncTimer;
@@ -52,6 +67,20 @@ namespace FireDemo.Water
 
         public PuddleConfig Config => _config;
         public FluidConfig Fluid => _fluid;
+        public FluidKind Kind => _kind;
+
+        /// <summary>Система потрібної рідини на об'єкті гри (вода — на ньому, піна — на дочірньому).</summary>
+        public static PuddleSystem Find(GameObject game, FluidKind kind)
+        {
+            if (game == null) return null;
+            foreach (var system in game.GetComponentsInChildren<PuddleSystem>(true))
+            {
+                if (system._kind == kind) return system;
+            }
+            return null;
+        }
+
+        string MessageName => _kind == FluidKind.Water ? FluidPacket.MessageName : $"{FluidPacket.MessageName}.{_kind}";
 
         /// <summary>Частинка впала на підлогу з польоту (на всіх машинах) — для бризок.</summary>
         public event Action<Vector3> Landed;
@@ -62,7 +91,11 @@ namespace FireDemo.Water
 
         public int ParticleCount => !IsSpawned ? 0 : ServerSide ? _sim.Count : _view.Count;
         public bool HasWater => ParticleCount > 0;
-        public Vector3 ParticlePosition(int i) => ServerSide ? _sim.Position(i) : _view[i].Display;
+        /// <summary>Позиція для показу: на сервері — між двома кроками симуляції (плавно щокадру), на клієнті — згладжена з мережі.</summary>
+        public Vector3 ParticlePosition(int i) => ServerSide ? _sim.DisplayPosition(i, StepBlend) : _view[i].Display;
+
+        // Яка частка кроку минула з останнього кроку симуляції (показ відстає на крок, зате без ривків).
+        float StepBlend => Mathf.Clamp01(_stepTimer / Mathf.Max(1e-4f, _config.SimulationStep));
         public bool ParticleAirborne(int i) => ServerSide ? _sim.Airborne(i) : _view[i].Airborne;
         public bool ParticleElectrified(int i) => ServerSide ? _sim.Electrified(i) : _view[i].Electrified;
         /// <summary>Об'єм частинки, л.</summary>
@@ -110,12 +143,17 @@ namespace FireDemo.Water
             if (IsServer)
             {
                 _sim = new FluidSimulation(_fluid, new UnityFluidWorld(Physics.DefaultRaycastLayers), Environment.TickCount);
+                // Повзунок «вода на карті» хоста — скільки частинок можна рахувати.
+                var context = NetworkManager.GetComponent<GameContext>();
+                _settings = context != null ? context.Settings : null;
+                if (_settings != null) _settings.Changed += ApplyWaterLimit;
+                ApplyWaterLimit();
                 GameEvents.RoundReset += HandleRoundReset;
                 NetworkManager.OnClientDisconnectCallback += HandleClientDisconnected;
             }
             else
             {
-                NetworkManager.CustomMessagingManager.RegisterNamedMessageHandler(FluidPacket.MessageName, HandlePacket);
+                NetworkManager.CustomMessagingManager.RegisterNamedMessageHandler(MessageName, HandlePacket);
                 RequestSnapshotRpc();
             }
         }
@@ -125,6 +163,8 @@ namespace FireDemo.Water
             if (IsServer)
             {
                 GameEvents.RoundReset -= HandleRoundReset;
+                if (_settings != null) _settings.Changed -= ApplyWaterLimit;
+                _settings = null;
                 if (NetworkManager != null) NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
                 _sim = null;
                 _sent.Clear();
@@ -132,7 +172,7 @@ namespace FireDemo.Water
             }
             else if (NetworkManager != null && NetworkManager.CustomMessagingManager != null)
             {
-                NetworkManager.CustomMessagingManager.UnregisterNamedMessageHandler(FluidPacket.MessageName);
+                NetworkManager.CustomMessagingManager.UnregisterNamedMessageHandler(MessageName);
             }
             _view.Clear();
             _viewIndex.Clear();
@@ -167,6 +207,16 @@ namespace FireDemo.Water
         {
             if (!ServerSide || amount <= 0f) return;
             _sim.Add(origin, velocity, amount, false, Vector3.up, spread: 1f);
+        }
+
+        /// <summary>
+        /// [Server] Струмінь із сопла: за <paramref name="duration"/> с вилетіло <paramref name="amount"/> рідини
+        /// зі швидкістю <paramref name="velocity"/>. Краплі летять дугою, б'ються об стіни й гравців і стікають у калюжу.
+        /// </summary>
+        public void EmitStream(Vector3 origin, Vector3 velocity, float amount, float duration, float spread = 0.4f)
+        {
+            if (!ServerSide || amount <= 0f) return;
+            _sim.AddStream(origin, velocity, amount, duration, spread);
         }
 
         /// <summary>[Server] Острови (зв'язана вода) — для струму.</summary>
@@ -204,6 +254,13 @@ namespace FireDemo.Water
 
         /// <summary>[Server] Центр острова — звідки «б'є» струм.</summary>
         public Vector3 IslandCenter(int island) => ServerSide && island >= 0 && island < _sim.IslandCount ? _sim.IslandBounds(island).center : Vector3.zero;
+
+        void ApplyWaterLimit()
+        {
+            if (_sim == null) return;
+            float liters = _settings != null ? _settings.Settings.WaterLimit : GameSettings.DefaultWater;
+            _sim.Limit = Mathf.Max(1, Mathf.RoundToInt(liters / _fluid.ParticleVolume));
+        }
 
         // ================= Сервер: цикл =================
 
@@ -257,7 +314,8 @@ namespace FireDemo.Water
                 if (_fire.GetNodeState(i, out _) != FireNodeState.Burning) continue;
                 var node = _fire.NodePosition(i);
                 if (_sim.Nearest(node, _config.FireReach, _config.HeightTolerance) < 0) continue;
-                _fire.ApplyCooling(node, _config.FireReach, _config.FireCoolingPerTick);
+                _fire.ApplyCooling(node, _config.FireReach, _config.FireCoolingPerTick,
+                    _kind == FluidKind.Foam ? CoolingAgent.Foam : CoolingAgent.Water);
             }
         }
 
@@ -377,7 +435,7 @@ namespace FireDemo.Water
             }
             if (_targets.Count == 0) return;
             using var writer = FluidPacket.Build(false, _updates, _removed);
-            NetworkManager.CustomMessagingManager.SendNamedMessage(FluidPacket.MessageName, _targets, writer,
+            NetworkManager.CustomMessagingManager.SendNamedMessage(MessageName, _targets, writer,
                 NetworkDelivery.ReliableFragmentedSequenced);
         }
 
@@ -385,7 +443,7 @@ namespace FireDemo.Water
         {
             if (client == NetworkManager.ServerClientId) return;
             using var writer = FluidPacket.Build(full, _updates, _removed);
-            NetworkManager.CustomMessagingManager.SendNamedMessage(FluidPacket.MessageName, client, writer,
+            NetworkManager.CustomMessagingManager.SendNamedMessage(MessageName, client, writer,
                 NetworkDelivery.ReliableFragmentedSequenced);
         }
 
@@ -418,6 +476,10 @@ namespace FireDemo.Water
                 {
                     var v = _view[i];
                     if (v.Airborne && !p.Airborne) Landed?.Invoke(p.Position);
+                    float since = Time.time - v.ReceivedAt;
+                    v.Velocity = v.Airborne && p.Airborne && since > 1e-3f ? (p.Position - v.Received) / Mathf.Max(since, _config.SyncInterval * 0.5f) : Vector3.zero;
+                    v.Received = p.Position;
+                    v.ReceivedAt = Time.time;
                     v.Target = p.Position;
                     v.Airborne = p.Airborne;
                     v.Electrified = p.Electrified;
@@ -435,6 +497,8 @@ namespace FireDemo.Water
                         Airborne = p.Airborne,
                         Electrified = p.Electrified,
                         Size = p.Size,
+                        Received = p.Position,
+                        ReceivedAt = Time.time,
                     });
                 }
             }
@@ -453,12 +517,21 @@ namespace FireDemo.Water
             _viewIndex.Remove(id);
         }
 
+        // Вода на підлозі плавно доганяє позицію з мережі. Крапля в польоті між пакетами летить далі
+        // (швидкість з двох останніх пакетів + гравітація) — інакше струмінь у клієнта «тупцює» на 15 Гц.
         void ClientUpdate()
         {
-            float t = 1f - Mathf.Exp(-_config.ClientSmoothing * Time.deltaTime);
+            float dt = Time.deltaTime;
+            float t = 1f - Mathf.Exp(-_config.ClientSmoothing * dt);
             for (int i = 0; i < _view.Count; i++)
             {
                 var v = _view[i];
+                if (v.Airborne && v.Velocity.sqrMagnitude > 1e-6f)
+                {
+                    v.Velocity += Vector3.down * (_fluid.Gravity * dt);
+                    v.Target += v.Velocity * dt;
+                    v.Display += v.Velocity * dt;
+                }
                 v.Display = Vector3.Lerp(v.Display, v.Target, t);
                 _view[i] = v;
             }

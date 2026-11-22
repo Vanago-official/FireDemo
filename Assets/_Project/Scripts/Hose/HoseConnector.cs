@@ -218,11 +218,15 @@ namespace FireDemo.Hose
                 _fire.ReportAgent(Anchor, Anchor + Vector3.up * 3f, _config.GeyserCoolingRadius, CoolingAgent.Water);
             }
 
+            // Вода летить стовпом угору й падає дощем довкола (до GeyserSplashRadius), далі тече калюжею.
             if (_puddles != null && _config.GeyserWaterPerSecond > 0f)
             {
-                var offset = Random.insideUnitCircle * _config.GeyserSplashRadius;
-                var away = new Vector3(offset.x, 0f, offset.y);
-                _puddles.AddWater(Anchor + away, _config.GeyserWaterPerSecond * dt, away.normalized * 1.5f);
+                float up = _config.GeyserLaunchSpeed;
+                float flight = 2f * up / Mathf.Max(0.1f, _puddles.Fluid.Gravity);
+                var offset = Random.insideUnitCircle * (_config.GeyserSplashRadius / Mathf.Max(0.1f, flight));
+                var velocity = new Vector3(offset.x, up * Random.Range(0.85f, 1f), offset.y);
+                _puddles.EmitStream(Anchor + Vector3.up * 1.15f, velocity, _config.GeyserWaterPerSecond * dt, dt,
+                    _config.GeyserSplashRadius / Mathf.Max(0.1f, flight));
             }
 
             foreach (var health in Players())
@@ -239,8 +243,17 @@ namespace FireDemo.Hose
         {
             var origin = Outlet;
             var direction = _outlet != null ? _outlet.forward : transform.forward;
+            // Краплі стартують трохи попереду патрубка — не всередині колайдера гідранта.
+            var flow = new StreamFlow
+            {
+                Nozzle = origin + direction * 0.15f,
+                Velocity = direction * _config.OutletStreamSpeed,
+                Water = _config.OutletWaterPerSecond * dt,
+                Duration = dt,
+                Spread = 0.6f,
+            };
             HoseWater.Pour(_fire, _puddles, transform, origin, direction, _config.OutletRange,
-                _config.OutletCoolingRadius, _config.OutletCoolingPerSecond * dt, _config.OutletWaterPerSecond * dt);
+                _config.OutletCoolingRadius, _config.OutletCoolingPerSecond * dt, flow);
 
             foreach (var health in Players())
             {

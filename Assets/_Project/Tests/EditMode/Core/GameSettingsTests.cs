@@ -67,5 +67,22 @@ namespace FireDemo.Tests.Core
             Assert.AreEqual(GameSettings.DefaultSensitivity, s.Sensitivity);
             Assert.AreEqual(GameSettings.MaxFov, s.Fov);
         }
+
+        [Test]
+        public void WaterLimit_DefaultClampedAndRoundTrips()
+        {
+            var s = new GameSettings();
+            Assert.AreEqual(GameSettings.DefaultWater, s.WaterLimit);
+            s.WaterLimit = 5000f;
+            Assert.AreEqual(GameSettings.MaxWater, s.WaterLimit);
+            s.WaterLimit = 1f;
+            Assert.AreEqual(GameSettings.MinWater, s.WaterLimit);
+
+            var store = new MemoryStore();
+            new GameSettings { WaterLimit = 80f }.Save(store);
+            var loaded = new GameSettings();
+            loaded.Load(store);
+            Assert.AreEqual(80f, loaded.WaterLimit);
+        }
     }
 }

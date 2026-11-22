@@ -35,6 +35,15 @@ FluidVaryings FluidVert(FluidAttributes input)
     return o;
 }
 
+// Те саме, але вода піднята над підлогою за товщиною: мультяшна калюжа — опукла «подушка»,
+// піна — горб. Висота росте від половини порогу до порогу + reach і далі не більшає.
+FluidVaryings FluidVertRaised(FluidAttributes input, half height, half threshold, half reach)
+{
+    float lift = height * smoothstep(threshold * 0.5, threshold + reach, input.uv0.x);
+    input.positionOS.y += lift;
+    return FluidVert(input);
+}
+
 // Де вода: поріг товщини, край ламається дрібним шумом (не «рівно по сітці»), трохи тремтить.
 half FluidMask(float thickness, float3 positionWS, half threshold, half softness, half edgeNoise)
 {

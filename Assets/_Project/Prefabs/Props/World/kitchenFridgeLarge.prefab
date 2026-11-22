@@ -47,8 +47,8 @@ GameObject:
   - component: {fileID: 5573761993005177941}
   - component: {fileID: 2133840785664301603}
   - component: {fileID: 764754179488002214}
-  - component: {fileID: 1639787728860988409}
   - component: {fileID: 855068990387777941}
+  - component: {fileID: 1639787728860988409}
   m_Layer: 0
   m_Name: kitchenFridgeLarge
   m_TagString: Untagged
@@ -84,7 +84,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 2500078473
+  GlobalObjectIdHash: 2919912096
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -222,21 +222,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 427f3a6f5fc583f5fbea0de2babf053d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Electric.PoweredDevice
---- !u!114 &1639787728860988409
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9015439447681824272}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2b1f61a73ff23cd0fbcd25e08d7786e6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: FireDemo::FireDemo.Interaction.CarryableBody
-  ShowTopMostFoldoutHeaderGroup: 1
-  _config: {fileID: 11400000, guid: 5728235b5908a5d1aa1ada22b2f8df28, type: 2}
-  _displayName: kitchen fridge large
 --- !u!114 &855068990387777941
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -252,6 +237,21 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 08e700ae0b1001c64ab0f9171f2ef45b, type: 2}
   _playerHitScale: 1
+--- !u!114 &1639787728860988409
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9015439447681824272}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b1f61a73ff23cd0fbcd25e08d7786e6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Interaction.CarryableBody
+  ShowTopMostFoldoutHeaderGroup: 1
+  _config: {fileID: 11400000, guid: 5728235b5908a5d1aa1ada22b2f8df28, type: 2}
+  _displayName: kitchen fridge large
 --- !u!1001 &485226621267966018
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -14,7 +14,8 @@ namespace FireDemo.EditorTools
 
         public static SprayConfig Sprayer { get; private set; }
         public static SprayConfig Water { get; private set; }
-        public static SprayConfig Powder { get; private set; }
+        /// <summary>Пінний вогнегасник (асет лишився з назвою PowderExtinguisherConfig — посилання в префабах цілі).</summary>
+        public static SprayConfig Foam { get; private set; }
         public static BucketConfig Bucket { get; private set; }
 
         public static void LoadOrCreate()
@@ -29,6 +30,7 @@ namespace FireDemo.EditorTools
                 c.Refillable = true;
                 c.RefillPerSecond = 2.5f;
                 c.WaterPerSecond = 0.05f;
+                c.StreamSpeed = 5f;
                 c.ConductsElectricity = true;
             });
             // Водяний — середній, одноразовий, лишає калюжі, може вдарити струмом.
@@ -41,8 +43,8 @@ namespace FireDemo.EditorTools
                 c.WaterPerSecond = 0.4f;
                 c.ConductsElectricity = true;
             });
-            // Порошковий — трохи сильніший, заряд ±25%, без калюж і без струму.
-            Powder = LoadOrCreate<SprayConfig>("PowderExtinguisherConfig", c =>
+            // Пінний — трохи сильніший, заряд ±25%, лишає піну (рідина з частинок), без струму.
+            Foam = LoadOrCreate<SprayConfig>("PowderExtinguisherConfig", c =>
             {
                 c.Range = 6f;
                 c.CoolingRadius = 1.3f;
@@ -50,6 +52,9 @@ namespace FireDemo.EditorTools
                 c.Capacity = 10f;
                 c.CapacitySpread = 0.25f;
                 c.WaterPerSecond = 0f;
+                c.FoamPerSecond = 1.2f;
+                c.StreamSpeed = 10f;
+                c.StreamSpread = 0.6f;
                 c.ConductsElectricity = false;
             });
             // Відро — значення за замовчуванням з класу.

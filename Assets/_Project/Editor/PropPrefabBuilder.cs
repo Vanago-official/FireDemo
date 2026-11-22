@@ -74,8 +74,9 @@ namespace FireDemo.EditorTools
                 ["Sprayer"] = BuildSprayer(config),
                 ["WaterExtinguisher"] = BuildExtinguisher(config, "WaterExtinguisher", "water extinguisher",
                     SprayConfigBuilder.Water, new Color(0.3f, 0.55f, 1f)),
-                ["PowderExtinguisher"] = BuildExtinguisher(config, "PowderExtinguisher", "powder extinguisher",
-                    SprayConfigBuilder.Powder, new Color(0.95f, 0.95f, 0.9f)),
+                // Пінний вогнегасник; префаб і точки спавну лишились з назвою PowderExtinguisher.
+                ["PowderExtinguisher"] = BuildExtinguisher(config, "PowderExtinguisher", "foam extinguisher",
+                    SprayConfigBuilder.Foam, new Color(0.95f, 0.95f, 0.9f)),
                 ["Bucket"] = BuildBucket(config),
                 ["Hose"] = BuildHose(config, hoseConfig),
                 ["Axe"] = BuildAxe(config, axeConfig),
@@ -293,7 +294,7 @@ namespace FireDemo.EditorTools
             Visual(root.transform, PrimitiveType.Cube, new Vector3(0f, 0.2f, 0.02f), new Vector3(0.05f, 0.06f, 0.1f), headMat);
             Visual(root.transform, PrimitiveType.Cube, new Vector3(0f, 0.2f, 0.1f), new Vector3(0.03f, 0.03f, 0.08f), headMat);
             AddPickup(root, config, displayName);
-            var vfx = sprayConfig.WaterPerSecond > 0f ? SprayVfxBuilder.Water : SprayVfxBuilder.Powder;
+            var vfx = sprayConfig.FoamPerSecond > 0f ? SprayVfxBuilder.Foam : SprayVfxBuilder.Water;
             AddSpray(root, sprayConfig, vfx, new Vector3(0f, 0.2f, 0.15f));
             return Save(root);
         }

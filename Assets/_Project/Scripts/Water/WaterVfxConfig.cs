@@ -46,6 +46,10 @@ namespace FireDemo.Water
         [Min(0f)] public float SurfaceBulge = 0.6f;
         [Tooltip("Скільки разів на секунду перебудовується поверхня, Гц (краплі в польоті — щокадру).")]
         [Min(1f)] public float SurfaceRate = 30f;
+        [Tooltip("Розмір краплі в польоті з об'ємом 0.04 л, м (більші — пропорційно кореню кубічному з об'єму).")]
+        [Min(0.01f)] public float DropletSize = 0.05f;
+        [Tooltip("Найбільша крапля в польоті, м.")]
+        [Min(0.01f)] public float DropletMaxSize = 0.15f;
         [Tooltip("Скільки іскор над наелектризованою водою.")]
         [Range(0, 8)] public int MaxElectricSparks = 4;
 

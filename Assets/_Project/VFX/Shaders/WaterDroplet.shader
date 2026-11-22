@@ -1,19 +1,18 @@
-// Краплі води для частинок (струмінь, бризки, гейзер): кожна частинка — маленька прозора куля.
-// Середина майже прозора (видно справжнє тло, разом зі склом і вогнем), край — відбиття довкілля (френель),
-// плюс блік сонця і завжди видимий «зайчик», щоб вода читалась і в тіні.
-// Заломлення через _CameraOpaqueTexture тут навмисно немає: у ній немає прозорих об'єктів (скло, вогонь),
-// і краплі над ними темніли б; на краплях у кілька пікселів воно й так непомітне.
+// Краплі для частинок (струмінь, бризки, гейзер, краплі рідини в польоті): мультяшна кулька —
+// пласкі смуги світла й тіні, темний контур по краю, білий «зайчик» угорі зліва.
+// Той самий шейдер малює й краплі піни (інші кольори в матеріалі FoamDroplet).
 // Нормаль — півсфера з UV частинки, тож працює і для розтягнутих (Stretch) частинок.
 Shader "FireDemo/WaterDroplet"
 {
     Properties
     {
-        _Tint ("Tint", Color) = (0.82, 0.93, 1, 1)
-        _Reflectivity ("Edge reflection", Range(0, 1)) = 0.7
-        _EdgeAlpha ("Edge opacity", Range(0, 1)) = 0.9
-        _CenterAlpha ("Center opacity", Range(0, 1)) = 0.12
-        _Specular ("Sun specular", Range(0, 6)) = 2.5
-        _Glint ("View glint", Range(0, 2)) = 0.7
+        _Tint ("Body color", Color) = (0.38, 0.8, 1, 1)
+        _ShadeColor ("Shade color", Color) = (0.16, 0.52, 0.95, 1)
+        _OutlineColor ("Outline color", Color) = (0.05, 0.2, 0.45, 1)
+        _HighlightColor ("Highlight color", Color) = (1, 1, 1, 1)
+        _Outline ("Outline width (частка радіуса)", Range(0, 0.5)) = 0.16
+        _Highlight ("Highlight size", Range(0, 1)) = 0.32
+        _Alpha ("Opacity", Range(0, 1)) = 0.92
     }
     SubShader
     {
@@ -30,20 +29,17 @@ Shader "FireDemo/WaterDroplet"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_fog
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
-            #pragma multi_compile _ _REFLECTION_PROBE_BLENDING
-            #pragma multi_compile _ _REFLECTION_PROBE_BOX_PROJECTION
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            #include "WaterCommon.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Tint;
-                half _Reflectivity;
-                half _EdgeAlpha;
-                half _CenterAlpha;
-                half _Specular;
-                half _Glint;
+                half4 _ShadeColor;
+                half4 _OutlineColor;
+                half4 _HighlightColor;
+                half _Outline;
+                half _Highlight;
+                half _Alpha;
             CBUFFER_END
 
             struct Attributes
@@ -56,10 +52,9 @@ Shader "FireDemo/WaterDroplet"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
-                float3 positionWS : TEXCOORD0;
-                float2 uv : TEXCOORD1;
-                half4 color : TEXCOORD2;
-                half fog : TEXCOORD3;
+                float2 uv : TEXCOORD0;
+                half4 color : TEXCOORD1;
+                half fog : TEXCOORD2;
             };
 
             Varyings Vert(Attributes input)
@@ -67,7 +62,6 @@ Shader "FireDemo/WaterDroplet"
                 Varyings o;
                 VertexPositionInputs pos = GetVertexPositionInputs(input.positionOS.xyz);
                 o.positionCS = pos.positionCS;
-                o.positionWS = pos.positionWS;
                 o.uv = input.uv;
                 o.color = input.color;
                 o.fog = ComputeFogFactor(pos.positionCS.z);
@@ -80,26 +74,23 @@ Shader "FireDemo/WaterDroplet"
                 float r2 = dot(d, d);
                 if (r2 >= 1.0) discard;
 
-                // Півсфера в просторі камери → у світ.
+                // Півсфера в просторі камери → у світ; світло — дві смуги.
                 float3 nVS = float3(d.x, d.y, sqrt(1.0 - r2));
                 float3 n = normalize(mul((float3x3)UNITY_MATRIX_I_V, nVS));
-                float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS);
-                half fresnel = pow(1.0h - nVS.z, 2.0h);
+                Light light = GetMainLight();
+                half lit = step(0.2h, dot(n, light.direction));
+                half3 color = lerp(_ShadeColor.rgb, _Tint.rgb, lit);
+                color *= saturate(light.color * 0.55h + SampleSH(float3(0, 1, 0)) * 0.7h);
 
-                float2 screenUV = GetNormalizedScreenSpaceUV(i.positionCS);
-                float3 r = reflect(-v, n);
-                half3 env = GlossyEnvironmentReflection(r, i.positionWS, 0.05h, 1.0h, screenUV);
+                // «Зайчик» угорі зліва — чітка біла пляма.
+                float2 h = d - float2(-0.35, 0.38);
+                color = lerp(color, _HighlightColor.rgb, step(dot(h, h), _Highlight * _Highlight));
 
-                // Тіло краплі — освітлений довкіллям тінт; край — відбиття.
-                half3 body = _Tint.rgb * (SampleSH(n) * 0.6h + 0.05h);
-                half3 color = lerp(body, env, saturate(fresnel * _Reflectivity + 0.15h));
-                color += WaterSunSpecular(n, v, i.positionWS, 0.92h, _Specular);
-                // «Зайчик» угорі зліва — не залежить від сонця, яскравість — від довкілля.
-                half glint = pow(saturate(dot(nVS, normalize(float3(-0.45, 0.55, 0.7)))), 48.0h);
-                color += glint * _Glint * (0.4h + Luminance(SampleSH(n)));
+                // Контур.
+                float r = sqrt(r2);
+                color = lerp(color, _OutlineColor.rgb, step(1.0 - _Outline, r));
 
-                half edge = 1.0h - smoothstep(0.75, 1.0, r2);
-                half alpha = lerp(_CenterAlpha, _EdgeAlpha, fresnel) * edge * i.color.a;
+                half alpha = _Alpha * i.color.a * (1.0h - smoothstep(0.96, 1.0, r));
                 color *= i.color.rgb;
                 color = MixFog(color, i.fog);
                 return half4(color * alpha, alpha);

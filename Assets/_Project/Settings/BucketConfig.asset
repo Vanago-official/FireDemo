@@ -21,7 +21,7 @@ MonoBehaviour:
   PathStep: 0.05
   WaterCooling: 1.2
   WaterRadius: 1.5
-  WaterVolume: 2
+  WaterVolume: 4
   ShockExposureSeconds: 1
   SandCooling: 0.7
   SandRadius: 1.3

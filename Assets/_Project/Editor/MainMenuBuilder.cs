@@ -246,6 +246,7 @@ namespace FireDemo.EditorTools
             var (sensitivity, sensitivityValue) = SliderRow(page, "Sensitivity", "Чутливість миші");
             var (fov, fovValue) = SliderRow(page, "Fov", "Поле зору");
             var (volume, volumeValue) = SliderRow(page, "Volume", "Гучність");
+            var (water, waterValue) = SliderRow(page, "Water", "Вода на карті (хост)");
             var fullscreen = ToggleRow(page, "Fullscreen", "Повний екран");
             var shadows = ToggleRow(page, "Shadows", "Тіні");
             var vSync = ToggleRow(page, "VSync", "Вертикальна синхронізація");
@@ -259,6 +260,8 @@ namespace FireDemo.EditorTools
             Set(panel, "_fovValue", fovValue);
             Set(panel, "_volume", volume);
             Set(panel, "_volumeValue", volumeValue);
+            Set(panel, "_water", water);
+            Set(panel, "_waterValue", waterValue);
             Set(panel, "_fullscreen", fullscreen);
             Set(panel, "_shadows", shadows);
             Set(panel, "_vSync", vSync);

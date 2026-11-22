@@ -12,7 +12,7 @@ namespace FireDemo.Core
     }
 
     /// <summary>
-    /// Налаштування гравця: чутливість миші, поле зору, гучність, екран, тіні, VSync.
+    /// Налаштування гравця: чутливість миші, поле зору, гучність, екран, тіні, VSync, скільки води на карті.
     /// Чиста логіка: межі, значення за замовчуванням, читання й запис через <see cref="ISettingsStore"/>.
     /// Застосовує їх <see cref="SettingsService"/>.
     /// </summary>
@@ -21,6 +21,8 @@ namespace FireDemo.Core
         public const float MinSensitivity = 0.2f, MaxSensitivity = 3f, DefaultSensitivity = 1f;
         public const float MinFov = 50f, MaxFov = 100f, DefaultFov = 60f;
         public const float DefaultVolume = 0.8f;
+        /// <summary>Вода на карті, л: межі повзунка (діє у хоста — воду рахує сервер).</summary>
+        public const float MinWater = 20f, MaxWater = 300f, DefaultWater = 150f;
 
         const string Prefix = "settings.";
         const string SensitivityKey = Prefix + "sensitivity";
@@ -29,10 +31,12 @@ namespace FireDemo.Core
         const string FullscreenKey = Prefix + "fullscreen";
         const string ShadowsKey = Prefix + "shadows";
         const string VSyncKey = Prefix + "vsync";
+        const string WaterKey = Prefix + "maxwater";
 
         float _sensitivity = DefaultSensitivity;
         float _fov = DefaultFov;
         float _volume = DefaultVolume;
+        float _water = DefaultWater;
 
         /// <summary>Множник до чутливості миші з конфігу гравця.</summary>
         public float Sensitivity
@@ -55,6 +59,16 @@ namespace FireDemo.Core
             set => _volume = Mathf.Clamp01(value);
         }
 
+        /// <summary>
+        /// Найбільше води на карті, л (окремо для води й піни). Менше — менше частинок рідини рахує сервер:
+        /// понад ліміт нова вода доливається в наявні калюжі.
+        /// </summary>
+        public float WaterLimit
+        {
+            get => _water;
+            set => _water = Mathf.Clamp(value, MinWater, MaxWater);
+        }
+
         public bool Fullscreen { get; set; } = true;
         public bool Shadows { get; set; } = true;
         public bool VSync { get; set; } = true;
@@ -68,6 +82,7 @@ namespace FireDemo.Core
             if (store.HasKey(FullscreenKey)) Fullscreen = store.GetFloat(FullscreenKey) > 0.5f;
             if (store.HasKey(ShadowsKey)) Shadows = store.GetFloat(ShadowsKey) > 0.5f;
             if (store.HasKey(VSyncKey)) VSync = store.GetFloat(VSyncKey) > 0.5f;
+            if (store.HasKey(WaterKey)) WaterLimit = Sanitize(store.GetFloat(WaterKey), DefaultWater);
         }
 
         public void Save(ISettingsStore store)
@@ -78,6 +93,7 @@ namespace FireDemo.Core
             store.SetFloat(FullscreenKey, Fullscreen ? 1f : 0f);
             store.SetFloat(ShadowsKey, Shadows ? 1f : 0f);
             store.SetFloat(VSyncKey, VSync ? 1f : 0f);
+            store.SetFloat(WaterKey, WaterLimit);
             store.Flush();
         }
 

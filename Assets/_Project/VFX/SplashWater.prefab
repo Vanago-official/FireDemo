@@ -288,8 +288,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 0.14
-      minScalar: 0.07
+      scalar: 0.42
+      minScalar: 0.26
       maxCurve:
         serializedVersion: 2
         m_Curve:

@@ -14,13 +14,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: FireDemo::FireDemo.Water.WaterVfxConfig
   MaxSpots: 48
   MergeDistance: 0.15
-  SpotMinSize: 0.12
-  SpotMaxSize: 0.5
+  SpotMinSize: 0.18
+  SpotMaxSize: 0.7
   SpotGrowPerHit: 0.006
   SpotHoldSeconds: 6
   SpotDrySeconds: 20
   DripSpeed: 0.35
   DripLength: 3
+  SurfaceSpacing: 0.1
+  SurfaceRadius: 0.5
+  SurfaceRestThickness: 1.6
+  SurfaceThreshold: 0.45
+  SurfaceLevelHeight: 1
+  WetTrailSeconds: 25
+  SurfaceBulge: 0.9
+  SurfaceRate: 30
+  DropletSize: 0.2
+  DropletMaxSize: 0.5
+  MaxElectricSparks: 4
   ImpactsPerFrame: 12
   SplashPerImpact: 2
   SplashSpeed: 1.8

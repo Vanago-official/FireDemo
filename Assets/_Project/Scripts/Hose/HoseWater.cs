@@ -16,14 +16,30 @@ namespace FireDemo.Hose
         public CoolingResult Cooling;
     }
 
+    /// <summary>Звідки й як летить вода струменя (сопло, швидкість) — для рідини з частинок.</summary>
+    public struct StreamFlow
+    {
+        /// <summary>Сопло: звідси вилітають краплі.</summary>
+        public Vector3 Nozzle;
+        /// <summary>Швидкість крапель біля сопла, м/с (вектор).</summary>
+        public Vector3 Velocity;
+        /// <summary>Скільки води вилетіло за тік, л.</summary>
+        public float Water;
+        /// <summary>Тривалість тіку, с: краплі розкладаються по дузі за цей час.</summary>
+        public float Duration;
+        /// <summary>Розкид поперек струменя, м/с.</summary>
+        public float Spread;
+    }
+
     /// <summary>
-    /// [Server] Спільний струмінь води шланга і відкритого патрубка: промінь, охолодження першого
-    /// вогню на шляху, калюжа під точкою влучання (у водойму — без калюжі).
+    /// [Server] Спільний струмінь води шланга і відкритого патрубка: промінь (охолодження першого вогню
+    /// на шляху, куди дістав — для удару струмом) і справжня вода — краплі рідини летять із сопла дугою,
+    /// б'ються об стіни й гравців і стікають у калюжу (<see cref="PuddleSystem.EmitStream"/>).
     /// </summary>
     public static class HoseWater
     {
         public static StreamResult Pour(FireSystem fire, PuddleSystem puddles, Transform ignore,
-            Vector3 origin, Vector3 direction, float range, float coolingRadius, float cooling, float water)
+            Vector3 origin, Vector3 direction, float range, float coolingRadius, float cooling, StreamFlow flow)
         {
             var result = new StreamResult();
             result.HasHit = PhysicsQueries.RaycastIgnoring(ignore, origin, direction, range, out var hit);
@@ -31,18 +47,11 @@ namespace FireDemo.Hose
             result.Cooling = Cool(fire, origin, result.End, coolingRadius, cooling);
             if (fire != null) fire.ReportAgent(origin, result.End, coolingRadius, CoolingAgent.Water);
             result.Floor = result.End;
+            if (puddles != null) puddles.EmitStream(flow.Nozzle, flow.Velocity, flow.Water, flow.Duration, flow.Spread);
 
             if (!result.HasHit) return result;
-            if (WaterSource.Of(hit.collider) != null)
-            {
-                result.Floor = hit.point;
-                return result;
-            }
-            if (SprayTool.TryFindFloor(hit, out var floor))
-            {
-                result.Floor = floor;
-                if (water > 0f && puddles != null) puddles.AddWater(floor, water, Vector3.ProjectOnPlane(direction, Vector3.up) * 2f);
-            }
+            if (WaterSource.Of(hit.collider) != null) result.Floor = hit.point;
+            else if (SprayTool.TryFindFloor(hit, out var floor)) result.Floor = floor;
             return result;
         }
 

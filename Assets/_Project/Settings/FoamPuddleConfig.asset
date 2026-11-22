@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb9f5b1f68c0330c1b180ae8dbce5619, type: 3}
+  m_Name: FoamPuddleConfig
+  m_EditorClassIdentifier: FireDemo::FireDemo.Water.PuddleConfig
+  SimulationStep: 0.05
+  SyncInterval: 0.06666667
+  ClientSmoothing: 14
+  WaterReach: 0.35
+  HeightTolerance: 0.4
+  TickInterval: 0.2
+  FireReach: 0.5
+  FireCoolingPerTick: 2
+  PlayerPushRadius: 0.5
+  PushStrength: 0.35
+  PushMinSpeed: 0.4
+  SlipMinSpeed: 4
+  SlipChancePerSecond: 0.6
+  SlipSpeedMultiplier: 1.6
+  SlipLift: 2.5
+  SlipKnockSeconds: 1.2
+  SlipTickInterval: 0.1

@@ -289,8 +289,17 @@ namespace FireDemo.Hose
             var origin = aimed ? _context.AimOrigin : _nozzle.position;
             var direction = aimed ? _context.AimDirection : _nozzle.forward;
             var ignore = holder != null ? holder.transform : transform;
+            // Краплі — із самого наконечника (не з камери), куди б'є струмінь.
+            var flow = new StreamFlow
+            {
+                Nozzle = _nozzle.position,
+                Velocity = direction * _config.StreamSpeed,
+                Water = _config.WaterPerSecond * dt,
+                Duration = dt,
+                Spread = _config.StreamSpread,
+            };
             var stream = HoseWater.Pour(_fire, _puddles, ignore, origin, direction, _config.Range,
-                _config.CoolingRadius, _config.CoolingPerSecond * dt, _config.WaterPerSecond * dt);
+                _config.CoolingRadius, _config.CoolingPerSecond * dt, flow);
 
             if (_config.ConductsElectricity && _electric != null && health != null)
             {

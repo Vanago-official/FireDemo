@@ -58,6 +58,9 @@ namespace FireDemo.Fire
         [Tooltip("Те саме для піску (засипає).")]
         [Min(0f)] public float WetPerCoolingSand = 0.5f;
 
+        [Tooltip("Те саме для піни (накриває — найдовше не дає зайнятись знову).")]
+        [Min(0f)] public float WetPerCoolingFoam = 0.9f;
+
         [Tooltip("Найбільша вологість (у секундах висихання за DryRate 1).")]
         [Min(0.1f)] public float MaxWetness = 1f;
 
@@ -130,6 +133,7 @@ namespace FireDemo.Fire
         {
             CoolingAgent.Powder => WetPerCoolingPowder,
             CoolingAgent.Sand => WetPerCoolingSand,
+            CoolingAgent.Foam => WetPerCoolingFoam,
             _ => WetPerCoolingWater,
         };
     }

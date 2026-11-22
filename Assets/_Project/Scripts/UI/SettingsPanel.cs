@@ -17,6 +17,9 @@ namespace FireDemo.UI
         [SerializeField] Text _fovValue;
         [SerializeField] Slider _volume;
         [SerializeField] Text _volumeValue;
+        [Tooltip("Вода на карті, л (діє у хоста).")]
+        [SerializeField] Slider _water;
+        [SerializeField] Text _waterValue;
         [SerializeField] Toggle _fullscreen;
         [SerializeField] Toggle _shadows;
         [SerializeField] Toggle _vSync;
@@ -32,6 +35,13 @@ namespace FireDemo.UI
             _fov.wholeNumbers = true;
             _volume.minValue = 0f;
             _volume.maxValue = 1f;
+            if (_water != null)
+            {
+                _water.minValue = GameSettings.MinWater;
+                _water.maxValue = GameSettings.MaxWater;
+                _water.wholeNumbers = true;
+                _water.onValueChanged.AddListener(v => Change(s => s.WaterLimit = v));
+            }
 
             _sensitivity.onValueChanged.AddListener(v => Change(s => s.Sensitivity = v));
             _fov.onValueChanged.AddListener(v => Change(s => s.Fov = v));
@@ -65,6 +75,11 @@ namespace FireDemo.UI
             _sensitivityValue.text = s.Sensitivity.ToString("0.0") + "×";
             _fovValue.text = s.Fov.ToString("0") + "°";
             _volumeValue.text = Mathf.RoundToInt(s.Volume * 100f) + "%";
+            if (_water != null)
+            {
+                _water.SetValueWithoutNotify(s.WaterLimit);
+                _waterValue.text = s.WaterLimit.ToString("0") + " L";
+            }
             _refreshing = false;
         }
     }
