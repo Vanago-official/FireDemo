@@ -115,6 +115,14 @@ namespace FireDemo.Health
             Publish();
         }
 
+        /// <summary>[Server] Додати здоров'я (аптечка). true — здоров'я зросло.</summary>
+        public bool Heal(float amount)
+        {
+            if (!IsServer || !_machine.Heal(amount)) return false;
+            Publish();
+            return true;
+        }
+
         /// <summary>[Server] Збити з ніг: фізичний стан на <paramref name="seconds"/>, поштовх, далі оглушення.</summary>
         public void Knock(Vector3 impulse, float seconds)
         {

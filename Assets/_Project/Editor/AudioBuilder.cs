@@ -76,6 +76,7 @@ namespace FireDemo.EditorTools
             [SoundId.PropImpactMetal] = new Spec("prop_impact_metal", 0.6f, 0.1f, maxDistance: 25f, cooldown: 0.06f, priority: 150),
             [SoundId.GlassTinkle] = new Spec("glass_tinkle", 0.45f, 0.15f, maxDistance: 18f, cooldown: 0.025f, priority: 190),
             [SoundId.RubbleImpact] = new Spec("rubble_impact", 1f, 0.12f, maxDistance: 60f, cooldown: 0.06f, priority: 60),
+            [SoundId.CrowdMurmurLoop] = new Spec("crowd_murmur_loop", 0.7f, 0f, spatial: 0.3f, maxDistance: 60f, priority: 70),
 
             [SoundId.Footstep] = new Spec("footstep", 0.45f, 0.1f, maxDistance: 18f, cooldown: 0f, priority: 170),
             [SoundId.FootstepWet] = new Spec("footstep_wet", 0.55f, 0.1f, maxDistance: 18f, cooldown: 0f, priority: 170),
@@ -105,6 +106,37 @@ namespace FireDemo.EditorTools
             [SoundId.RoundStart] = new Spec("round_start", 0.7f, 0f, spatial: 0f, cooldown: 1f, priority: 5),
             [SoundId.RoundEnd] = new Spec("round_end", 0.7f, 0f, spatial: 0f, cooldown: 1f, priority: 5),
             [SoundId.AmbientCityLoop] = new Spec("ambient_city_loop", 0.5f, 0f, spatial: 0f, priority: 200),
+
+            // Механіки поверхів (tools/audio/synth_building.py).
+            [SoundId.LeverPull] = new Spec("lever_pull", 0.9f, 0.04f, maxDistance: 25f, cooldown: 0.3f, priority: 40),
+            [SoundId.SprinklerLoop] = new Spec("sprinkler_loop", 0.7f, 0f, maxDistance: 30f, priority: 45),
+            [SoundId.CeilingCollapse] = new Spec("ceiling_collapse", 1f, 0.05f, maxDistance: 60f, cooldown: 1f, priority: 10),
+            [SoundId.PlankPlace] = new Spec("plank_place", 0.9f, 0.08f, maxDistance: 25f, cooldown: 0.1f, priority: 70),
+            [SoundId.MedkitUse] = new Spec("medkit_use", 0.8f, 0.05f, maxDistance: 15f, cooldown: 0.3f, priority: 60),
+            [SoundId.BeamCreak] = new Spec("beam_creak", 0.8f, 0.1f, maxDistance: 25f, cooldown: 0.8f, priority: 80),
+            [SoundId.HitBlocked] = new Spec("hit_blocked", 0.8f, 0.08f, maxDistance: 20f, cooldown: 0.15f, priority: 70),
+
+            // Місія.
+            [SoundId.AllClearSiren] = new Spec("all_clear_siren", 0.8f, 0f, spatial: 0f, cooldown: 2f, priority: 5),
+            [SoundId.TapeRewind] = new Spec("tape_rewind", 0.8f, 0f, spatial: 0f, cooldown: 1f, priority: 5),
+            [SoundId.TimerTick] = new Spec("timer_tick", 0.5f, 0.02f, spatial: 0f, cooldown: 0.3f, priority: 20),
+            [SoundId.GameOverStinger] = new Spec("game_over_stinger", 0.9f, 0f, spatial: 0f, cooldown: 1f, priority: 5),
+            [SoundId.CatMeow] = new Spec("cat_meow", 0.8f, 0.1f, maxDistance: 25f, cooldown: 1.5f, priority: 60),
+
+            // Голоси (tools/audio/voices.py, Piper). Рація — 2D, без розкиду тону.
+            [SoundId.VoiceCrowdOmg] = new Spec("voice_crowd_omg", 1f, 0.06f, maxDistance: 70f, cooldown: 0.2f, priority: 15),
+            [SoundId.VoiceCrowdScream] = new Spec("voice_crowd_scream", 0.9f, 0.1f, maxDistance: 70f, cooldown: 0.1f, priority: 25),
+            [SoundId.VoiceNpcRefuse] = new Spec("voice_npc_refuse", 1f, 0.05f, maxDistance: 25f, cooldown: 1.5f, priority: 20),
+            [SoundId.VoiceNpcHurt] = new Spec("voice_npc_hurt", 1f, 0.08f, maxDistance: 22f, cooldown: 0.3f, priority: 30),
+            [SoundId.VoiceNpcFight] = new Spec("voice_npc_fight", 1f, 0.06f, maxDistance: 22f, cooldown: 0.8f, priority: 30),
+            [SoundId.VoiceRadioIntro] = new Spec("voice_radio_intro", 1f, 0f, spatial: 0f, cooldown: 1f, priority: 1),
+            [SoundId.VoiceRadioFloor2] = new Spec("voice_radio_floor2", 1f, 0f, spatial: 0f, cooldown: 1f, priority: 1),
+            [SoundId.VoiceRadioPowerCut] = new Spec("voice_radio_power_cut", 1f, 0f, spatial: 0f, cooldown: 1f, priority: 1),
+            [SoundId.VoiceRadioShaheds] = new Spec("voice_radio_shaheds", 1f, 0f, spatial: 0f, cooldown: 1f, priority: 1),
+            [SoundId.VoiceRadioHurry] = new Spec("voice_radio_hurry", 1f, 0f, spatial: 0f, cooldown: 1f, priority: 1),
+            [SoundId.VoiceRadioAllClear] = new Spec("voice_radio_all_clear", 1f, 0f, spatial: 0f, cooldown: 1f, priority: 1),
+            [SoundId.VoiceRadioGameOver] = new Spec("voice_radio_game_over", 1f, 0f, spatial: 0f, cooldown: 1f, priority: 1),
+            [SoundId.VoiceRadioCatFound] = new Spec("voice_radio_cat_found", 1f, 0f, spatial: 0f, cooldown: 1f, priority: 1),
         };
 
         [MenuItem("FireDemo/Setup/Build Audio")]
@@ -140,17 +172,21 @@ namespace FireDemo.EditorTools
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 if (AssetImporter.GetAtPath(path) is not AudioImporter importer) continue;
-                bool longClip = Path.GetFileNameWithoutExtension(path).StartsWith("ambient") ||
+                bool music = path.Contains("/Music/");
+                bool longClip = music || Path.GetFileNameWithoutExtension(path).StartsWith("ambient") ||
                                 Path.GetFileNameWithoutExtension(path) == "explosion";
                 var settings = importer.defaultSampleSettings;
-                settings.loadType = longClip ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
+                // Музика — стерео й потоком з диска (довгі треки не тримаємо в RAM).
+                settings.loadType = music ? AudioClipLoadType.Streaming
+                    : longClip ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
                 settings.compressionFormat = AudioCompressionFormat.Vorbis;
-                settings.quality = 0.6f;
-                settings.preloadAudioData = true;
-                bool changed = importer.forceToMono != true || !Same(importer.defaultSampleSettings, settings) ||
+                settings.quality = music ? 0.5f : 0.6f;
+                settings.preloadAudioData = !music;
+                bool mono = !music;
+                bool changed = importer.forceToMono != mono || !Same(importer.defaultSampleSettings, settings) ||
                                importer.loadInBackground;
                 if (!changed) continue;
-                importer.forceToMono = true;
+                importer.forceToMono = mono;
                 importer.loadInBackground = false;
                 importer.defaultSampleSettings = settings;
                 importer.SaveAndReimport();

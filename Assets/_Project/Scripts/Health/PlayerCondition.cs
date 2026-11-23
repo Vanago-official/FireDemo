@@ -57,6 +57,14 @@ namespace FireDemo.Health
             return true;
         }
 
+        /// <summary>Додати здоров'я (аптечка). Збитого (Downed) не лікує. true — здоров'я зросло.</summary>
+        public bool Heal(float amount)
+        {
+            if (amount <= 0f || IsDown || Health >= _maxHealth) return false;
+            Health = Mathf.Min(_maxHealth, Health + amount);
+            return true;
+        }
+
         /// <summary>Збити з ніг на <paramref name="seconds"/>. Збитого (Downed) не чіпає.</summary>
         public bool Knock(float seconds)
         {

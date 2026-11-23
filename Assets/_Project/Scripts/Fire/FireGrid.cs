@@ -83,6 +83,7 @@ namespace FireDemo.Fire
         readonly float[] _intensity;
         readonly float[] _wetness;
         readonly bool[] _electrical;
+        readonly bool[] _eternal;
         readonly FireNodeState[] _state;
         readonly float[] _heatGain;
         readonly sbyte[] _edgeBlocked;
@@ -107,6 +108,7 @@ namespace FireDemo.Fire
             _intensity = new float[n];
             _wetness = new float[n];
             _electrical = new bool[n];
+            _eternal = new bool[n];
             _state = new FireNodeState[n];
             _heatGain = new float[n];
             _isEdgeBlocked = isEdgeBlocked;
@@ -149,6 +151,12 @@ namespace FireDemo.Fire
         /// <summary>Електричний вузол (поруч живе джерело струму). Задає власник симуляції.</summary>
         public bool IsElectrical(int i) => _electrical[i];
         public void SetElectrical(int i, bool value) => _electrical[i] = value;
+
+        /// <summary>
+        /// Вічний вузол (група вогню): горить, не витрачаючи паливо, — гасне лише від гасіння. Прапорець переживає <see cref="Reset"/>.
+        /// </summary>
+        public bool IsEternal(int i) => _eternal[i];
+        public void SetEternal(int i, bool value) => _eternal[i] = value;
 
         float Ignition(int i) => _materials[i] != null ? _materials[i].IgnitionHeat : 1f;
 
@@ -219,6 +227,41 @@ namespace FireDemo.Fire
             return true;
         }
 
+        /// <summary>
+        /// Примусово підпалити вузол (група вогню): навіть мокрий чи нагрітий; вигорілий — з повним паливом.
+        /// Вузол, що вже горить, не чіпає. Повертає false лише для вузла без матеріалу.
+        /// </summary>
+        public bool ForceIgnite(int i, float intensity)
+        {
+            if (_maxFuel[i] <= 0f) return false;
+            if (_state[i] == FireNodeState.Burning) return true;
+            _state[i] = FireNodeState.Burning;
+            _fuel[i] = Mathf.Max(_fuel[i], _maxFuel[i] * 0.5f);
+            _wetness[i] = 0f;
+            _intensity[i] = Mathf.Clamp01(intensity);
+            _heat[i] = Ignition(i);
+            _burning.Add(i);
+            return true;
+        }
+
+        /// <summary>
+        /// Погасити вузол повністю (спринклери, пісок на всю групу): лишається холодним і мокрим (<paramref name="wetness"/>).
+        /// Повертає true, якщо вузол горів.
+        /// </summary>
+        public bool Extinguish(int i, float wetness)
+        {
+            bool wasBurning = _state[i] == FireNodeState.Burning;
+            if (wasBurning)
+            {
+                _state[i] = FireNodeState.Intact;
+                _intensity[i] = 0f;
+                _burning.Remove(i);
+            }
+            if (_state[i] == FireNodeState.Intact) _heat[i] = 0f;
+            _wetness[i] = Mathf.Min(_config.MaxWetness, Mathf.Max(_wetness[i], wetness));
+            return wasBurning;
+        }
+
         /// <summary>Крок симуляції на dt секунд.</summary>
         public void Tick(float dt)
         {
@@ -228,6 +271,9 @@ namespace FireDemo.Fire
             Array.Clear(_edgeBlocked, 0, _edgeBlocked.Length);
 
             // 1. Вогонь гріє цілих сусідів, якщо між ними нічого немає; вгору — сильніше.
+            // Без поширення (FireConfig.SpreadEnabled = false) — ніхто нікого не гріє.
+            bool spread = _config.SpreadEnabled;
+            if (spread)
             foreach (int i in _burning)
             {
                 foreach (int e in _adjacency[i])
@@ -239,6 +285,7 @@ namespace FireDemo.Fire
                     Transfer(i, j, edge.Weight);
                 }
             }
+            if (spread)
             foreach (var edge in _transient)
             {
                 if (_state[edge.A] == FireNodeState.Burning && CanReceive(edge.B)) Transfer(edge.A, edge.B, edge.Weight);
@@ -266,7 +313,7 @@ namespace FireDemo.Fire
                         }
                         _heat[i] = Mathf.Max(0f, _heat[i] + gain - _config.HeatDecay * dt);
                         Dry(i, dt);
-                        if (_heat[i] >= Ignition(i)) Ignite(i);
+                        if (spread && _heat[i] >= Ignition(i)) Ignite(i);
                         break;
 
                     default:
@@ -296,7 +343,7 @@ namespace FireDemo.Fire
             float growth = material != null ? material.Growth : 0.1f;
             _intensity[i] = _intensity[i] < cap ? Mathf.Min(cap, _intensity[i] + growth * dt) : cap;
             _intensity[i] = Mathf.Max(_intensity[i], 0.02f);
-            _fuel[i] -= _intensity[i] * dt;
+            if (!_eternal[i]) _fuel[i] -= _intensity[i] * dt;
             // Вода на вогні випаровується.
             _wetness[i] = Mathf.Max(0f, _wetness[i] - _intensity[i] * _config.Evaporation * dt);
             if (_fuel[i] <= 0f)

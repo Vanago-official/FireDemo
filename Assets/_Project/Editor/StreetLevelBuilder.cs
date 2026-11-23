@@ -15,7 +15,8 @@ namespace FireDemo.EditorTools
 {
     /// <summary>
     /// Міська локація (1 unit = 1 m): вулиця вздовж Z (дорога x −7..7, тротуари по 4 м),
-    /// 9-поверховий будинок на східному боці (x 11..31, z −15..15, план — у <c>Level/StreetLevelBuilder.Tower.cs</c>),
+    /// 5-поверховий будинок з дахом на східному боці (x 11..31, z −15..15, план — у <c>Level/StreetLevelBuilder.Tower.cs</c>,
+    /// якорі механік — у <c>Level/StreetLevelBuilder.Anchors.cs</c>),
     /// прохід (z −19..−15) у провулок за будинком (x 31..38), сусідні будинки й фонові висотки.
     /// Механіки (вогонь, щитки, розетки, крани) — на поверхах <see cref="StreetConfig.FireFloors"/>.
     /// Викликається з <see cref="M1SceneBuilder"/>; сама сцену не зберігає.
@@ -39,7 +40,7 @@ namespace FireDemo.EditorTools
         public const string WireAnchorPath = "Electric/WireAnchor";
         public const string WaterSourcesName = "WaterSources";
         public const string HoseConnectorsName = "HoseConnectors";
-        /// <summary>Точка вибуху: перед вікном фасаду на поверсі вибуху.</summary>
+        /// <summary>Точка вибуху: перед проломом фасаду 1-го поверху.</summary>
         public const string ExplosionPointPath = "Tower/ExplosionPoint";
         /// <summary>Машини в порядку приїзду (корінь — місце стоянки, forward — напрям руху).</summary>
         public static readonly string[] VehiclePaths = { "Vehicles/FireTruck", "Vehicles/Ambulance" };
@@ -57,6 +58,8 @@ namespace FireDemo.EditorTools
         // Будинок — у StreetLevelBuilder.Tower.cs. Прохід у провулок (з півдня від будинку) і провулок.
         const float PassageMinZ = -19f;
         const float AlleyMinX = TowerMaxX, AlleyMaxX = 38f, AlleyMinZ = -26f, AlleyMaxZ = 22f;
+        // Щиток будинку (головний рубильник) на задній стіні в провулку: z (x = 31.24, y = 1.5).
+        const float AlleyPanelZ = -4f;
         // Ігрова зона вздовж вулиці (далі — невидимі стіни).
         const float PlayMinZ = -32f, PlayMaxZ = 32f;
         // Квартал навколо: сусідні будинки займають z −40..40.
@@ -193,6 +196,9 @@ namespace FireDemo.EditorTools
             BuildBarriers();
             BuildCutscenePoints();
             BuildPropPoints();
+            BuildAnchors();
+            // Кроки фіч ([LevelBuildStep]): механіки поверхів, NPC, вступ тощо — у своїх файлах.
+            FeatureHooks.RunLevelSteps(new LevelBuildContext { Root = _root, Config = _config });
             CombineLevel();
             SaveMeshes();
 
@@ -545,8 +551,7 @@ namespace FireDemo.EditorTools
             // Ворота-ґрати проходу з боку вулиці відчинені — лише стовпчики.
             Box(alley, "GatePost", new Vector3(TowerMinX - 0.1f, 1.3f, PassageMinZ + 0.15f), new Vector3(0.25f, 2.6f, 0.25f), _metal);
 
-            // Сміттєві баки (пожежна драбина — на задньому фасаді будинку, див. BuildFireEscape).
-            // Модель дивиться в +x — розвертаємо лицем у провулок, спиною до стіни.
+            // Сміттєві баки. Модель дивиться в +x — розвертаємо лицем у провулок, спиною до стіни.
             WorldProp("dumpster", new Vector3(AlleyMaxX - 1.4f, 0f, -18f), 180f);
             WorldProp("dumpster", new Vector3(AlleyMaxX - 1.4f, 0f, 16f), 180f);
         }
@@ -825,70 +830,80 @@ namespace FireDemo.EditorTools
         // ---------- Територія вогню ----------
 
         /// <summary>
-        /// Зони вогню (<see cref="FireArea"/>) на кожному поверсі з вогнем: увесь поверх — підлога плану,
-        /// хол і галереї — лінолеум, без сходів, шахти й отвору атріуму. На клітинки їх ділить <see cref="FireSystem"/>;
-        /// клітинки, що потрапили в стіну, він відкидає сам.
+        /// Зони вогню (<see cref="FireArea"/>): кожен поверх з вогнем — увесь план без сходових кліток (і без дірки 4-го),
+        /// балкон 3-го поверху, дах (без будки клітки) і провулок біля щитка (синій вогонь). На клітинки їх ділить
+        /// <see cref="FireSystem"/>; клітинки, що потрапили в стіну, він відкидає сам. Де саме горить — групи вогню
+        /// (<c>Level/FireGroups</c>, <see cref="BuildAnchors"/>).
         /// </summary>
         void BuildFireAreas()
         {
             var group = Group(FireAreasName);
             float inset = _config.FireAreaInset;
             float check = WallHeight - 0.5f;
+            void Area(string name, float y, float minX, float maxX, float minZ, float maxZ, FireMaterial material, float solidCheck)
+            {
+                var go = new GameObject(name);
+                go.transform.SetParent(group, false);
+                go.transform.position = new Vector3((minX + maxX) * 0.5f, y, (minZ + maxZ) * 0.5f);
+                go.AddComponent<FireArea>().Setup(new Vector2(maxX - minX, maxZ - minZ), material, material == null, solidCheck);
+            }
+
             foreach (int floor in _config.FireFloors)
             {
                 float y = FloorBase(floor);
-                void Area(string name, float minX, float maxX, float minZ, float maxZ, FireMaterial material)
+                Area($"Floor_{floor}", y, TowerMinX + inset, TowerMaxX - inset, TowerMinZ + inset, TowerMaxZ - inset, FloorFireMaterial(PlanFor(floor)), check);
+                foreach (StairSide side in new[] { StairSide.North, StairSide.South })
                 {
-                    var go = new GameObject($"{name}_{floor}");
-                    go.transform.SetParent(group, false);
-                    go.transform.position = new Vector3((minX + maxX) * 0.5f, y, (minZ + maxZ) * 0.5f);
-                    go.AddComponent<FireArea>().Setup(new Vector2(maxX - minX, maxZ - minZ), material, material == null, check);
+                    if (floor == 1 && side == StairSide.South) continue;   // на 1-му поверсі S-клітки немає — зал
+                    Area($"NoStairs{side}_{floor}", y, StairMinX, TowerMaxX, BandMinZ(side), BandMaxZ(side), null, check);
                 }
-
-                Area("Floor", TowerMinX + inset, TowerMaxX - inset, TowerMinZ + inset, TowerMaxZ - inset, FloorFireMaterial(PlanFor(floor)));
-                Area("Hall", FrontBandX, BackBandX, SouthBandZ, ShaftMinZ, FireMaterialPresets.Linoleum);
-                Area("NoStairs", StairMinX, TowerMaxX, StairMinZ, TowerMaxZ, null);
-                Area("NoShaft", FrontBandX, StairMinX, ShaftMinZ, TowerMaxZ, null);
-                if (HasAtriumHole(floor)) Area("NoAtrium", AtriumMinX - 0.3f, AtriumMaxX + 0.3f, AtriumMinZ - 0.3f, AtriumMaxZ + 0.3f, null);
+                if (floor == HoleFloor) Area($"NoHole_{floor}", y, CorridorMinX - 0.3f, CorridorMaxX + 0.3f, HoleMinZ - 0.3f, HoleMaxZ + 0.3f, null, check);
+                if (floor == BalconyFloor)
+                    Area($"Balcony_{floor}", y, BalconyMinX + 0.1f, TowerMinX - Et * 0.5f - 0.05f, BalconyMinZ + 0.1f, BalconyMaxZ - 0.1f, FireMaterialPresets.Wood, 1f);
             }
+            // Дах (руберойд) без будки клітки й провулок біля щитка.
+            float roofY = FloorBase(_config.FloorCount + 1);
+            var roofSide = ArrivalSide(_config.FloorCount + 1);
+            Area("Roof", roofY, TowerMinX + inset, TowerMaxX - inset, TowerMinZ + inset, TowerMaxZ - inset, FireMaterialPresets.Linoleum, 1f);
+            Area("NoRoofHut", roofY, StairMinX - 0.2f, TowerMaxX, BandMinZ(roofSide) - 0.2f, BandMaxZ(roofSide) + 0.2f, null, 1f);
+            Area("Alley", 0f, AlleyMinX + 0.3f, AlleyMinX + 5f, -10f, 0f, FireMaterialPresets.Linoleum, 2.5f);
         }
 
         static FireMaterial FloorFireMaterial(FloorPlan plan) => plan switch
         {
-            FloorPlan.Office => FireMaterialPresets.Carpet,
-            FloorPlan.Hostel => FireMaterialPresets.Carpet,
-            FloorPlan.Clinic => FireMaterialPresets.Linoleum,
-            FloorPlan.Ground => FireMaterialPresets.Tile,
+            FloorPlan.Hall => FireMaterialPresets.Linoleum,
+            FloorPlan.OpenOffice => FireMaterialPresets.Carpet,
             _ => FireMaterialPresets.Parquet,
         };
 
         // ---------- Електрика ----------
 
         /// <summary>
-        /// На кожному поверсі з вогнем: щиток у холі біля ліфта, розетки біля фасаду й ззаду;
-        /// на поверсі вибуху — комп'ютер на столі в квартирі D. Опора зі щитком і дротом — у провулку.
+        /// Головний рубильник будинку — на задній стіні в провулку (<c>Anchors/Alley/Panel</c>): вимикає весь будинок.
+        /// На кожному поверсі з вогнем: щиток біля N-клітки, розетки біля фасаду й ззаду; на 2-му — комп'ютер на столі.
+        /// Опора зі щитком і дротом — у провулку: дріт лежить у зоні синього вогню перед рубильником.
         /// </summary>
         void BuildElectric()
         {
             var group = Group(ElectricGroupName);
             float it = _config.InteriorWallThickness, t = _config.ExteriorWallThickness;
             // Головний рубильник на задньому фасаді (у провулку): знеструмлює всю будівлю.
-            var main = Panel(group, "MainBreaker", new Vector3(TowerMaxX + t * 0.5f + 0.09f, 1.5f, 8.6f), Vector3.right, scale: 1.8f,
+            var main = Panel(group, "MainBreaker", new Vector3(TowerMaxX + t * 0.5f + 0.09f, 1.5f, AlleyPanelZ), Vector3.right, scale: 1.8f,
                 displayName: "main breaker");
             BuildingPower(group, main);
             foreach (int floor in _config.FireFloors)
             {
                 float y = FloorBase(floor);
                 var panel = group.Find($"Panel_{floor}").GetComponent<ElectricPanel>();
-                Socket(group, $"SocketA_{floor}", new Vector3(TowerMinX + t * 0.5f + 0.01f, y + 0.45f, -11.6f), Vector3.right, panel);
-                Socket(group, $"SocketBack_{floor}", new Vector3(TowerMaxX - t * 0.5f - 0.01f, y + 0.45f, -8f), Vector3.left, panel);
-                if (floor != _config.ExplosionFloor) continue;
-                // Стіл — меблі плану квартир (FlatsPlan), комп'ютер — на ньому.
-                Computer(group, new Vector3(28f, y + 0.77f, -4.45f), panel);
+                Socket(group, $"SocketA_{floor}", new Vector3(TowerMinX + t * 0.5f + 0.01f, y + 0.45f, -10.2f), Vector3.right, panel);
+                Socket(group, $"SocketBack_{floor}", new Vector3(TowerMaxX - t * 0.5f - 0.01f, y + 0.45f, -5f), Vector3.left, panel);
+                if (floor != 2) continue;
+                // Стіл — меблі open-space (OfficePlan), комп'ютер — на ньому.
+                Computer(group, new Vector3(27f, y + 0.77f, -5.85f), panel);
             }
 
-            // Опора в провулку: щиток біля землі, дріт звисає згори.
-            var pole = new Vector3(AlleyMaxX - 0.6f, 0f, -11f);
+            // Опора в провулку: щиток біля землі, дріт звисає згори в зону синього вогню перед рубильником.
+            var pole = AlleyPolePosition;
             Box(group, "Pole", pole + new Vector3(0f, 3f, 0f), new Vector3(0.25f, 6f, 0.25f), _leaf);
             Panel(group, "PolePanel", pole + new Vector3(-0.14f, 1.3f, 0f), Vector3.left);
             var anchor = new GameObject("WireAnchor").transform;
@@ -1028,8 +1043,9 @@ namespace FireDemo.EditorTools
         // ---------- Вода, пісок ----------
 
         /// <summary>
-        /// Кран-раковина на кухні кожного поверху з вогнем; фонтан на західному тротуарі
-        /// (проводить струм, у ньому гасне гравець); бак на даху (StreetLevelBuilder.Tower); ящик з піском у провулку.
+        /// Кран-раковина на кожному поверсі з вогнем (біля стіни N-клітки); фонтан на західному тротуарі
+        /// (проводить струм, у ньому гасне гравець); бак на даху (StreetLevelBuilder.Tower).
+        /// Купку піску з відром у провулку ставить модуль Building (<c>Anchors/Alley/Sand</c>).
         /// </summary>
         void BuildWaterSources()
         {
@@ -1056,28 +1072,14 @@ namespace FireDemo.EditorTools
             Cylinder(fountain, "Rim", new Vector3(0f, 0.25f, 0f), new Vector3(2.8f, 0.25f, 2.8f), stone, collider: true);
             Cylinder(fountain, "Water", new Vector3(0f, 0.46f, 0f), new Vector3(2.4f, 0.01f, 2.4f), water, collider: false);
             Cylinder(fountain, "Column", new Vector3(0f, 0.9f, 0f), new Vector3(0.3f, 0.45f, 0.3f), stone, collider: true);
-
-            // Ящик з піском у провулку.
-            var sandMaterial = Mat("Greybox_Sand", new Color(0.86f, 0.74f, 0.45f));
-            var sandbox = new GameObject("SandBin").transform;
-            sandbox.SetParent(group, false);
-            sandbox.position = new Vector3(AlleyMinX + 1.2f, 0f, 8f);
-            sandbox.gameObject.AddComponent<SandSource>();
-            BoxAt(sandbox, "Sand", new Vector3(0f, 0.5f, 0f), new Vector3(1.1f, 0.1f, 1.8f), sandMaterial);
-            BoxAt(sandbox, "Bin", new Vector3(0f, 0.25f, 0f), new Vector3(1.3f, 0.5f, 2f), _leaf);
         }
 
         // Де стоїть раковина на поверсі: позиція (на підлозі) і напрям до стіни за нею.
         (Vector3, Vector3) TapPlacement(int floor)
         {
-            float y = FloorBase(floor), it = _config.InteriorWallThickness, t = _config.ExteriorWallThickness;
-            return PlanFor(floor) switch
-            {
-                FloorPlan.Office => (new Vector3(19.1f, y, TowerMinZ + t * 0.5f + 0.3f), Vector3.back),
-                FloorPlan.Clinic => (new Vector3(28.5f, y, -5f + it * 0.5f + 0.3f), Vector3.back),
-                FloorPlan.Hostel => (new Vector3(13.6f, y, -5f - it * 0.5f - 0.3f), Vector3.forward),
-                _ => (new Vector3(13f, y, -5f - it * 0.5f - 0.3f), Vector3.forward),
-            };
+            float y = FloorBase(floor), it = _config.InteriorWallThickness;
+            // Біля південної стіни N-клітки (зал 1–2 поверху / задня північна кімната 3–5), правіше за щиток.
+            return (new Vector3(28.3f, y, StairNMinZ - it * 0.5f - 0.4f), Vector3.forward);
         }
 
         static Transform Source(Transform parent, string name, string displayName, Vector3 position, bool conductive,
@@ -1271,27 +1273,33 @@ namespace FireDemo.EditorTools
                 p.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             }
 
-            // Спорядження — на східному тротуарі біля пожежної машини.
-            Point("Hose", 0, new Vector3(7.8f, 0.3f, -3f), 180f);
-            Point("Hose", 1, new Vector3(7.8f, 0.3f, -0.5f), 180f);
-            Point("Axe", 0, new Vector3(8.6f, 0.3f, -5f), 90f);
-            Point("Axe", 1, new Vector3(8.6f, 0.3f, -4f), 90f);
-            Point("WaterExtinguisher", 0, new Vector3(8.4f, 0.4f, -7f));
-            Point("PowderExtinguisher", 0, new Vector3(9.1f, 0.4f, -7f));
-            Point("Sprayer", 0, new Vector3(9.8f, 0.3f, -7f));
-            Point("Bucket", 0, new Vector3(8.4f, 0.3f, -8.5f));
-            // Провулок: відро біля піску, ящики, каміння; кінець дроту — під опорою.
-            Point("Bucket", 1, new Vector3(AlleyMinX + 1.2f, 0.3f, 6.3f));
+            // Спорядження — на східному тротуарі біля пожежної машини, південніше кратера (x 6..10, z −3..3).
+            Point("Hose", 0, new Vector3(7.8f, 0.3f, -6.5f), 180f);
+            Point("Hose", 1, new Vector3(7.8f, 0.3f, -8f), 180f);
+            Point("Axe", 0, new Vector3(8.6f, 0.3f, -9.5f), 90f);
+            Point("Axe", 1, new Vector3(8.6f, 0.3f, -10.5f), 90f);
+            Point("WaterExtinguisher", 0, new Vector3(8.4f, 0.4f, -12f));
+            Point("PowderExtinguisher", 0, new Vector3(9.1f, 0.4f, -12f));
+            Point("Sprayer", 0, new Vector3(9.8f, 0.3f, -12f));
+            Point("Bucket", 0, new Vector3(8.4f, 0.3f, -13.5f));
+            // Провулок: відро біля купки піску, ящики, каміння; кінець дроту — у зоні синього вогню перед рубильником.
+            // Відро в провулку (біля піску) ставить BuildingBuilder (Bucket_5) разом з виділенням.
             Point("Crate", 0, new Vector3(34f, 0.45f, 12f));
             Point("Crate", 1, new Vector3(34.4f, 0.45f, 13.2f), 20f);
             Point("Crate", 2, new Vector3(14f, 0.45f, -17f), -10f);
             Point("Rock", 0, new Vector3(35.5f, 0.3f, 4f));
             Point("Rock", 1, new Vector3(36f, 0.3f, 4.6f));
-            Point("LiveWire", 0, new Vector3(AlleyMaxX - 1.2f, 0.2f, -12.2f));
-            // На поверсі вибуху: вогнегасник у холі, фен у квартирі C біля розетки.
-            float y = FloorBase(_config.ExplosionFloor);
-            Point("WaterExtinguisher", 1, new Vector3(18f, y + 0.4f, 9.5f));
-            Point("HairDryer", 0, new Vector3(27f, y + 0.3f, -6f));
+            Point("LiveWire", 0, AlleyWireEndPosition + Vector3.up * 0.15f);
+            // Поверх 1: сокира й порошковий вогнегасник (варіант Б для 2-го поверху), фен біля задньої розетки.
+            Point("Axe", 2, new Vector3(27.5f, 0.3f, -12.5f), 90f);
+            Point("PowderExtinguisher", 1, new Vector3(22.5f, 0.4f, 10.3f));
+            Point("HairDryer", 0, new Vector3(29.8f, 0.3f, -5.6f));
+            // Поверх 2: другий порошковий біля прибуття, водяний — біля виходу.
+            float y2 = FloorBase(2);
+            Point("PowderExtinguisher", 2, new Vector3(22.6f, y2 + 0.4f, 12.8f));
+            Point("WaterExtinguisher", 1, new Vector3(22.6f, y2 + 0.4f, -12.5f));
+            // Поверх 3: водяний вогнегасник у південному холі (для вогню на балконі).
+            Point("WaterExtinguisher", 2, new Vector3(23f, FloorBase(3) + 0.4f, -14f));
         }
 
         // ---------- Фасади: меш і текстура ----------

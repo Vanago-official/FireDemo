@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: StreetConfig
   m_EditorClassIdentifier: FireDemo.Editor::FireDemo.EditorTools.StreetConfig
   FloorHeight: 3.6
-  FloorCount: 9
+  FloorCount: 5
   SlabThickness: 0.2
   ExteriorWallThickness: 0.3
   InteriorWallThickness: 0.15
@@ -22,11 +22,8 @@ MonoBehaviour:
   WindowWidth: 1.6
   WindowSill: 0.5
   WindowHeight: 2.2
-  AtriumBottomFloor: 2
-  AtriumTopFloor: 6
-  ExplosionFloor: 5
-  FireFloors: 0200000003000000040000000500000006000000
-  FireNodeSpacing: 1.8
-  FireNodeInset: 0.6
+  ExplosionFloor: 1
+  FireFloors: 0100000002000000030000000400000005000000
+  FireAreaInset: 0.3
   BackdropLength: 220
   BackdropSeed: 7

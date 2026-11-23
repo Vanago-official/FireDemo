@@ -23,9 +23,6 @@ namespace FireDemo.EditorTools
         const string RoadKit = "Assets/ThirdParty/Kenney/CityKitRoads/Models/";
         const string NatureKit = "Assets/ThirdParty/Kenney/NatureKit/Models/";
 
-        // Вікна фасаду з балконами (індекси як у FrontWindowZ) — на поверхах від 3-го.
-        static readonly int[] BalconyWindows = { 4, 10 };
-
         Material _cornice, _windowTrim, _awningRed, _awningGreen, _treeSoil, _wood, _kioskMat, _busStopMat, _meterMat,
             _drainMat, _sidewalkTiles;
         Material _roomWall;
@@ -53,19 +50,15 @@ namespace FireDemo.EditorTools
 
         Material FloorMaterial(FloorPlan plan) => plan switch
         {
-            FloorPlan.Ground => Mat("Tower_FloorStone", new Color(0.55f, 0.53f, 0.5f), 0.4f),
-            FloorPlan.Office => Mat("Tower_FloorCarpet", new Color(0.36f, 0.38f, 0.42f)),
-            FloorPlan.Clinic => Mat("Tower_FloorTile", new Color(0.78f, 0.8f, 0.78f), 0.5f),
-            FloorPlan.Studio => Mat("Tower_FloorConcrete", new Color(0.5f, 0.5f, 0.49f)),
+            FloorPlan.Hall => Mat("Tower_FloorStone", new Color(0.55f, 0.53f, 0.5f), 0.4f),
+            FloorPlan.OpenOffice => Mat("Tower_FloorCarpet", new Color(0.36f, 0.38f, 0.42f)),
             _ => Mat("Tower_FloorWood", new Color(0.52f, 0.37f, 0.24f), 0.3f),
         };
 
         Material WallMaterial(FloorPlan plan) => plan switch
         {
-            FloorPlan.Office => Mat("Tower_WallOffice", new Color(0.82f, 0.83f, 0.84f)),
-            FloorPlan.Clinic => Mat("Tower_WallClinic", new Color(0.8f, 0.88f, 0.86f)),
-            FloorPlan.Hostel => Mat("Tower_WallHostel", new Color(0.88f, 0.82f, 0.62f)),
-            FloorPlan.Studio => Mat("Tower_WallStudio", new Color(0.68f, 0.66f, 0.64f)),
+            FloorPlan.Hall => Mat("Tower_WallStudio", new Color(0.68f, 0.66f, 0.64f)),
+            FloorPlan.OpenOffice => Mat("Tower_WallOffice", new Color(0.82f, 0.83f, 0.84f)),
             _ => Mat("Tower_WallFlat", new Color(0.86f, 0.8f, 0.72f)),
         };
 
@@ -79,19 +72,26 @@ namespace FireDemo.EditorTools
             float length = TowerMaxZ - TowerMinZ + Et, width = TowerMaxX - TowerMinX + Et;
             float roofY = FloorBase(_config.FloorCount + 1);
 
-            // Міжповерхові карнизи (ззаду — нижче, щоб не стирчали над решіткою драбини).
+            // Міжповерхові карнизи; на висоті 2-го поверху над проломом (z −5..5) карниза немає.
             for (int floor = 2; floor <= _config.FloorCount; floor++)
             {
                 float y = FloorBase(floor);
-                Box(g, "Cornice", new Vector3(front - 0.12f, y, 0f), new Vector3(0.24f, 0.22f, length), _cornice, collider: false);
+                if (floor <= BreachTopFloor)
+                {
+                    FrontStrip(g, "Cornice", front - 0.12f, y, 0.24f, 0.22f);
+                }
+                else
+                {
+                    Box(g, "Cornice", new Vector3(front - 0.12f, y, 0f), new Vector3(0.24f, 0.22f, length), _cornice, collider: false);
+                }
                 Box(g, "Cornice", new Vector3((TowerMinX + TowerMaxX) * 0.5f, y, south - 0.12f), new Vector3(width, 0.22f, 0.24f), _cornice, collider: false);
                 Box(g, "Cornice", new Vector3(back + 0.1f, y - 0.25f, 0f), new Vector3(0.2f, 0.18f, length), _cornice, collider: false);
             }
-            // Вінцевий карниз і цоколь.
+            // Вінцевий карниз і цоколь (цоколь і пояс вітрин — обабіч пролому).
             Box(g, "TopCornice", new Vector3(front - 0.3f, roofY + 0.85f, 0f), new Vector3(0.6f, 0.5f, length + 0.6f), _cornice, collider: false);
             Box(g, "TopCornice", new Vector3((TowerMinX + TowerMaxX) * 0.5f, roofY + 0.85f, south - 0.3f), new Vector3(width + 0.6f, 0.5f, 0.6f), _cornice, collider: false);
-            Box(g, "Plinth", new Vector3(front - 0.05f, 0.2f, 0f), new Vector3(0.1f, 0.4f, length), _dark, collider: false);
-            Box(g, "StoreBand", new Vector3(front - 0.08f, 3.25f, 0f), new Vector3(0.16f, 0.7f, length), _cornice, collider: false);
+            FrontStrip(g, "Plinth", front - 0.05f, 0.2f, 0.1f, 0.4f, _dark);
+            FrontStrip(g, "StoreBand", front - 0.08f, 3.25f, 0.16f, 0.7f);
 
             // Підвіконня і перемички вікон 2+ поверхів.
             for (int floor = 2; floor <= _config.FloorCount; floor++)
@@ -100,30 +100,21 @@ namespace FireDemo.EditorTools
                 float sill = y + _config.WindowSill, head = sill + _config.WindowHeight;
                 for (int i = 0; i < 12; i++)
                 {
+                    if (!HasFrontWindow(floor, i)) continue;
                     float z = FrontWindowZ(i);
-                    // Підвіконня й перемичка вікна вибуху — шматки фасаду (BuildBlastBreach).
-                    if (floor == _config.ExplosionFloor && i == BlastWindowIndex) continue;
                     Box(g, "Sill", new Vector3(front - 0.12f, sill - 0.04f, z), new Vector3(0.24f, 0.08f, _config.WindowWidth + 0.3f), _windowTrim, collider: false);
                     Box(g, "Lintel", new Vector3(front - 0.05f, head + 0.08f, z), new Vector3(0.1f, 0.16f, _config.WindowWidth + 0.2f), _windowTrim, collider: false);
                 }
-                foreach (float x in new[] { 13.75f, 19f, 23f, 28.25f })
+                foreach (float x in SouthWindowsX(floor))
                     Box(g, "Sill", new Vector3(x, sill - 0.04f, south - 0.12f), new Vector3(_config.WindowWidth + 0.3f, 0.08f, 0.24f), _windowTrim, collider: false);
-                for (int i = 0; i < 9; i++)
-                {
-                    float z = FrontWindowZ(i);
-                    if (Mathf.Approximately(z, EscapeDoorZ)) continue;
-                    Box(g, "Sill", new Vector3(back + 0.1f, sill - 0.04f, z), new Vector3(0.2f, 0.08f, _config.WindowWidth + 0.3f), _windowTrim, collider: false);
-                }
-
-                // Балкони (з 3-го поверху): плита, ґрати, колайдери — можна вилізти через вікно.
-                if (floor >= 3)
-                    foreach (int i in BalconyWindows) Balcony(g, front, y, FrontWindowZ(i));
+                foreach (int i in BackWindows(floor))
+                    Box(g, "Sill", new Vector3(back + 0.1f, sill - 0.04f, FrontWindowZ(i)), new Vector3(0.2f, 0.08f, _config.WindowWidth + 0.3f), _windowTrim, collider: false);
 
                 // Кондиціонери під кількома вікнами (детерміновано за поверхом).
                 for (int k = 0; k < 2; k++)
                 {
                     int i = (floor * 5 + k * 7) % 12;
-                    if (System.Array.IndexOf(BalconyWindows, i) >= 0 || (i == BlastWindowIndex && floor == _config.ExplosionFloor)) continue;
+                    if (!HasFrontWindow(floor, i) || (floor == BalconyFloor && FrontWindowZ(i) > BalconyMinZ && FrontWindowZ(i) < BalconyMaxZ)) continue;
                     var c = new Vector3(front - 0.3f, y + _config.WindowSill - 0.35f, FrontWindowZ(i));
                     Box(g, "WallAc", c, new Vector3(0.5f, 0.55f, 0.8f), _acUnit, collider: false);
                     Box(g, "WallAcGrille", c + new Vector3(-0.26f, 0f, 0f), new Vector3(0.02f, 0.4f, 0.6f), _dark, collider: false);
@@ -134,43 +125,28 @@ namespace FireDemo.EditorTools
             foreach (float z in new[] { TowerMinZ - 0.05f, TowerMaxZ - 0.3f })
                 Cylinder(g, "Drainpipe", new Vector3(front - 0.15f, roofY * 0.5f, z), new Vector3(0.14f, roofY * 0.5f, 0.14f), _metal, collider: false);
 
-            // Козирок над головним входом і табличка з номером.
-            Box(g, "EntranceCanopy", new Vector3(front - 0.9f, 2.95f, 0f), new Vector3(1.8f, 0.15f, 3.4f), _metal, collider: false);
-            foreach (float z in new[] { -1.5f, 1.5f })
-                Box(g, "CanopyRod", new Vector3(front - 0.9f, 3.5f, z), new Vector3(0.04f, 1.1f, 0.04f), _metal, collider: false,
-                    rotation: Quaternion.Euler(0f, 0f, -55f));
-            Box(g, "HouseNumber", new Vector3(front - 0.02f, 2.7f, 1.6f), new Vector3(0.03f, 0.3f, 0.4f), _signWhite, collider: false);
+            // Козирки над дверима магазину (z −9 і 9) і табличка з номером.
+            foreach (float dz in new[] { -9f, 9f })
+            {
+                Box(g, "EntranceCanopy", new Vector3(front - 0.9f, 2.95f, dz), new Vector3(1.8f, 0.15f, 2.4f), _metal, collider: false);
+                foreach (float z in new[] { dz - 1f, dz + 1f })
+                    Box(g, "CanopyRod", new Vector3(front - 0.9f, 3.5f, z), new Vector3(0.04f, 1.1f, 0.04f), _metal, collider: false,
+                        rotation: Quaternion.Euler(0f, 0f, -55f));
+            }
+            Box(g, "HouseNumber", new Vector3(front - 0.02f, 2.7f, 10.6f), new Vector3(0.03f, 0.3f, 0.4f), _signWhite, collider: false);
 
-            // Маркізи над вітринами мінімаркету й кав'ярні.
-            Awning(g, front, -10.25f, 8.5f, _awningGreen);
-            Awning(g, front, 7.25f, 9f, _awningRed);
+            // Маркізи над вітринами (обабіч пролому).
+            Awning(g, front, -12.5f, 4f, _awningGreen);
+            Awning(g, front, 12.5f, 4f, _awningRed);
         }
 
-        void Balcony(Transform g, float face, float y, float z)
+        /// <summary>Горизонтальна смуга по фасаду (x = <paramref name="x"/>) з розривом на пролом z −5..5.</summary>
+        void FrontStrip(Transform g, string name, float x, float y, float depth, float height, Material material = null)
         {
-            const float depth = 1.2f, half = 1.3f;
-            float x = face - depth * 0.5f;
-            Box(g, "BalconySlab", new Vector3(x, y - 0.06f, z), new Vector3(depth, 0.12f, half * 2f), _cornice);
-            // Огородження: колайдер — суцільна коробка, візуал — поручень і прути.
-            var rails = new[]
-            {
-                (new Vector3(face - depth, y + 0.55f, z), new Vector3(0.04f, 1.1f, half * 2f)),
-                (new Vector3(x, y + 0.55f, z - half), new Vector3(depth, 1.1f, 0.04f)),
-                (new Vector3(x, y + 0.55f, z + half), new Vector3(depth, 1.1f, 0.04f)),
-            };
-            foreach (var (center, size) in rails)
-            {
-                var rail = new GameObject("BalconyRail");
-                rail.transform.SetParent(g, false);
-                rail.transform.position = center;
-                rail.AddComponent<BoxCollider>().size = size;
-                rail.isStatic = true;
-                Box(g, "BalconyRailTop", center + Vector3.up * 0.55f, new Vector3(Mathf.Max(size.x, 0.06f), 0.05f, Mathf.Max(size.z, 0.06f)), _escapeMetal, collider: false);
-                bool alongZ = size.z > size.x;
-                float len = alongZ ? size.z : size.x;
-                for (float d = -len * 0.5f + 0.12f; d <= len * 0.5f - 0.1f; d += 0.18f)
-                    Box(g, "BalconyBar", center + (alongZ ? new Vector3(0f, 0f, d) : new Vector3(d, 0f, 0f)), new Vector3(0.025f, 1.1f, 0.025f), _escapeMetal, collider: false);
-            }
+            var m = material != null ? material : _cornice;
+            float south = TowerMinZ - Et * 0.5f, north = TowerMaxZ + Et * 0.5f;
+            Box(g, name, new Vector3(x, y, (south + BreachMinZ) * 0.5f), new Vector3(depth, height, BreachMinZ - south), m, collider: false);
+            Box(g, name, new Vector3(x, y, (BreachMaxZ + north) * 0.5f), new Vector3(depth, height, north - BreachMaxZ), m, collider: false);
         }
 
         // Похила маркіза з фалдою; без колайдера.
@@ -219,19 +195,23 @@ namespace FireDemo.EditorTools
             {
                 float y = FloorBase(floor), ceiling = y + WallHeight - 0.06f;
                 bases[floor - 1] = y;
-                var panelPosition = new Vector3(StairMinX - it * 0.5f - 0.01f, y + 1.4f, 7f);
-                var panel = Panel(group, $"Panel_{floor}", panelPosition, Vector3.left, upstream: main, displayName: "floor power");
+                // Щиток поверху — на південному боці стіни N-клітки (z = 11), у залі / задній північній кімнаті.
+                var panelPosition = new Vector3(25.5f, y + 1.4f, StairNMinZ - it * 0.5f - 0.01f);
+                var panel = Panel(group, $"Panel_{floor}", panelPosition, Vector3.back, upstream: main, displayName: "floor power");
                 panels[floor - 1] = panel;
 
                 // Від щитка вгору до стелі, далі мережа каналів.
-                Box(group, "ConduitRiser", new Vector3(panelPosition.x - 0.05f, (y + 1.65f + ceiling) * 0.5f, 7f),
+                float pz = panelPosition.z - 0.05f;
+                Box(group, "ConduitRiser", new Vector3(panelPosition.x, (y + 1.65f + ceiling) * 0.5f, pz),
                     new Vector3(0.06f, ceiling - y - 1.65f, 0.06f), conduit, collider: false, castShadows: false);
-                float fx = FrontBandX + 0.35f, bx = BackBandX - 0.35f;
-                Run(new Vector3(panelPosition.x - 0.05f, ceiling, 7f), new Vector3(panelPosition.x - 0.05f, ceiling, CoreMinZ));
-                Run(new Vector3(fx, ceiling, CoreMinZ), new Vector3(bx, ceiling, CoreMinZ));
-                Run(new Vector3(fx, ceiling, TowerMinZ + 1f), new Vector3(fx, ceiling, TowerMaxZ - 1f));
-                Run(new Vector3(bx, ceiling, TowerMinZ + 1f), new Vector3(bx, ceiling, StairMinZ - 0.5f));
-                Run(new Vector3(fx, ceiling, SouthBandZ + 0.35f), new Vector3(bx, ceiling, SouthBandZ + 0.35f));
+                // Канали: уздовж стіни N-клітки до коридору, уздовж коридору (x 20.5), поперек біля фасаду й ззаду.
+                float cx = (CorridorMinX + CorridorMaxX) * 0.5f, fx = TowerMinX + 1f, bx = 30f;
+                Run(new Vector3(panelPosition.x, ceiling, pz), new Vector3(cx, ceiling, pz));
+                Run(new Vector3(cx, ceiling, pz), new Vector3(cx, ceiling, StairSMaxZ + 0.35f));
+                Run(new Vector3(fx, ceiling, -6f), new Vector3(cx, ceiling, -6f));
+                Run(new Vector3(fx, ceiling, 6f), new Vector3(cx, ceiling, 6f));
+                Run(new Vector3(cx, ceiling, -6f), new Vector3(bx, ceiling, -6f));
+                Run(new Vector3(cx, ceiling, 6f), new Vector3(bx, ceiling, 6f));
 
                 void Run(Vector3 a, Vector3 b)
                 {
@@ -272,9 +252,9 @@ namespace FireDemo.EditorTools
 
             // Стояк від рубильника по задньому фасаду до даху + табличка над рубильником.
             float back = TowerMaxX + _config.ExteriorWallThickness * 0.5f;
-            Box(group, "MainRiser", new Vector3(back + 0.08f, (2.2f + FloorBase(floors) + WallHeight) * 0.5f, 8.6f),
+            Box(group, "MainRiser", new Vector3(back + 0.08f, (2.2f + FloorBase(floors) + WallHeight) * 0.5f, AlleyPanelZ),
                 new Vector3(0.1f, FloorBase(floors) + WallHeight - 2.2f, 0.1f), _metal, collider: false, castShadows: false);
-            Box(group, "MainSign", new Vector3(back + 0.04f, 2.55f, 8.6f), new Vector3(0.02f, 0.3f, 0.7f),
+            Box(group, "MainSign", new Vector3(back + 0.04f, 2.55f, AlleyPanelZ), new Vector3(0.02f, 0.3f, 0.7f),
                 Mat("Street_HazardYellow", new Color(0.9f, 0.75f, 0.1f)), collider: false, castShadows: false);
 
             var wiring = group.gameObject.AddComponent<BuildingWiring>();
@@ -473,11 +453,12 @@ namespace FireDemo.EditorTools
         }
 
         /// <summary>Радіатори під вікнами фасаду на поверхах з вогнем.</summary>
-        void Radiators(Transform group, float y)
+        void Radiators(Transform group, float y, int floor)
         {
             float x = TowerMinX + Et * 0.5f + 0.06f;
             for (int i = 0; i < 12; i++)
-                Box(group, "Radiator", new Vector3(x, y + 0.27f, FrontWindowZ(i)), new Vector3(0.1f, 0.36f, 1.1f), _acUnit, collider: false, castShadows: false);
+                if (floor > 1 && HasFrontWindow(floor, i))
+                    Box(group, "Radiator", new Vector3(x, y + 0.27f, FrontWindowZ(i)), new Vector3(0.1f, 0.36f, 1.1f), _acUnit, collider: false, castShadows: false);
         }
 
         // ---------- Вулиця ----------

@@ -5,9 +5,9 @@ using UnityEngine.Rendering;
 namespace FireDemo.Scenario
 {
     /// <summary>
-    /// Локальна анімація вибуху за <see cref="BlastSequence"/>: пом'яті клуби вогню з контуром, що кипять (основна куля,
-    /// клапті, вторинні вибухи з сусідніх вікон), гострі язики полум'я, палаючі уламки з димними хвостами, темна шапка
-    /// диму і кільце ударної хвилі. Вік вибуху — з <see cref="ScenarioBeats.BlastAge"/>, тож у повторі катсцени все
+    /// Локальна анімація вибуху за <see cref="BlastSequence"/>: мультяшний гриб з пом'ятих клубів з контуром (ядро,
+    /// спідниця по землі, ніжка, кільце-шапка; вторинні вибухи з сусідніх вікон), гострі язики полум'я, палаючі уламки
+    /// з димними хвостами, темна хмара диму, що розвіюється, і кільце ударної хвилі по землі. Вік вибуху — з <see cref="ScenarioBeats.BlastAge"/>, тож у повторі катсцени все
     /// сповільнене. Нічого не синхронізує. Меші й об'єкти створює сам у Awake (дочірні до себе).
     /// Рамка — точка вибуху (z — назовні від стіни).
     /// </summary>
@@ -205,7 +205,7 @@ namespace FireDemo.Scenario
             if (_director == null || _director.Config == null || _director.ExplosionPoint == null) return;
             var config = _director.Config;
             float age = ScenarioBeats.BlastAge(_director.Frame, config, out _);
-            float maxAge = Mathf.Max(config.FireballLifetime * 1.3f + 1f, config.CapDelay + config.CapLifetime + 1f);
+            float maxAge = Mathf.Max(config.FireballLifetime * 1.5f + 1f, config.CapDelay + config.CapLifetime + 1.5f);
             bool show = age >= 0f && age < maxAge;
             SetVisible(show);
             if (!show) return;
@@ -218,7 +218,9 @@ namespace FireDemo.Scenario
             if (_ringRenderer.enabled != ring) _ringRenderer.enabled = ring;
             if (ring)
             {
-                _ring.localPosition = new Vector3(0f, 0f, 0.35f);
+                // Кільце пилу по землі (площина кільця xy → горизонталь).
+                _ring.localPosition = new Vector3(0f, -BlastSequence.ImpactHeight + 0.15f, config.MushroomOutset);
+                _ring.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 _ring.localScale = Vector3.one * radius;
                 UpdateRing(1f, 0.04f + 0.22f * thickness);
             }
@@ -270,7 +272,9 @@ namespace FireDemo.Scenario
                     view.Body.localPosition = origin + puff.Offset;
                     view.Body.localRotation = puff.Rotation;
                     view.Body.localScale = puff.Stretch * puff.Size;
-                    color = view.Kind == Kind.Cap ? config.CapColor : config.FireballColor.Evaluate(puff.Cool);
+                    // Хмара — темний дим; клуби гриба: вогонь → дим, а остиглі — тягнуться до кольору хмари.
+                    color = view.Kind == Kind.Cap ? config.CapColor
+                        : Color.Lerp(config.FireballColor.Evaluate(puff.Cool), config.CapColor, Mathf.InverseLerp(0.85f, 1f, puff.Cool) * 0.6f);
                     break;
                 }
             }

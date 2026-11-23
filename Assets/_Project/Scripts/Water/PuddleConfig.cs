@@ -42,17 +42,23 @@ namespace FireDemo.Water
         [Min(0f)] public float PushMinSpeed = 0.4f;
 
         [Header("Підсковзнутися на калюжі")]
-        [Tooltip("Ковзає лише той, хто біжить швидше за це, м/с.")]
-        [Min(0f)] public float SlipMinSpeed = 5.5f;
-        [Tooltip("Шанс підсковзнутися за секунду бігу по калюжі (0.15 — у середньому раз на ~7 с).")]
-        [Range(0f, 5f)] public float SlipChancePerSecond = 0.15f;
-        [Tooltip("Швидкість, з якою несе вперед: множник до швидкості бігу.")]
-        [Min(0f)] public float SlipSpeedMultiplier = 1.4f;
         [Tooltip("Ноги вгору — підкидання, м/с.")]
         [Min(0f)] public float SlipLift = 2.5f;
         [Tooltip("Скільки лежить після падіння, с.")]
         [Min(0.1f)] public float SlipKnockSeconds = 1.2f;
         [Tooltip("Як часто сервер перевіряє гравців у калюжах, с.")]
         [Min(0.02f)] public float SlipTickInterval = 0.1f;
+
+        [Header("Підсковзнутися: вхід у калюжу / піну")]
+        [Tooltip("Шанс підсковзнутися, ступивши в калюжу чи піну на ходу (перевірка один раз на вхід; знову — після виходу).")]
+        [Range(0f, 1f)] public float SlipEntryChance = 0.75f;
+        [Tooltip("Ковзає на вході той, хто йде швидше за це, м/с (хода — так, стояти на місці — ні).")]
+        [Min(0f)] public float SlipEntryMinSpeed = 2f;
+        [Tooltip("Ривок: множник до горизонтальної швидкості в мить підсковзування.")]
+        [Min(1f)] public float SlipBoostMultiplier = 2f;
+        [Tooltip("Ривок: добавка швидкості в напрямку руху, м/с.")]
+        [Min(0f)] public float SlipBoostAdd = 4f;
+        [Tooltip("Швидкість, з якою розлітаються предмети з рук і слотів, м/с.")]
+        [Min(0f)] public float SlipDropSpeed = 3.5f;
     }
 }

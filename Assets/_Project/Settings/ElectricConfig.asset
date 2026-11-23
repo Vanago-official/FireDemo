@@ -28,4 +28,8 @@ MonoBehaviour:
   WireLength: 8
   WireStiffness: 0.75
   WirePullAcceleration: 25
+  DevicePlugRange: 1.5
+  WireFireRadius: 1.2
+  WireIgniteChancePerSecond: 0
+  WireSpreadDistance: 3
   TickInterval: 0.2

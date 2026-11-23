@@ -38,6 +38,10 @@ namespace FireDemo.Electric
 
         // Сервер
         readonly List<Vector3> _sources = new();
+        /// <summary>Джерела, що б'ють струмом через воду, але не роблять вогонь електричним (обірвані дроти на підлозі).</summary>
+        readonly List<Vector3> _waterOnlySources = new();
+        /// <summary>Джерела фіч, що роблять вогонь електричним навіть без <see cref="ElectricConfig.HouseholdElectricalFire"/>.</summary>
+        readonly List<Vector3> _featureFireSources = new();
         readonly List<WaterConduction.Body> _bodies = new();
         bool[] _live = new bool[0];
         bool[] _liveIslands = new bool[0];
@@ -167,6 +171,8 @@ namespace FireDemo.Electric
         void CollectSources()
         {
             _sources.Clear();
+            _waterOnlySources.Clear();
+            _featureFireSources.Clear();
             foreach (var computer in _computers)
             {
                 if (computer != null && computer.IsLive) _sources.Add(computer.transform.position);
@@ -187,6 +193,18 @@ namespace FireDemo.Electric
                     if (_building == null || !device.IsPlugged(_config.DevicePlugRange)) continue;
                     var panel = _building.PanelAt(device.Home);
                     if (panel != null && panel.IsPowered) _sources.Add(device.transform.position + Vector3.up * 0.3f);
+                    continue;
+                }
+                // Джерела фіч (обірвані дроти тощо).
+                if (obj.TryGetComponent<IElectricSource>(out var extra))
+                {
+                    if (extra.IsLive)
+                    {
+                        int from = _sources.Count;
+                        extra.CollectPoints(extra.ElectrifiesFire ? _sources : _waterOnlySources);
+                        if (extra.ElectrifiesFire)
+                            for (int k = from; k < _sources.Count; k++) _featureFireSources.Add(_sources[k]);
+                    }
                     continue;
                 }
                 if (!obj.TryGetComponent<LiveWire>(out var wire)) continue;
@@ -219,8 +237,9 @@ namespace FireDemo.Electric
             }
 
             float margin = _config.SourceInPuddleMargin;
-            foreach (var source in _sources)
+            for (int n = 0; n < _sources.Count + _waterOnlySources.Count; n++)
             {
+                var source = n < _sources.Count ? _sources[n] : _waterOnlySources[n - _sources.Count];
                 int island = _puddles != null ? _puddles.IslandAt(source, margin) : -1;
                 if (island >= 0 && island < islandCount) _liveIslands[island] = true;
                 for (int i = 0; i < bodyCount; i++)
@@ -285,7 +304,8 @@ namespace FireDemo.Electric
                 }
                 var node = _fire.NodePosition(i);
                 bool electrical = false;
-                foreach (var source in _sources)
+                bool household = _config.HouseholdElectricalFire;
+                foreach (var source in household ? _sources : _featureFireSources)
                 {
                     if ((source - node).sqrMagnitude <= sqr)
                     {
@@ -293,10 +313,10 @@ namespace FireDemo.Electric
                         break;
                     }
                 }
-                if (!electrical) electrical = NearLiveWiring(node, out _, out _);
+                if (!electrical && household) electrical = NearLiveWiring(node, out _, out _);
                 _fire.SetElectrical(i, electrical);
             }
-            SpreadAlongWiring();
+            if (_config.HouseholdElectricalFire) SpreadAlongWiring();
         }
 
         /// <summary>Чи точка на поверсі з проводкою під струмом і близько до неї (по горизонталі).</summary>

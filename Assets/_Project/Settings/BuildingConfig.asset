@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17306486c8bf9b00ead0769310fd88e0, type: 3}
+  m_Name: BuildingConfig
+  m_EditorClassIdentifier: FireDemo::FireDemo.Building.BuildingConfig
+  SprinklerDelay: 2
+  SprinklerDuration: 9
+  SprinklerWaterPerSecond: 0.45
+  SprinklerDropSpeed: 3
+  SprinklerCoolingPerSecond: 2.5
+  SprinklerCoolingStep: 2
+  SprinklerTick: 0.25
+  CollapseFallSeconds: 1.1
+  RubbleHits: 2
+  CollapseKnockImpulse: 6
+  CollapseKnockSeconds: 1.2
+  BeamHoldReach: 3.2
+  BeamLift: 0.25
+  DoorHits: 4
+  BeamFallImpulse: 5
+  BeamFallSeconds: 1.5
+  CoopPlankPruneDelay: 1.5
+  MedkitHeal: 60
+  CoopHydrantBurstDelay: 1.5
+  PowerCutRadioDelay: 0.8

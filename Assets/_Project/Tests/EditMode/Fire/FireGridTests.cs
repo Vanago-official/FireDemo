@@ -15,6 +15,8 @@ namespace FireDemo.Tests.Fire
         public void SetUp()
         {
             _config = ScriptableObject.CreateInstance<FireConfig>();
+            // Ці тести — про поширення (у грі воно вимкнене, див. FireGroupTests).
+            _config.SpreadEnabled = true;
             _config.StartIntensity = 0.5f;
             _config.BurnoutFraction = 0.25f;
             _config.SpreadHeat = 1f;

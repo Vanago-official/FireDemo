@@ -1,0 +1,160 @@
+using System.Collections.Generic;
+using FireDemo.Axe;
+using FireDemo.Core;
+using FireDemo.Health;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace FireDemo.Building
+{
+    /// <summary>
+    /// Обвал стелі в коридорі: щойно гравець уперше заходить у тригер (прибуття на поверх) — катсцена,
+    /// дошки й балки падають зі стелі й перекривають коридор. Кожна дошка завалу — окремий <see cref="Breakable"/>
+    /// (рубати сокирою по одній); поки ціла хоч одна — прохід закритий колайдером-заглушкою.
+    /// Кооп: над завалом просіла <see cref="SaggingBeam"/> — дошки рубаються, лише поки хтось її тримає.
+    /// Стан — час обвалу (серверний); падіння уламків кожна машина анімує сама (<see cref="RubbleBoard"/>).
+    /// </summary>
+    public sealed class CeilingCollapse : NetworkBehaviour
+    {
+        [SerializeField] BuildingConfig _config;
+        [SerializeField, Min(1)] int _floor = 3;
+        [SerializeField] string _cutsceneId = "collapse_f3";
+        [Tooltip("Кути тригера (де гравець викликає обвал).")]
+        [SerializeField] Transform _triggerMin, _triggerMax;
+        [Tooltip("Кути зони завалу (гравців звідти відкидає).")]
+        [SerializeField] Transform _rubbleMin, _rubbleMax;
+        [SerializeField] Breakable[] _boards = new Breakable[0];
+        [Tooltip("Заглушка проходу: увімкнена, поки після обвалу ціла хоч одна дошка.")]
+        [SerializeField] Collider _blocker;
+        [Tooltip("Кооп: балку треба тримати, щоб рубати завал.")]
+        [SerializeField] SaggingBeam _beam;
+
+        readonly NetworkVariable<double> _collapsedAt = new(-1.0);
+        readonly List<PlayerHealth> _players = new();
+        bool _knocked;
+        float _nextDeniedHint;
+
+        public bool Collapsed => _collapsedAt.Value >= 0.0;
+        public float FallSeconds => _config != null ? _config.CollapseFallSeconds : 1.1f;
+
+        /// <summary>Секунд від обвалу (на будь-якій машині); від'ємне — ще не обвалилось.</summary>
+        public float SinceCollapse =>
+            !Collapsed || NetworkManager == null ? -1f : (float)(NetworkManager.ServerTime.Time - _collapsedAt.Value);
+
+        public override void OnNetworkSpawn()
+        {
+            _collapsedAt.OnValueChanged += HandleCollapsedChanged;
+            if (!IsServer) return;
+            _collapsedAt.Value = -1.0;
+            GameEvents.RoundReset += HandleRoundReset;
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _collapsedAt.OnValueChanged -= HandleCollapsedChanged;
+            if (IsServer) GameEvents.RoundReset -= HandleRoundReset;
+        }
+
+        void HandleRoundReset()
+        {
+            _collapsedAt.Value = -1.0;
+            _knocked = false;
+        }
+
+        void HandleCollapsedChanged(double previous, double current)
+        {
+            if (current >= 0.0 && previous < 0.0) this.PlaySound(SoundId.CeilingCollapse, Center);
+        }
+
+        Vector3 Center => _rubbleMin != null && _rubbleMax != null
+            ? (_rubbleMin.position + _rubbleMax.position) * 0.5f
+            : transform.position;
+
+        void Update()
+        {
+            if (!IsSpawned) return;
+            UpdateBlocker();
+            if (!IsServer) return;
+            if (!Collapsed) WatchTrigger();
+            else if (!_knocked && SinceCollapse >= FallSeconds * 0.6f) KnockPlayersUnder();
+        }
+
+        void UpdateBlocker()
+        {
+            if (_blocker == null) return;
+            bool block = Collapsed && SinceCollapse >= FallSeconds * 0.8f && AnyIntact();
+            if (_blocker.enabled != block) _blocker.enabled = block;
+        }
+
+        bool AnyIntact()
+        {
+            foreach (var b in _boards)
+                if (b != null && !b.IsBroken) return true;
+            return false;
+        }
+
+        // [Server]
+        void WatchTrigger()
+        {
+            if (_triggerMin == null || _triggerMax == null) return;
+            BuildingNet.Players(NetworkManager, _players);
+            foreach (var p in _players)
+            {
+                if (!BuildingRules.InBox(_triggerMin.position, _triggerMax.position, p.transform.position + Vector3.up * 0.5f)) continue;
+                Collapse(p.OwnerClientId);
+                return;
+            }
+        }
+
+        /// <summary>[Server] Обвалити стелю (для тригера, катсцен і налагодження).</summary>
+        public void Collapse(ulong byClient = ulong.MaxValue)
+        {
+            if (!IsServer || Collapsed) return;
+            _collapsedAt.Value = NetworkManager.ServerTime.Time;
+            _knocked = false;
+            Debug.Log($"[Building] Ceiling collapsed on floor {_floor} (player {byClient})");
+            MissionEvents.RaiseCeilingCollapsed(_floor);
+            var ctx = BuildingNet.Context(this);
+            if (ctx != null && ctx.Cutscenes != null && !string.IsNullOrEmpty(_cutsceneId)) ctx.Cutscenes.PlayServer(_cutsceneId);
+        }
+
+        // [Server] Хто стояв під обвалом — відлітає вздовж коридору від центру завалу.
+        void KnockPlayersUnder()
+        {
+            _knocked = true;
+            if (_rubbleMin == null || _rubbleMax == null) return;
+            var center = Center;
+            BuildingNet.Players(NetworkManager, _players);
+            foreach (var p in _players)
+            {
+                var pos = p.transform.position + Vector3.up * 0.5f;
+                if (!BuildingRules.InBox(_rubbleMin.position, _rubbleMax.position, pos, 0.4f)) continue;
+                var away = Vector3.ProjectOnPlane(pos - center, Vector3.up);
+                if (away.sqrMagnitude < 0.01f) away = Vector3.forward;
+                p.Knock((away.normalized + Vector3.up * 0.4f).normalized * _config.CollapseKnockImpulse, _config.CollapseKnockSeconds);
+            }
+        }
+
+        /// <summary>[Server] Чи дошку завалу можна зараз рубати (викликає <see cref="RubbleBoard"/>).</summary>
+        public bool AllowRubbleHit(Vector3 point)
+        {
+            if (!IsServer) return false;
+            if (!Collapsed || SinceCollapse < FallSeconds) return false;
+            bool coop = BuildingNet.IsCoop(this);
+            if (BuildingRules.RubbleHittable(coop, _beam != null && _beam.IsHeld)) return true;
+            if (Time.time >= _nextDeniedHint)
+            {
+                _nextDeniedHint = Time.time + 1.5f;
+                DeniedRpc(point);
+            }
+            return false;
+        }
+
+        [Rpc(SendTo.ClientsAndHost)]
+        void DeniedRpc(Vector3 point)
+        {
+            this.PlaySound(SoundId.HitBlocked, point);
+            BuildingNet.Hint(this, "Балка тисне на завал — хтось має тримати балку! (ЛКМ)");
+        }
+    }
+}

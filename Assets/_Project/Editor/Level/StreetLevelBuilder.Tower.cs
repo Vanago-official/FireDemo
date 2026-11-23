@@ -1,64 +1,85 @@
 using System.Collections.Generic;
 using FireDemo.Fire;
-using Unity.Netcode;
 using UnityEngine;
 
 namespace FireDemo.EditorTools
 {
     /// <summary>
-    /// Будинок 20 × 30 м (x 11..31, z −15..15), 9 поверхів. Схема поверху (осьові лінії стін):
+    /// Будинок 20 × 30 м (x 11..31, z −15..15), 5 поверхів + дах (y = 18). Фасад на вулицю — x = 11, провулок — за x = 31,
+    /// північна стіна (z = 15) — глуха (сусід). Дві сходові клітки чергуються — між ними поверх треба пройти наскрізь:
     /// <code>
-    ///  z 15 ┌──────────┬────────┬─────┬───────────────┐  північ — глуха стіна (сусід)
-    ///       │          │  ліфт  │стояк│  сходи (марші │
-    ///  11.5 │ фасадні  ├────────┴─────┤   уздовж x)   │
-    ///       │ кімнати  │    хол       ├───────────────┤ 9
-    ///   5   │ x 11..   │  ┌────────┐  │ кімната ядра  │
-    ///       │   16.5   │  │ атріум │  ├───────────────┤ 5
-    ///       │ (вулиця) │  │ 19..23 │  │ задні кімнати │
-    ///       │          │  │ −8..2  │  │ x 25.5..31    │
-    ///       │          │  └────────┘  │  (провулок)   │
-    /// −10.5 │          ├──────────────┤               │
-    ///       │          │ південні кімн.│               │
-    ///  −15  └──────────┴──────────────┴───────────────┘
-    ///      x 11      16.5   19   23   25.5           31
+    ///  z 15 ┌──────────┬─────────┬───────────────┐
+    ///       │ кімната  │  хол N  │ N-клітка      │  N: 1→2, 3→4, 5→дах
+    ///  12.5 │ (двері)  │         ▯ (двері x=24)  │
+    ///   11  ├──────────┤  ┌──────┴───────────────┤
+    ///   10  ├──────────┤  │                      │
+    ///       │  R3B     │к │  задня кімната       │
+    ///  2.5  ├──────────┤о │  (0..11)             │
+    ///       │ середня  │р ├──────────────────────┤ 0
+    /// −2.5  ├──────────┤и │  задня кімната       │
+    ///       │  R3A     │д │  (−11..0)            │
+    ///  −10  ├──────────┤о │                      │
+    ///  −11  │          │р └──────┬───────────────┤
+    ///       │ кімната  │  хол S  ▯ S-клітка      │  S: 2→3, 4→5
+    ///  −15  └──────────┴─────────┴───────────────┘
+    ///      x 11       19   22   24             31
     /// </code>
-    /// Галереї навколо атріуму — 2.5–3 м. Атріум — світловий колодязь крізь поверхи
-    /// <see cref="StreetConfig.AtriumBottomFloor"/>..<see cref="StreetConfig.AtriumTopFloor"/>, над ним — скляний ліхтар.
-    /// Кожен поверх має свій план (<see cref="FloorPlan"/>). Ліфт зламаний (кабіна застрягла між 1-м і 2-м),
-    /// двері шахти вибиваються сокирою. Пожежна драбина — на задньому фасаді.
+    /// Поверх 1 — просторий зал (магазин), поверх 2 — open-space офіс (лише клітки й колони); поверхи 3–5 — коридорні
+    /// (план вище). Пролом від ракети — фасад поверхів 1–2, z −5..5 (шматки будує <c>StreetLevelBuilder.Breach.cs</c>).
+    /// Поверх 3 — балкон уздовж фасаду (x 9.6..11, z −9..9) з дверима з R3A і R3B: обхід завалу в коридорі.
+    /// Поверх 4 — дірка в підлозі коридору (x 19..22, z −1.5..1.5) над завалом 3-го поверху.
+    /// Поверх 5 — кімнати з NPC (прорізи дверей без стулок — замкнені двері ставить модуль Building).
+    /// Якорі механік — <c>Level/Anchors/…</c> (<see cref="BuildAnchors"/>), групи вогню — <c>Level/FireGroups/…</c>.
     /// </summary>
     public sealed partial class StreetLevelBuilder
     {
         // ---------- Розмітка будинку (м) ----------
         const float TowerMinX = 11f, TowerMaxX = 31f, TowerMinZ = -15f, TowerMaxZ = 15f;
-        const float FrontBandX = 16.5f, BackBandX = 25.5f, SouthBandZ = -10.5f, CoreMinZ = 5f;
-        const float AtriumMinX = 19f, AtriumMaxX = 23f, AtriumMinZ = -8f, AtriumMaxZ = 2f;
-        // Сходова клітка x 23..31, z 9..15: майданчик поверху x 23..25, марші x 25..29, проміжний майданчик x 29..31.
-        const float StairMinX = 23f, StairMinZ = 9f, StairCoreZ = 12f, FlightStartX = 25f, FlightEndX = 29f;
-        // Ліфтова шахта x 16.5..20, стояк x 20..23 — обидва z 11.5..15.
-        const float ShaftMaxX = 20f, ShaftMinZ = 11.5f;
-        // Пожежна драбина: майданчики x 31..33.5, z −7.5..2.5; марші в смузі x 32.2..33.5 від z −6.5 до 0.5.
-        const float EscapeMinZ = -7.5f, EscapeMaxZ = 2.5f, EscapeWalkX = 32.2f, EscapeMaxX = 33.5f;
-        const float EscapeFlightMinZ = -6.5f, EscapeFlightMaxZ = 0.5f, EscapeDoorZ = -1.25f;
-        /// <summary>Індекс вікна фасаду, яке вибиває вибух (z = −13.75 + 2.5·i → −8.75, кухня квартири A).</summary>
-        const int BlastWindowIndex = 2;
+        // Сходові клітки x 24..31: N — z 11..15, S — z −15..−11. Двері — у стіні x = 24.
+        // Майданчик x 24..26, марші x 26..29.5 (зовнішня смуга — вгору від x 26, внутрішня — назад), проміжний майданчик x 29.5..31.
+        const float StairMinX = 24f, StairNMinZ = 11f, StairSMaxZ = -11f, FlightStartX = 26f, FlightEndX = 29.5f;
+        // Коридор поверхів 3–5 і стіни кімнат.
+        const float CorridorMinX = 19f, CorridorMaxX = 22f;
+        static readonly float[] FrontRoomWalls = { -10f, -2.5f, 2.5f, 10f };
+        // Балкон 3-го поверху.
+        const int BalconyFloor = 3;
+        const float BalconyMinX = 9.6f, BalconyMinZ = -9f, BalconyMaxZ = 9f;
+        // Дірка в підлозі 4-го поверху (над завалом 3-го).
+        const int HoleFloor = 4;
+        const float HoleMinZ = -1.5f, HoleMaxZ = 1.5f;
+
+        /// <summary>Пролом від ракети у фасаді (x = 11): z і поверхи (для <c>StreetLevelBuilder.Breach.cs</c>).</summary>
+        internal const float BreachMinZ = -5f, BreachMaxZ = 5f;
+        internal const int BreachBottomFloor = 1, BreachTopFloor = 2;
+
+        /// <summary>
+        /// Індекс вікна фасаду в пролом 1-го поверху (z = −13.75 + 2.5·i → −1.25): підйомне вікно в центрі пролому,
+        /// яке вибиває вибух (шлях — <see cref="BlastWindowPathFor"/>).
+        /// </summary>
+        const int BlastWindowIndex = 5;
 
         /// <summary>План поверху.</summary>
-        enum FloorPlan { Ground, Office, Clinic, Flats, Hostel, Studio }
+        enum FloorPlan { Hall, OpenOffice, Corridor }
 
         static FloorPlan PlanFor(int floor) => floor switch
         {
-            1 => FloorPlan.Ground,
-            2 => FloorPlan.Office,
-            3 => FloorPlan.Clinic,
-            6 => FloorPlan.Hostel,
-            9 => FloorPlan.Studio,
-            _ => FloorPlan.Flats,
+            1 => FloorPlan.Hall,
+            2 => FloorPlan.OpenOffice,
+            _ => FloorPlan.Corridor,
         };
 
-        // Отвір атріуму — у плитах поверхів над дном атріуму і до верхнього поверху атріуму.
-        bool HasAtriumHole(int floor) => floor > _config.AtriumBottomFloor && floor <= _config.AtriumTopFloor;
-        bool HasSkylight(int floor) => floor == _config.AtriumTopFloor + 1;
+        enum StairSide { North, South }
+
+        /// <summary>Клітка, де починається марш угору з поверху (1, 3, 5 — N; 2, 4 — S).</summary>
+        static StairSide StairsUpFrom(int floor) => floor % 2 == 1 ? StairSide.North : StairSide.South;
+
+        /// <summary>Клітка, якою прибувають на поверх (2+; дах — 6).</summary>
+        static StairSide ArrivalSide(int floor) => StairsUpFrom(floor - 1);
+
+        static float BandMinZ(StairSide s) => s == StairSide.North ? StairNMinZ : TowerMinZ;
+        static float BandMaxZ(StairSide s) => s == StairSide.North ? TowerMaxZ : StairSMaxZ;
+        /// <summary>Центр дверей клітки (z) у стіні x = 24.</summary>
+        static float StairDoorZ(StairSide s) => s == StairSide.North ? 13.5f : -13.5f;
 
         float It => _config.InteriorWallThickness;
         float Et => _config.ExteriorWallThickness;
@@ -75,23 +96,49 @@ namespace FireDemo.EditorTools
                 BuildTowerFloor(tower, floor);
             _roomWall = null;
             BuildRoof(tower);
-            BuildFireEscape(tower);
+            BuildBalcony(tower);
             BuildFacadeDetails(tower);
 
-            // Вивіски над вітринами 1-го поверху.
+            // Вивіски над вітринами 1-го поверху (обабіч пролому).
             var sign = Mat("Street_SignGreen", new Color(0.15f, 0.42f, 0.3f));
-            Box(tower, "ShopSign", new Vector3(TowerMinX - Et * 0.5f - 0.1f, 3.25f, -9f), new Vector3(0.2f, 0.6f, 11f), sign, collider: false);
+            Box(tower, "ShopSign", new Vector3(TowerMinX - Et * 0.5f - 0.1f, 3.25f, -11f), new Vector3(0.2f, 0.6f, 7f), sign, collider: false);
             var sign2 = Mat("Street_SignRed", new Color(0.6f, 0.16f, 0.14f));
-            Box(tower, "ShopSign", new Vector3(TowerMinX - Et * 0.5f - 0.1f, 3.25f, 8.5f), new Vector3(0.2f, 0.6f, 11f), sign2, collider: false);
+            Box(tower, "ShopSign", new Vector3(TowerMinX - Et * 0.5f - 0.1f, 3.25f, 11f), new Vector3(0.2f, 0.6f, 7f), sign2, collider: false);
 
-            // Точка вибуху: перед вікном кухні квартири A поверху вибуху, зовні.
+            // Точка вибуху: перед проломом 1-го поверху, зовні.
             var explosion = new GameObject("ExplosionPoint").transform;
             explosion.SetParent(tower, false);
-            explosion.position = new Vector3(TowerMinX - 0.3f, FloorBase(_config.ExplosionFloor) + 1.7f, FrontWindowZ(BlastWindowIndex));
+            explosion.position = new Vector3(TowerMinX - 0.3f, FloorBase(_config.ExplosionFloor) + 1.7f, 0f);
             explosion.rotation = Quaternion.LookRotation(Vector3.left, Vector3.up);
         }
 
         static float FrontWindowZ(int index) => TowerMinZ + 1.25f + 2.5f * index;
+
+        /// <summary>Чи вікно фасаду <paramref name="index"/> потрапляє в пролом від ракети.</summary>
+        static bool InBreach(int index) => FrontWindowZ(index) > BreachMinZ && FrontWindowZ(index) < BreachMaxZ;
+
+        /// <summary>Двері на балкон 3-го поверху: замість вікон фасаду 3 (R3A) і 8 (R3B).</summary>
+        static bool IsBalconyDoor(int floor, int index) => floor == BalconyFloor && (index == 3 || index == 8);
+
+        /// <summary>Чи є звичайне вікно фасаду <paramref name="index"/> на поверсі (2+).</summary>
+        static bool HasFrontWindow(int floor, int index) =>
+            !(floor >= BreachBottomFloor && floor <= BreachTopFloor && InBreach(index)) && !IsBalconyDoor(floor, index);
+
+        /// <summary>Вікна задньої стіни (x = 31): z-індекси як у <see cref="FrontWindowZ"/>.</summary>
+        static IEnumerable<int> BackWindows(int floor)
+        {
+            if (floor == 1)
+            {
+                // Поруч дверей у провулок (z −8) і щитка (z −4) — суцільна стіна.
+                foreach (int i in new[] { 0, 1, 3, 5, 6, 7, 8 }) yield return i;
+                yield break;
+            }
+            // Без сходових кліток (z −15..−11 і 11..15).
+            for (int i = 2; i <= 9; i++) yield return i;
+        }
+
+        /// <summary>Вікна південної стіни (z = −15): центри вздовж x.</summary>
+        static float[] SouthWindowsX(int floor) => floor == 1 ? new[] { 14f, 21.5f } : new[] { 14f, 17.5f, 21.5f };
 
         void BuildTowerFloor(Transform tower, int floor)
         {
@@ -108,53 +155,15 @@ namespace FireDemo.EditorTools
             _roomWall = WallMaterial(plan);
 
             Slab(group, floor);
-            if (fire) Radiators(group, y);
-            BuildExteriorWalls(group, floor, plan, fire);
-            BuildCoreWalls(group, floor);
-            Stairs(group, y);
-            ElevatorShaft(group, floor);
-            if (HasAtriumHole(floor)) AtriumRailing(group, y);
-            if (fire && HasAtriumHole(floor + 1)) AtriumVents(group, y);
+            if (fire) Radiators(group, y, floor);
+            BuildExteriorWalls(group, floor);
+            BuildStairwells(group, floor);
 
             switch (plan)
             {
-                case FloorPlan.Ground: GroundPlan(group, y); break;
-                case FloorPlan.Office: OfficePlan(group, y); break;
-                case FloorPlan.Clinic: ClinicPlan(group, y); break;
-                case FloorPlan.Flats: FlatsPlan(group, y, floor); break;
-                case FloorPlan.Hostel: HostelPlan(group, y); break;
-                case FloorPlan.Studio: StudioPlan(group, y); break;
-            }
-        }
-
-        /// <summary>
-        /// Прорізи вогню по краю атріуму (над цим поверхом — отвір): жар з клітинок біля краю йде
-        /// до клітинок біля краю поверхом вище. Кожні ~1.8 м по периметру, трохи назовні від отвору.
-        /// </summary>
-        void AtriumVents(Transform parent, float y)
-        {
-            var group = new GameObject("AtriumFireVents").transform;
-            group.SetParent(parent, false);
-            const float step = 1.8f, outside = 0.6f, lift = 0.5f;
-            var corners = new[]
-            {
-                new Vector2(AtriumMinX - outside, AtriumMinZ - outside), new Vector2(AtriumMaxX + outside, AtriumMinZ - outside),
-                new Vector2(AtriumMaxX + outside, AtriumMaxZ + outside), new Vector2(AtriumMinX - outside, AtriumMaxZ + outside),
-            };
-            int index = 0;
-            for (int side = 0; side < 4; side++)
-            {
-                var a = corners[side];
-                var b = corners[(side + 1) % 4];
-                int count = Mathf.Max(1, Mathf.RoundToInt(Vector2.Distance(a, b) / step));
-                for (int i = 0; i < count; i++)
-                {
-                    var p = Vector2.Lerp(a, b, (i + 0.5f) / count);
-                    var go = new GameObject($"AtriumVent_{index++}");
-                    go.transform.SetParent(group, false);
-                    go.transform.position = new Vector3(p.x, y + lift, p.y);
-                    go.AddComponent<FireVent>().Setup(true, Vector3.zero, Vector3.zero, Vector3.zero);
-                }
+                case FloorPlan.Hall: HallPlan(group, y); break;
+                case FloorPlan.OpenOffice: OfficePlan(group, y); break;
+                case FloorPlan.Corridor: CorridorPlan(group, y, floor); break;
             }
         }
 
@@ -164,25 +173,31 @@ namespace FireDemo.EditorTools
         {
             float y = FloorBase(floor), s = _config.SlabThickness;
             var holes = new List<Rect>();
-            if (floor > 1)
-            {
-                holes.Add(Rect.MinMaxRect(FlightStartX, StairMinZ, TowerMaxX, TowerMaxZ));
-                holes.Add(Rect.MinMaxRect(FrontBandX, ShaftMinZ, ShaftMaxX, TowerMaxZ));
-            }
-            if (HasAtriumHole(floor) || HasSkylight(floor))
-                holes.Add(Rect.MinMaxRect(AtriumMinX, AtriumMinZ, AtriumMaxX, AtriumMaxZ));
+            if (floor > 1) holes.Add(StairHole(ArrivalSide(floor)));
+            if (floor == HoleFloor) holes.Add(Rect.MinMaxRect(CorridorMinX, HoleMinZ, CorridorMaxX, HoleMaxZ));
             SlabWithHoles(group, "Slab", Rect.MinMaxRect(TowerMinX, TowerMinZ, TowerMaxX, TowerMaxZ), holes, y, s, FloorMaterial(PlanFor(floor)));
 
-            if (HasSkylight(floor))
+            if (floor == HoleFloor)
             {
-                // Скляний ліхтар над атріумом — по ньому можна ходити.
-                Box(group, "Skylight", new Vector3((AtriumMinX + AtriumMaxX) * 0.5f, y - 0.05f, (AtriumMinZ + AtriumMaxZ) * 0.5f),
-                    new Vector3(AtriumMaxX - AtriumMinX, 0.1f, AtriumMaxZ - AtriumMinZ), _glass);
-                for (float x = AtriumMinX + 1f; x < AtriumMaxX - 0.1f; x += 1f)
-                    Box(group, "SkylightBeam", new Vector3(x, y - 0.12f, (AtriumMinZ + AtriumMaxZ) * 0.5f),
-                        new Vector3(0.08f, 0.12f, AtriumMaxZ - AtriumMinZ), _metal, collider: false);
+                // Рвані краї дірки: обламані шматки плити й арматура (візуал).
+                var rebar = _metal;
+                for (int i = 0; i < 6; i++)
+                {
+                    float x = CorridorMinX + 0.25f + i * 0.5f;
+                    Box(group, "HoleRebar", new Vector3(x, y - 0.12f, HoleMinZ + 0.25f), new Vector3(0.03f, 0.03f, 0.6f), rebar, collider: false,
+                        rotation: Quaternion.Euler(20f + i * 7f, 0f, 0f));
+                    Box(group, "HoleRebar", new Vector3(x + 0.1f, y - 0.12f, HoleMaxZ - 0.25f), new Vector3(0.03f, 0.03f, 0.6f), rebar, collider: false,
+                        rotation: Quaternion.Euler(-25f - i * 5f, 0f, 0f));
+                }
+                Box(group, "HoleLip", new Vector3(20f, y - 0.25f, HoleMinZ - 0.15f), new Vector3(1.4f, 0.3f, 0.3f), _slab, collider: false,
+                    rotation: Quaternion.Euler(-18f, 0f, 0f));
+                Box(group, "HoleLip", new Vector3(21.2f, y - 0.25f, HoleMaxZ + 0.15f), new Vector3(1.2f, 0.3f, 0.3f), _slab, collider: false,
+                    rotation: Quaternion.Euler(22f, 0f, 0f));
             }
         }
+
+        /// <summary>Отвір у плиті над маршами клітки (від проміжного майданчика до x 26).</summary>
+        static Rect StairHole(StairSide s) => Rect.MinMaxRect(FlightStartX, BandMinZ(s), TowerMaxX, BandMaxZ(s));
 
         /// <summary>Плита <paramref name="outer"/> мінус прямокутні отвори (смуги по x, сусідні однакові — злиті).</summary>
         static void SlabWithHoles(Transform parent, string name, Rect outer, List<Rect> holes, float topY, float thickness, Material material)
@@ -239,153 +254,142 @@ namespace FireDemo.EditorTools
 
         // ---------- Зовнішні стіни ----------
 
-        void BuildExteriorWalls(Transform group, int floor, FloorPlan plan, bool fire)
+        void BuildExteriorWalls(Transform group, int floor)
         {
             float y = FloorBase(floor);
-            bool openable = fire || floor == 1;
+            const bool openable = true;
             var front = new Vector2(TowerMinX, TowerMinZ);
             var frontEnd = new Vector2(TowerMinX, TowerMaxZ);
             var back = new Vector2(TowerMaxX, TowerMinZ);
             var backEnd = new Vector2(TowerMaxX, TowerMaxZ);
             var south = new Vector2(TowerMinX, TowerMinZ);
             var southEnd = new Vector2(TowerMaxX, TowerMinZ);
+            var breach = new Opening(new WallOpening(BreachMinZ - TowerMinZ, BreachMaxZ - BreachMinZ, 0f, _config.FloorHeight), OpeningKind.Gap);
 
-            if (plan == FloorPlan.Ground)
+            if (floor == 1)
             {
-                // Фасад (від z −15): мінімаркет (вітрина + двері), головний вхід (подвійні двері + бічне скло), кав'ярня.
+                // Фасад (від z −15): вітрина, двері, вітрина | пролом | вітрина, двері, вітрина.
                 ExteriorWall(group, "Front", front, frontEnd, y, floor, openable, -1f,
-                    Glass(0.5f, 8.5f, 0.4f, 2.9f), Door(10f, 1.4f, 2.4f),
-                    Glass(12.9f, 1f, 0.4f, 2.6f), Door(15f, 2f, 2.6f), Glass(16.1f, 1f, 0.4f, 2.6f),
-                    Glass(17.75f, 9f, 0.4f, 2.9f), Door(28.25f, 1.3f, 2.4f));
-                // Ззаду: двері в провулок (забиті дошками) і вікна комори та поштової.
-                ExteriorWall(group, "Back", back, backEnd, y, floor, openable, 1f,
-                    Window(1.25f), Window(3.75f), Door(7f, 1.2f, 2.2f), Window(11.25f), Window(16.25f), Window(21.25f));
-                // З проходу: бічний вхід у службовий коридор.
-                ExteriorWall(group, "South", south, southEnd, y, floor, openable, 1f,
-                    Window(2.75f), Door(7f, 1.4f, 2.4f), Window(12f), Window(17.25f));
+                    Glass(0.6f, 3.8f, 0.4f, 2.9f), Door(6f, 1.6f, 2.5f), Glass(7.3f, 2.4f, 0.4f, 2.9f),
+                    breach,
+                    Glass(20.3f, 2.4f, 0.4f, 2.9f), Door(24f, 1.6f, 2.5f), Glass(25.6f, 3.8f, 0.4f, 2.9f));
+                // Підйомне вікно в центрі пролому — його вибиває вибух (BlastWindowPathFor).
+                SlidingWindowIn(group, $"Window_Front_{floor}_{BlastWindowIndex}", front, frontEnd, y,
+                    Window(FrontWindowZ(BlastWindowIndex) - TowerMinZ).Rect, -1f);
+                // Ззаду: двері в провулок (забиті дошками, z −8), біля щитка (z −4) — без вікон.
+                var backOpenings = new List<Opening> { Door(7f, 1.2f, 2.2f) };
+                foreach (int i in BackWindows(floor)) backOpenings.Add(Window(FrontWindowZ(i) - TowerMinZ));
+                ExteriorWall(group, "Back", back, backEnd, y, floor, openable, 1f, backOpenings.ToArray());
+                // З проходу: бічний вхід.
+                var southOpenings = new List<Opening> { Door(7f, 1.4f, 2.4f) };
+                foreach (float x in SouthWindowsX(floor)) southOpenings.Add(Window(x - TowerMinX));
+                ExteriorWall(group, "South", south, southEnd, y, floor, openable, 1f, southOpenings.ToArray());
             }
             else
             {
-                // На поверсі вибуху навколо вікна вибуху — проріз, закритий шматками (вириває вибух); вікно — у ньому.
-                bool breach = floor == _config.ExplosionFloor;
                 var frontOpenings = new List<Opening>();
                 for (int i = 0; i < 12; i++)
-                    frontOpenings.Add(breach && i == BlastWindowIndex ? new Opening(BlastBreachRect(), OpeningKind.Gap) : Window(1.25f + 2.5f * i));
+                {
+                    if (IsBalconyDoor(floor, i)) frontOpenings.Add(Door(FrontWindowZ(i) - TowerMinZ, _config.DoorWidth, _config.DoorHeight));
+                    else if (HasFrontWindow(floor, i)) frontOpenings.Add(Window(FrontWindowZ(i) - TowerMinZ));
+                }
+                if (floor <= BreachTopFloor) frontOpenings.Add(breach);
                 ExteriorWall(group, "Front", front, frontEnd, y, floor, openable, -1f, frontOpenings.ToArray());
-                if (breach)
-                {
-                    SlidingWindowIn(group, $"Window_Front_{floor}_{BlastWindowIndex}", front, frontEnd, y,
-                        Window(FrontWindowZ(BlastWindowIndex) - TowerMinZ).Rect, -1f);
-                    BuildBlastBreach(group, floor);
-                }
 
-                // Ззаду — вікна (крім сходової клітки) і двері на пожежну драбину.
                 var backOpenings = new List<Opening>();
-                for (int i = 0; i < 9; i++)
-                {
-                    float z = TowerMinZ + 1.25f + 2.5f * i;
-                    backOpenings.Add(Mathf.Approximately(z, EscapeDoorZ) ? Door(z - TowerMinZ, _config.DoorWidth, _config.DoorHeight) : Window(z - TowerMinZ));
-                }
+                foreach (int i in BackWindows(floor)) backOpenings.Add(Window(FrontWindowZ(i) - TowerMinZ));
                 ExteriorWall(group, "Back", back, backEnd, y, floor, openable, 1f, backOpenings.ToArray());
-                ExteriorWall(group, "South", south, southEnd, y, floor, openable, 1f,
-                    Window(2.75f), Window(8f), Window(12f), Window(17.25f));
+                var southOpenings = new List<Opening>();
+                foreach (float x in SouthWindowsX(floor)) southOpenings.Add(Window(x - TowerMinX));
+                ExteriorWall(group, "South", south, southEnd, y, floor, openable, 1f, southOpenings.ToArray());
             }
+            // Пролом від ракети (фасад поверхів 1–2): шматки, що падають, — у Breach.cs.
+            if (floor >= BreachBottomFloor && floor <= BreachTopFloor) BuildBlastBreach(group, floor);
             // Північ — глуха стіна, до неї прибудований сусід.
             ExteriorWall(group, "North", new Vector2(TowerMinX, TowerMaxZ), new Vector2(TowerMaxX, TowerMaxZ), y, floor, openable, 1f);
         }
 
-        // ---------- Ядро: сходи, ліфт, стояк, кімната ядра ----------
-
-        void BuildCoreWalls(Transform group, int floor)
-        {
-            float y = FloorBase(floor);
-            // Сходова клітка: двері з холу, стіна до кімнати ядра.
-            InteriorWall(group, "StairWest", new Vector2(StairMinX, StairMinZ), new Vector2(StairMinX, TowerMaxZ), y, Door(1.2f));
-            InteriorWall(group, "StairSouth", new Vector2(StairMinX, StairMinZ), new Vector2(TowerMaxX, StairMinZ), y);
-            // Ліфтова шахта і стояк (електрика, труби).
-            InteriorWall(group, "ShaftWest", new Vector2(FrontBandX, ShaftMinZ), new Vector2(FrontBandX, TowerMaxZ), y);
-            InteriorWall(group, "ShaftEast", new Vector2(ShaftMaxX, ShaftMinZ), new Vector2(ShaftMaxX, TowerMaxZ), y);
-            InteriorWall(group, "Riser", new Vector2(ShaftMaxX, ShaftMinZ), new Vector2(StairMinX, ShaftMinZ), y, Door(1.5f, 1f));
-            // Кімната ядра x 23..31, z 5..9 — вхід з кінця східної галереї.
-            InteriorWall(group, "CoreRoom", new Vector2(StairMinX, CoreMinZ), new Vector2(TowerMaxX, CoreMinZ), y, Door(1.25f));
-            InteriorWall(group, "CoreRoomWest", new Vector2(StairMinX, CoreMinZ), new Vector2(StairMinX, StairMinZ), y);
-        }
+        // ---------- Сходові клітки ----------
 
         /// <summary>
-        /// Шахта: стіна з дверима (виламуються сокирою) на кожному поверсі, кабіна застрягла між 1-м і 2-м поверхом.
+        /// Обидві клітки поверху: стіни (західна з прорізом дверей і стіна до поверху), марш угору (якщо з цього поверху
+        /// йдуть сходи) і огородження над отвором (якщо на поверх прибувають). На 1-му поверсі S-клітки немає — там зал.
         /// </summary>
-        void ElevatorShaft(Transform group, int floor)
+        void BuildStairwells(Transform group, int floor)
         {
             float y = FloorBase(floor);
-            const float doorCenter = 1.75f, doorWidth = 1.2f;
-            var from = new Vector2(FrontBandX, ShaftMinZ);
-            var to = new Vector2(ShaftMaxX, ShaftMinZ);
-            var opening = new WallOpening(doorCenter - doorWidth * 0.5f, doorWidth, 0f, _config.DoorHeight);
-            Wall(group, $"ShaftFront_{floor}", from, to, y, WallHeight, It, _wall, false, opening);
-
-            // Стулки дверей ліфта — одна руйнівна панель (дві половинки — візуал).
-            var root = new GameObject($"ElevatorDoor_{floor}");
-            root.transform.SetParent(group, false);
-            root.transform.position = new Vector3(FrontBandX + doorCenter, y + _config.DoorHeight * 0.5f, ShaftMinZ);
-            root.AddComponent<NetworkObject>();
-            var panel = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            panel.name = "Panel";
-            panel.transform.SetParent(root.transform, false);
-            panel.transform.localScale = new Vector3(doorWidth - 0.04f, _config.DoorHeight - 0.04f, 0.05f);
-            panel.GetComponent<MeshRenderer>().sharedMaterial = _elevatorSteel;
-            Box(root.transform, "Seam", root.transform.position + new Vector3(0f, 0f, -0.03f), new Vector3(0.02f, _config.DoorHeight - 0.1f, 0.01f), _dark, collider: false);
-            AddBreakable(root, "elevator door", 3, panel.GetComponent<MeshRenderer>(), panel.GetComponent<Collider>(), _woodChips, fragments: 0,
-                minImpactImpulse: DoorBreakImpulse);
-
-            // Кнопка виклику й табло над дверима.
-            Box(group, "CallButton", new Vector3(FrontBandX + doorCenter + 0.85f, y + 1.2f, ShaftMinZ - It * 0.5f - 0.01f),
-                new Vector3(0.1f, 0.18f, 0.02f), _elevatorSteel, collider: false);
-            Box(group, "FloorDisplay", new Vector3(FrontBandX + doorCenter, y + _config.DoorHeight + 0.2f, ShaftMinZ - It * 0.5f - 0.01f),
-                new Vector3(0.5f, 0.15f, 0.02f), _dark, collider: false);
-
-            if (floor != 1) return;
-            // Кабіна: між 1-м і 2-м поверхом. Дно шахти — плита 1-го поверху.
-            float inset = 0.12f;
-            var cabMin = new Vector3(FrontBandX + inset, y + 1.6f, ShaftMinZ + inset);
-            var cabMax = new Vector3(ShaftMaxX - inset, y + 1.6f + 2.5f, TowerMaxZ - inset);
-            Box(group, "ElevatorCab", (cabMin + cabMax) * 0.5f, cabMax - cabMin, _elevatorSteel);
-            Box(group, "ElevatorCabTrim", new Vector3((cabMin.x + cabMax.x) * 0.5f, cabMin.y + 0.05f, cabMin.z - 0.02f),
-                new Vector3(cabMax.x - cabMin.x, 0.1f, 0.04f), _dark, collider: false);
-            // Троси.
-            for (int i = 0; i < 3; i++)
-                Box(group, "ElevatorCable", new Vector3(17.8f + i * 0.2f, cabMax.y + (FloorBase(_config.FloorCount + 1) - cabMax.y) * 0.5f, 13.2f),
-                    new Vector3(0.03f, FloorBase(_config.FloorCount + 1) - cabMax.y, 0.03f), _dark, collider: false);
+            foreach (StairSide side in new[] { StairSide.North, StairSide.South })
+            {
+                bool up = StairsUpFrom(floor) == side;
+                bool arrive = floor > 1 && ArrivalSide(floor) == side;
+                if (!up && !arrive) continue;
+                string tag = side == StairSide.North ? "N" : "S";
+                float minZ = BandMinZ(side), maxZ = BandMaxZ(side);
+                float innerZ = side == StairSide.North ? minZ : maxZ;
+                // Західна стіна з дверним прорізом (без стулки: швидко бігти з котом / рукавом).
+                InteriorWall(group, $"Stair{tag}West", new Vector2(StairMinX, minZ), new Vector2(StairMinX, maxZ), y,
+                    Gap(StairDoorZ(side) - minZ, 1.5f));
+                InteriorWall(group, $"Stair{tag}Inner", new Vector2(StairMinX, innerZ), new Vector2(TowerMaxX, innerZ), y);
+                if (up) Stairs(group, y, side);
+                if (arrive) StairRails(group, y, side);
+                // Номер поверху на стіні майданчика.
+                Box(group, "FloorSign", new Vector3(StairMinX + It * 0.5f + 0.01f, y + 1.8f, side == StairSide.North ? 11.8f : -11.8f),
+                    new Vector3(0.02f, 0.4f, 0.4f), _signWhite, collider: false);
+                L($"Stair{tag}", 25f, (minZ + maxZ) * 0.5f);
+            }
         }
 
+        /// <summary>Смуга маршу, що йде вгору від x 26 (зовнішня — біля стіни корпусу) і внутрішня (назад до x 26).</summary>
+        static (float a0, float a1, float b0, float b1, float core) FlightBands(StairSide s) => s == StairSide.North
+            ? (13f, TowerMaxZ, StairNMinZ, 13f, 13f)
+            : (TowerMinZ, -13f, -13f, StairSMaxZ, -13f);
+
         /// <summary>
-        /// Два марші з поверху <paramref name="y"/> на наступний: марш A (z 12..15) вгору до x 29,
-        /// проміжний майданчик, марш B (z 9..12) назад до x 25. Колайдер — невидимий пандус, сходинки — візуал.
+        /// Два марші з поверху <paramref name="y"/> на наступний: марш A (зовнішня смуга) від x 26 угору до x 29.5, проміжний
+        /// майданчик, марш B (внутрішня смуга) назад до x 26. Колайдер — невидимий пандус, сходинки — візуал.
         /// </summary>
-        void Stairs(Transform parent, float y)
+        void Stairs(Transform parent, float y, StairSide side)
         {
-            var stairs = new GameObject("Stairs").transform;
+            var stairs = new GameObject($"Stairs{side}").transform;
             stairs.SetParent(parent, false);
             float half = _config.FloorHeight * 0.5f, run = FlightEndX - FlightStartX;
-            float zA0 = StairCoreZ + It * 0.5f, zA1 = TowerMaxZ - Et * 0.5f;
-            float zB0 = StairMinZ + It * 0.5f, zB1 = StairCoreZ - It * 0.5f;
+            var (a0, a1, b0, b1, core) = FlightBands(side);
+            float wallHalf = Et * 0.5f, itHalf = It * 0.5f;
+            // Обрізаємо смуги на товщину стін (зовнішньої / ядра / внутрішньої стіни клітки).
+            float aMin = side == StairSide.North ? a0 + itHalf : a0 + wallHalf;
+            float aMax = side == StairSide.North ? a1 - wallHalf : a1 - itHalf;
+            float bMin = side == StairSide.North ? b0 + itHalf : b0 + itHalf;
+            float bMax = side == StairSide.North ? b1 - itHalf : b1 - itHalf;
             const int steps = 12;
 
-            Flight(stairs, "FlightA", new Vector3(FlightStartX, y, (zA0 + zA1) * 0.5f), Vector3.right, run, half, zA1 - zA0, steps, _stairMat);
-            Flight(stairs, "FlightB", new Vector3(FlightEndX, y + half, (zB0 + zB1) * 0.5f), Vector3.left, run, half, zB1 - zB0, steps, _stairMat);
-            Box(stairs, "MidLanding", new Vector3((FlightEndX + TowerMaxX - Et * 0.5f) * 0.5f, y + half - 0.1f, (zB0 + zA1) * 0.5f),
-                new Vector3(TowerMaxX - Et * 0.5f - FlightEndX, 0.2f, zA1 - zB0), _slab);
-            Box(stairs, "CoreWall", new Vector3((FlightStartX + FlightEndX) * 0.5f, y + _config.FloorHeight * 0.5f, StairCoreZ),
+            Flight(stairs, "FlightA", new Vector3(FlightStartX, y, (aMin + aMax) * 0.5f), Vector3.right, run, half, aMax - aMin, steps, _stairMat);
+            Flight(stairs, "FlightB", new Vector3(FlightEndX, y + half, (bMin + bMax) * 0.5f), Vector3.left, run, half, bMax - bMin, steps, _stairMat);
+            float landMinZ = Mathf.Min(a0, b0), landMaxZ = Mathf.Max(a1, b1);
+            Box(stairs, "MidLanding", new Vector3((FlightEndX + TowerMaxX - wallHalf) * 0.5f, y + half - 0.1f, (landMinZ + landMaxZ) * 0.5f),
+                new Vector3(TowerMaxX - wallHalf - FlightEndX, 0.2f, landMaxZ - landMinZ - It), _slab);
+            Box(stairs, "CoreWall", new Vector3((FlightStartX + FlightEndX) * 0.5f, y + _config.FloorHeight * 0.5f, core),
                 new Vector3(run, _config.FloorHeight, It), _wall);
+            // Під маршем B низько — закриваємо стінкою, щоб не битись головою.
+            Box(stairs, "UnderFlight", new Vector3(FlightStartX + 0.1f, y + (_config.FloorHeight - 0.45f) * 0.5f, (bMin + bMax) * 0.5f),
+                new Vector3(It, _config.FloorHeight - 0.45f, bMax - bMin), _wall);
 
-            // Поручні вздовж зовнішніх боків маршів (на стінах).
+            // Поручні вздовж зовнішніх боків маршів.
             float slope = Mathf.Atan2(half, run) * Mathf.Rad2Deg;
             float railLength = Mathf.Sqrt(run * run + half * half);
-            Box(stairs, "HandrailA", new Vector3((FlightStartX + FlightEndX) * 0.5f, y + half * 0.5f + 0.95f, zA1 - 0.06f),
+            float railA = side == StairSide.North ? aMax - 0.06f : aMin + 0.06f;
+            float railB = side == StairSide.North ? bMin + 0.06f : bMax - 0.06f;
+            Box(stairs, "HandrailA", new Vector3((FlightStartX + FlightEndX) * 0.5f, y + half * 0.5f + 0.95f, railA),
                 new Vector3(railLength, 0.05f, 0.05f), _metal, collider: false, rotation: Quaternion.Euler(0f, 0f, slope));
-            Box(stairs, "HandrailB", new Vector3((FlightStartX + FlightEndX) * 0.5f, y + half * 1.5f + 0.95f, zB0 + 0.06f),
+            Box(stairs, "HandrailB", new Vector3((FlightStartX + FlightEndX) * 0.5f, y + half * 1.5f + 0.95f, railB),
                 new Vector3(railLength, 0.05f, 0.05f), _metal, collider: false, rotation: Quaternion.Euler(0f, 0f, -slope));
-            // Номер поверху на стіні майданчика.
-            Box(stairs, "FloorSign", new Vector3(StairMinX + It * 0.5f + 0.01f, y + 1.8f, 13.5f), new Vector3(0.02f, 0.4f, 0.4f), _signWhite, collider: false);
+        }
+
+        /// <summary>На поверсі прибуття: огородження отвору над маршем A і над стіною ядра (марш B лишається відкритим).</summary>
+        void StairRails(Transform parent, float y, StairSide side)
+        {
+            var (a0, a1, _, _, core) = FlightBands(side);
+            Railing(parent, new Vector2(FlightStartX, a0), new Vector2(FlightStartX, a1), y);
+            Railing(parent, new Vector2(FlightStartX, core), new Vector2(FlightEndX, core), y);
         }
 
         /// <summary>
@@ -401,28 +405,15 @@ namespace FireDemo.EditorTools
             {
                 float topY = start.y + stepRise * (i + 1);
                 var c = start + dir * (stepRun * (i + 0.5f));
-                // Металеві сходинки — тонкі рифлені пластини, бетонні — масивні.
-                float stepThickness = material == _escapeMetal ? 0.05f : 0.24f;
-                Box(parent, $"{name}_Step{i}", new Vector3(c.x, topY - stepThickness * 0.5f, c.z), new Vector3(width, stepThickness, stepRun), material,
+                Box(parent, $"{name}_Step{i}", new Vector3(c.x, topY - 0.12f, c.z), new Vector3(width, 0.24f, stepRun), material,
                     collider: false, rotation: yaw);
             }
             float length = Mathf.Sqrt(run * run + rise * rise);
             float angle = Mathf.Atan2(rise, run) * Mathf.Rad2Deg;
             var tilt = yaw * Quaternion.Euler(-angle, 0f, 0f);
             var mid = start + dir * (run * 0.5f) + Vector3.up * (rise * 0.5f);
-            if (material == _escapeMetal)
-            {
-                // Металевий марш — два бічні косоури-швелери, між ними видно сходинки знизу.
-                var side = yaw * Vector3.right;
-                foreach (float s in new[] { -1f, 1f })
-                    Box(parent, $"{name}_Stringer", mid + side * (s * (width * 0.5f - 0.03f)) - tilt * Vector3.up * 0.1f,
-                        new Vector3(0.06f, 0.3f, length), material, collider: false, rotation: tilt, castShadows: false);
-            }
-            else
-            {
-                // Бетонний марш — суцільний косоур під сходинками.
-                Box(parent, $"{name}_Stringer", mid - tilt * Vector3.up * 0.25f, new Vector3(width, 0.2f, length), _slab, collider: false, rotation: tilt);
-            }
+            // Бетонний марш — суцільний косоур під сходинками.
+            Box(parent, $"{name}_Stringer", mid - tilt * Vector3.up * 0.25f, new Vector3(width, 0.2f, length), _slab, collider: false, rotation: tilt);
 
             // Пандус проходить через середини сходинок (на півсходинки вище за лінію носків).
             const float thickness = 0.2f;
@@ -434,15 +425,7 @@ namespace FireDemo.EditorTools
             ramp.isStatic = true;
         }
 
-        /// <summary>Скляне огородження атріуму на висоту 1.1 м по краях отвору.</summary>
-        void AtriumRailing(Transform group, float y)
-        {
-            Railing(group, new Vector2(AtriumMinX, AtriumMinZ), new Vector2(AtriumMaxX, AtriumMinZ), y);
-            Railing(group, new Vector2(AtriumMinX, AtriumMaxZ), new Vector2(AtriumMaxX, AtriumMaxZ), y);
-            Railing(group, new Vector2(AtriumMinX, AtriumMinZ), new Vector2(AtriumMinX, AtriumMaxZ), y);
-            Railing(group, new Vector2(AtriumMaxX, AtriumMinZ), new Vector2(AtriumMaxX, AtriumMaxZ), y);
-        }
-
+        /// <summary>Огородження на висоту <paramref name="height"/>: скло з поручнем, суцільний колайдер.</summary>
         void Railing(Transform parent, Vector2 from, Vector2 to, float y, float height = 1.1f)
         {
             var dir2 = (to - from).normalized;
@@ -453,6 +436,47 @@ namespace FireDemo.EditorTools
             Box(parent, "RailTop", new Vector3(mid.x, y + height + 0.03f, mid.y), new Vector3(length, 0.06f, 0.08f), _metal, collider: false, rotation: rotation);
         }
 
+        // ---------- Балкон 3-го поверху ----------
+
+        /// <summary>
+        /// Довгий балкон уздовж фасаду 3-го поверху (x 9.6..11, z −9..9): двері з R3A (z −6.25) і R3B (z 6.25) — обхід
+        /// завалу в коридорі. Огородження — суцільний колайдер (не випасти), візуал — поручень і прути.
+        /// </summary>
+        void BuildBalcony(Transform tower)
+        {
+            var g = new GameObject("Balcony").transform;
+            g.SetParent(tower.Find($"Floor{BalconyFloor}"), false);
+            float y = FloorBase(BalconyFloor), face = TowerMinX - Et * 0.5f;
+            float depth = face - BalconyMinX, length = BalconyMaxZ - BalconyMinZ;
+            Box(g, "BalconySlab", new Vector3(BalconyMinX + depth * 0.5f, y - 0.1f, 0f), new Vector3(depth, 0.2f, length), _cornice);
+            var rails = new[]
+            {
+                (new Vector3(BalconyMinX, y + 0.55f, 0f), new Vector3(0.05f, 1.1f, length)),
+                (new Vector3(BalconyMinX + depth * 0.5f, y + 0.55f, BalconyMinZ), new Vector3(depth, 1.1f, 0.05f)),
+                (new Vector3(BalconyMinX + depth * 0.5f, y + 0.55f, BalconyMaxZ), new Vector3(depth, 1.1f, 0.05f)),
+            };
+            foreach (var (center, size) in rails)
+            {
+                var rail = new GameObject("BalconyRail");
+                rail.transform.SetParent(g, false);
+                rail.transform.position = center;
+                rail.AddComponent<BoxCollider>().size = size;
+                rail.isStatic = true;
+                Box(g, "BalconyRailTop", center + Vector3.up * 0.55f, new Vector3(Mathf.Max(size.x, 0.06f), 0.05f, Mathf.Max(size.z, 0.06f)), _escapeMetal, collider: false);
+                bool alongZ = size.z > size.x;
+                float len = alongZ ? size.z : size.x;
+                for (float d = -len * 0.5f + 0.15f; d <= len * 0.5f - 0.1f; d += 0.3f)
+                    Box(g, "BalconyBar", center + (alongZ ? new Vector3(0f, 0f, d) : new Vector3(d, 0f, 0f)), new Vector3(0.025f, 1.1f, 0.025f), _escapeMetal, collider: false);
+            }
+            // Кронштейни під плитою.
+            for (float z = BalconyMinZ + 0.5f; z <= BalconyMaxZ; z += 3f)
+                Box(g, "BalconyBracket", new Vector3(BalconyMinX + depth * 0.5f, y - 0.35f, z), new Vector3(depth, 0.08f, 0.1f), _escapeMetal, collider: false,
+                    rotation: Quaternion.Euler(0f, 0f, -18f));
+            // Горщики й складане крісло на балконі (не заважають пройти).
+            Box(g, "BalconyPot", new Vector3(BalconyMinX + 0.25f, y + 0.2f, -8.4f), new Vector3(0.35f, 0.4f, 0.35f), _planter);
+            Box(g, "BalconyPot", new Vector3(BalconyMinX + 0.25f, y + 0.2f, 8.4f), new Vector3(0.35f, 0.4f, 0.35f), _planter);
+        }
+
         // ---------- Дах ----------
 
         void BuildRoof(Transform tower)
@@ -460,8 +484,11 @@ namespace FireDemo.EditorTools
             var roof = new GameObject("Roof").transform;
             roof.SetParent(tower, false);
             float y = FloorBase(_config.FloorCount + 1), s = _config.SlabThickness;
+            var side = ArrivalSide(_config.FloorCount + 1);
+            _floorGroup = roof;
+            _floorY = y;
             SlabWithHoles(roof, "RoofSlab", Rect.MinMaxRect(TowerMinX, TowerMinZ, TowerMaxX, TowerMaxZ),
-                new List<Rect> { Rect.MinMaxRect(FlightStartX, StairMinZ, TowerMaxX, TowerMaxZ) }, y, s, _slab);
+                new List<Rect> { StairHole(side) }, y, s, _slab);
 
             // Парапет з карнизом.
             Wall(roof, "ParapetWest", new Vector2(TowerMinX, TowerMinZ), new Vector2(TowerMinX, TowerMaxZ), y, 1.1f, Et, _exterior, true);
@@ -469,30 +496,30 @@ namespace FireDemo.EditorTools
             Wall(roof, "ParapetSouth", new Vector2(TowerMinX, TowerMinZ), new Vector2(TowerMaxX, TowerMinZ), y, 1.1f, Et, _exterior, true);
             Wall(roof, "ParapetNorth", new Vector2(TowerMinX, TowerMaxZ), new Vector2(TowerMaxX, TowerMaxZ), y, 1.1f, Et, _exterior, true);
 
-            // Будка виходу на дах над сходовою кліткою: двері на захід, як на поверхах.
-            float h = _config.FloorHeight;
-            InteriorWall(roof, "HutWest", new Vector2(StairMinX, StairMinZ), new Vector2(StairMinX, TowerMaxZ), y, Door(1.2f));
-            Wall(roof, "HutSouth", new Vector2(StairMinX, StairMinZ), new Vector2(TowerMaxX, StairMinZ), y, h, Et, _exterior, true);
-            Wall(roof, "HutEast", new Vector2(TowerMaxX, StairMinZ), new Vector2(TowerMaxX, TowerMaxZ), y + 1.1f, h - 1.1f, Et, _exterior, false);
-            Wall(roof, "HutNorth", new Vector2(StairMinX, TowerMaxZ), new Vector2(TowerMaxX, TowerMaxZ), y + 1.1f, h - 1.1f, Et, _exterior, false);
-            Box(roof, "HutRoof", new Vector3((StairMinX + TowerMaxX) * 0.5f, y + h + 0.1f, (StairMinZ + TowerMaxZ) * 0.5f),
-                new Vector3(TowerMaxX - StairMinX + 0.4f, 0.2f, TowerMaxZ - StairMinZ + 0.4f), _slab);
-            // Будка машинного відділення ліфта.
-            Box(roof, "LiftMachineRoom", new Vector3((FrontBandX + ShaftMaxX) * 0.5f, y + 1.3f, (ShaftMinZ + TowerMaxZ) * 0.5f),
-                new Vector3(ShaftMaxX - FrontBandX, 2.6f, TowerMaxZ - ShaftMinZ), _exterior);
+            // Будка виходу на дах над кліткою: двері на захід, як на поверхах.
+            float h = _config.FloorHeight, minZ = BandMinZ(side), maxZ = BandMaxZ(side);
+            float innerZ = side == StairSide.North ? minZ : maxZ, outerZ = side == StairSide.North ? maxZ : minZ;
+            InteriorWall(roof, "HutWest", new Vector2(StairMinX, minZ), new Vector2(StairMinX, maxZ), y, Gap(StairDoorZ(side) - minZ, 1.5f));
+            Wall(roof, "HutInner", new Vector2(StairMinX, innerZ), new Vector2(TowerMaxX, innerZ), y, h, Et, _exterior, true);
+            Wall(roof, "HutEast", new Vector2(TowerMaxX, minZ), new Vector2(TowerMaxX, maxZ), y + 1.1f, h - 1.1f, Et, _exterior, false);
+            Wall(roof, "HutOuter", new Vector2(StairMinX, outerZ), new Vector2(TowerMaxX, outerZ), y + 1.1f, h - 1.1f, Et, _exterior, false);
+            Box(roof, "HutRoof", new Vector3((StairMinX + TowerMaxX) * 0.5f, y + h + 0.1f, (minZ + maxZ) * 0.5f),
+                new Vector3(TowerMaxX - StairMinX + 0.4f, 0.2f, maxZ - minZ + 0.4f), _slab);
+            StairRails(roof, y, side);
+            L("RoofHut", 25f, (minZ + maxZ) * 0.5f);
 
             // Бак з водою на опорах — джерело води на даху.
-            var tank = Source(roof, "RoofTank", "water tank", new Vector3(15f, y, -9f), false, new Vector3(0f, 1.2f, 0f), 2f, 1.5f);
+            var tank = Source(roof, "RoofTank", "water tank", new Vector3(16f, y, 9f), false, new Vector3(0f, 1.2f, 0f), 2f, 1.5f);
             foreach (var leg in new[] { new Vector3(-0.9f, 0.6f, -0.9f), new Vector3(0.9f, 0.6f, -0.9f), new Vector3(-0.9f, 0.6f, 0.9f), new Vector3(0.9f, 0.6f, 0.9f) })
                 BoxAt(tank, "TankLeg", leg, new Vector3(0.15f, 1.2f, 0.15f), _metal);
             Cylinder(tank, "Tank", new Vector3(0f, 2.4f, 0f), new Vector3(2.6f, 1.2f, 2.6f), _tankWood, collider: true);
             Cylinder(tank, "TankCap", new Vector3(0f, 3.75f, 0f), new Vector3(2.7f, 0.15f, 2.7f), _metal, collider: false);
             BoxAt(tank, "TankTap", new Vector3(1.35f, 1.4f, 0f), new Vector3(0.3f, 0.12f, 0.12f), _metal);
 
-            // Кондиціонери, витяжки, антена.
-            for (int i = 0; i < 4; i++)
+            // Кондиціонери, витяжки, антена (кут з котом — південний захід — вільний).
+            for (int i = 0; i < 3; i++)
             {
-                var c = new Vector3(14f + i * 2.2f, y + 0.55f, 4f);
+                var c = new Vector3(21f + i * 2.2f, y + 0.55f, 3f);
                 Box(roof, "AirConditioner", c, new Vector3(1.6f, 1.1f, 1.2f), _acUnit);
                 Cylinder(roof, "AcFan", c - new Vector3(0f, -0.56f, 0f), new Vector3(0.9f, 0.02f, 0.9f), _dark, collider: false);
             }
@@ -501,133 +528,11 @@ namespace FireDemo.EditorTools
             Box(roof, "Antenna", new Vector3(12.5f, y + 3f, 13f), new Vector3(0.08f, 6f, 0.08f), _metal, collider: false);
         }
 
-        // ---------- Пожежна драбина ----------
-
-        /// <summary>
-        /// Відкрита пожежна драбина на задньому фасаді: майданчики на кожному поверсі з 2-го (z −7.5..2.5),
-        /// марші в зовнішній смузі x 32.2..33.5 від землі до 9-го поверху, двері з квартир на майданчики.
-        /// </summary>
-        void BuildFireEscape(Transform tower)
-        {
-            var escape = new GameObject("FireEscape").transform;
-            escape.SetParent(tower, false);
-            float h = _config.FloorHeight, wallFace = TowerMaxX + Et * 0.5f;
-            float flightWidth = EscapeMaxX - EscapeWalkX;
-            for (int floor = 1; floor < _config.FloorCount; floor++)
-            {
-                float y = FloorBase(floor);
-                Flight(escape, $"EscapeFlight_{floor}", new Vector3((EscapeWalkX + EscapeMaxX) * 0.5f, y, EscapeFlightMinZ), Vector3.forward,
-                    EscapeFlightMaxZ - EscapeFlightMinZ, h, flightWidth - 0.04f, 18, _escapeMetal);
-                // Похилі поручні з обох боків маршу (йдуть разом зі сходинками, а не на висоті поверху).
-                foreach (float x in new[] { EscapeWalkX + 0.03f, EscapeMaxX - 0.03f })
-                    SlopedRail(new Vector3(x, y, EscapeFlightMinZ), new Vector3(x, y + h, EscapeFlightMaxZ));
-            }
-            for (int floor = 2; floor <= _config.FloorCount; floor++)
-            {
-                float y = FloorBase(floor);
-                // Прохід уздовж стіни й майданчики на кінцях маршів (над маршем знизу — відкрито).
-                Grating(new Vector3((wallFace + EscapeWalkX) * 0.5f, y, (EscapeMinZ + EscapeMaxZ) * 0.5f), new Vector3(EscapeWalkX - wallFace, 0.08f, EscapeMaxZ - EscapeMinZ));
-                Grating(new Vector3((EscapeWalkX + EscapeMaxX) * 0.5f, y, (EscapeMinZ + EscapeFlightMinZ) * 0.5f), new Vector3(flightWidth, 0.08f, EscapeFlightMinZ - EscapeMinZ));
-                Grating(new Vector3((EscapeWalkX + EscapeMaxX) * 0.5f, y, (EscapeFlightMaxZ + EscapeMaxZ) * 0.5f), new Vector3(flightWidth, 0.08f, EscapeMaxZ - EscapeFlightMaxZ));
-                // Огородження майданчиків: зовнішнє (лише над майданчиками — над маршем похилий поручень) і торці.
-                Rail(new Vector3(EscapeMaxX, y, (EscapeMinZ + EscapeFlightMinZ) * 0.5f), new Vector3(0.05f, 1.1f, EscapeFlightMinZ - EscapeMinZ));
-                Rail(new Vector3(EscapeMaxX, y, (EscapeFlightMaxZ + EscapeMaxZ) * 0.5f), new Vector3(0.05f, 1.1f, EscapeMaxZ - EscapeFlightMaxZ));
-                Rail(new Vector3((wallFace + EscapeMaxX) * 0.5f, y, EscapeMinZ), new Vector3(EscapeMaxX - wallFace, 1.1f, 0.05f));
-                Rail(new Vector3((wallFace + EscapeMaxX) * 0.5f, y, EscapeMaxZ), new Vector3(EscapeMaxX - wallFace, 1.1f, 0.05f));
-                // Між проходом і отвором маршу знизу — невидима стінка (видно лише похилий поручень маршу вище),
-                // щоб не зістрибнути з проходу в отвір на марш нижче.
-                Guard(new Vector3(EscapeWalkX - 0.03f, y, (EscapeFlightMinZ + EscapeFlightMaxZ) * 0.5f), new Vector3(0.05f, 1.1f, EscapeFlightMaxZ - EscapeFlightMinZ));
-                Guard(new Vector3(EscapeMaxX, y, (EscapeFlightMinZ + EscapeFlightMaxZ) * 0.5f), new Vector3(0.05f, 1.1f, EscapeFlightMaxZ - EscapeFlightMinZ));
-                // Кронштейни під майданчиком.
-                foreach (float z in new[] { EscapeMinZ + 0.3f, EscapeMaxZ - 0.3f })
-                    Box(escape, "Bracket", new Vector3((wallFace + EscapeMaxX) * 0.5f, y - 0.35f, z), new Vector3(EscapeMaxX - wallFace, 0.08f, 0.08f),
-                        _escapeMetal, collider: false, rotation: Quaternion.Euler(0f, 0f, 15f));
-            }
-
-            void Guard(Vector3 baseCenter, Vector3 size)
-            {
-                var guard = new GameObject("RailGuard");
-                guard.transform.SetParent(escape, false);
-                guard.transform.position = baseCenter + Vector3.up * size.y * 0.5f;
-                guard.AddComponent<BoxCollider>().size = size;
-                guard.isStatic = true;
-            }
-
-            // Поручень уздовж маршу: від низу до верху на 1 м над лінією сходинок, стійки до сходинок, колайдер-смуга.
-            void SlopedRail(Vector3 bottom, Vector3 top)
-            {
-                const float railHeight = 1f;
-                var d = top - bottom;
-                var tilt = Quaternion.LookRotation(d.normalized, Vector3.up);
-                var rail = new GameObject("FlightRail");
-                rail.transform.SetParent(escape, false);
-                rail.transform.SetPositionAndRotation((bottom + top) * 0.5f + Vector3.up * (railHeight * 0.5f), tilt);
-                rail.AddComponent<BoxCollider>().size = new Vector3(0.05f, railHeight, d.magnitude);
-                rail.isStatic = true;
-                var up = Vector3.up * railHeight;
-                Box(rail.transform, "Top", (bottom + top) * 0.5f + up, new Vector3(0.06f, 0.06f, d.magnitude), _escapeMetal, collider: false, rotation: tilt);
-                Box(rail.transform, "Mid", (bottom + top) * 0.5f + up * 0.5f, new Vector3(0.03f, 0.03f, d.magnitude), _escapeMetal, collider: false, rotation: tilt);
-                int posts = Mathf.Max(2, Mathf.CeilToInt(d.magnitude / 1.2f) + 1);
-                for (int i = 0; i < posts; i++)
-                {
-                    var p = Vector3.Lerp(bottom, top, i / (posts - 1f));
-                    Box(rail.transform, "Post", p + up * 0.5f, new Vector3(0.04f, railHeight, 0.04f), _escapeMetal, collider: false);
-                }
-            }
-
-            void Grating(Vector3 top, Vector3 size) =>
-                Box(escape, "Grating", top - Vector3.up * size.y * 0.5f, size, _escapeMetal);
-
-            void Rail(Vector3 baseCenter, Vector3 size)
-            {
-                // Колайдер — суцільний; візуал — поручень і стійки.
-                var rail = new GameObject("Rail");
-                rail.transform.SetParent(escape, false);
-                rail.transform.position = baseCenter + Vector3.up * size.y * 0.5f;
-                rail.AddComponent<BoxCollider>().size = size;
-                rail.isStatic = true;
-                Box(rail.transform, "Top", baseCenter + Vector3.up * size.y, new Vector3(Mathf.Max(size.x, 0.06f), 0.06f, Mathf.Max(size.z, 0.06f)), _escapeMetal, collider: false);
-                Box(rail.transform, "Mid", baseCenter + Vector3.up * size.y * 0.5f, new Vector3(Mathf.Max(size.x, 0.03f), 0.03f, Mathf.Max(size.z, 0.03f)), _escapeMetal, collider: false);
-                float length = Mathf.Max(size.x, size.z);
-                bool alongX = size.x > size.z;
-                int posts = Mathf.Max(2, Mathf.CeilToInt(length / 1.2f) + 1);
-                for (int i = 0; i < posts; i++)
-                {
-                    float t = -length * 0.5f + length * i / (posts - 1);
-                    var p = baseCenter + (alongX ? new Vector3(t, 0f, 0f) : new Vector3(0f, 0f, t)) + Vector3.up * size.y * 0.5f;
-                    Box(rail.transform, "Post", p, new Vector3(0.04f, size.y, 0.04f), _escapeMetal, collider: false);
-                }
-            }
-        }
-
         // ---------- Плани поверхів ----------
 
         // Короткі обгортки для планів: стіни поточного поверху.
         void Iw(string name, float x0, float z0, float x1, float z1, params Opening[] openings) =>
             InteriorWall(_floorGroup, name, new Vector2(x0, z0), new Vector2(x1, z1), _floorY, openings);
-
-        void GlassWall(string name, float x0, float z0, float x1, float z1, params Opening[] openings)
-        {
-            var from = new Vector2(x0, z0);
-            var to = new Vector2(x1, z1);
-            var rects = new WallOpening[openings.Length];
-            for (int i = 0; i < openings.Length; i++) rects[i] = openings[i].Rect;
-            Wall(_floorGroup, name, from, to, _floorY, WallHeight, 0.06f, _partitionGlass, false, rects);
-            // Рама: стійки кожні 1.5 м і верхній ригель. У прорізах (двері) стійок немає — раму дає коробка дверей.
-            float length = Vector2.Distance(from, to);
-            var dir = (to - from).normalized;
-            var rotation = Quaternion.Euler(0f, -Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg, 0f);
-            for (float d = 0f; d <= length + 0.01f; d += 1.5f)
-            {
-                if (InOpening(d, rects, 0.15f)) continue;
-                var p = from + dir * d;
-                Box(_floorGroup, $"{name}_Mullion", new Vector3(p.x, _floorY + WallHeight * 0.5f, p.y), new Vector3(0.06f, WallHeight, 0.1f), _metal,
-                    collider: false, rotation: rotation);
-            }
-            for (int i = 0; i < openings.Length; i++)
-                if (openings[i].Kind == OpeningKind.Door)
-                    DoorLeaf(_floorGroup, $"Door_{name}_{Mathf.RoundToInt(_floorY)}_{i}", from, to, _floorY, openings[i].Rect, _glassDoor, 0.06f);
-        }
 
         /// <summary>Чи точка вздовж стіни <paramref name="d"/> потрапляє в проріз (з запасом <paramref name="margin"/>).</summary>
         static bool InOpening(float d, WallOpening[] openings, float margin)
@@ -646,290 +551,148 @@ namespace FireDemo.EditorTools
             Box(_floorGroup, $"{name}_Fixture", new Vector3(x, _floorY + WallHeight - 0.04f, z), new Vector3(0.7f, 0.06f, 0.7f), _lamp, collider: false, castShadows: false);
         }
 
-        void GroundPlan(Transform g, float y)
+        /// <summary>Квадратна колона від підлоги до стелі.</summary>
+        void Column(float x, float z) =>
+            Box(_floorGroup, "Column", new Vector3(x, _floorY + WallHeight * 0.5f, z), new Vector3(0.45f, WallHeight, 0.45f), _slab);
+
+        /// <summary>Поверх 1: просторий зал магазину. Горить увесь — тут показують рукав від машини / гідранта.</summary>
+        void HallPlan(Transform g, float y)
         {
-            // Мінімаркет (x 11..16.5, z −15..−2.5): службові двері в хол.
-            Iw("ShopWall", FrontBandX, TowerMinZ, FrontBandX, -2.5f, Door(11.25f));
-            Iw("ShopVestibule", TowerMinX, -2.5f, FrontBandX, -2.5f);
-            // Тамбур головного входу (z −2.5..2.5) відкритий у хол; кав'ярня (z 2.5..15).
-            Iw("CafeVestibule", TowerMinX, 2.5f, FrontBandX, 2.5f);
-            Iw("CafeWall", FrontBandX, 2.5f, FrontBandX, ShaftMinZ, Door(2f));
-            // Службовий коридор уздовж півдня (бічний вхід з проходу) — двері в хол і в комору.
-            Iw("ServiceWall", FrontBandX, SouthBandZ, BackBandX, SouthBandZ, Door(4.5f, 1.6f));
-            Iw("StorageWall", BackBandX, TowerMinZ, BackBandX, SouthBandZ, Door(2.25f));
-            Iw("MailWall", BackBandX, SouthBandZ, BackBandX, CoreMinZ, Door(7.5f));
-            Iw("StorageDivider", BackBandX, -5f, TowerMaxX, -5f);
+            foreach (float x in new[] { 16.5f, 21.5f })
+            foreach (float z in new[] { -9f, 0f, 9f })
+                Column(x, z);
+            Column(27f, -6f); Column(27f, 4f);
 
-            L("Shop", 13.75f, -9f, FrontBandX - It * 0.5f - 0.01f, -5.5f, Vector3.left);
-            L("Cafe", 13.75f, 8.5f, FrontBandX - It * 0.5f - 0.01f, 6f, Vector3.left);
-            L("Lobby", 21f, -3f);
-            L("LobbyNorth", 20f, 8f);
-            L("Service", 21f, -12.75f);
-            L("Storage", 28.25f, -10f, BackBandX + It * 0.5f + 0.01f, -11.5f, Vector3.right);
-            L("Mail", 28.25f, 0f);
+            L("HallSouth", 15f, -9f, TowerMinX + Et * 0.5f + 0.01f, -12.5f, Vector3.right);
+            L("HallMid", 18f, 0f);
+            L("HallNorth", 15f, 9f);
+            L("HallBack", 27.5f, -1f);
 
-            // Мінімаркет: стелажі рядами, холодильники вздовж стіни, каса біля входу.
-            foreach (float z in new[] { -13.2f, -10.8f, -8.4f })
+            // Стелажі вздовж стін (низькі — не закривають зал), холодильники біля задньої стіни.
+            foreach (float z in new[] { -12.5f, -11.5f })
             {
-                F("bookcaseOpen", 13.2f, z, 90f); F("bookcaseOpen", 13.2f, z + 0.8f, 90f);
-                F("bookcaseOpen", 13.8f, z, -90f); F("bookcaseOpen", 13.8f, z + 0.8f, -90f);
+                F("bookcaseOpen", 18.5f, z, 90f); F("bookcaseOpen", 19.5f, z, -90f);
             }
-            for (int i = 0; i < 5; i++) F("kitchenFridgeLarge", 16f, -14.3f + i * 1.05f, -90f);
-            F("kitchenBar", 12.2f, -3.6f, 90f); F("kitchenBar", 13.06f, -3.6f, 90f);
-            F("cardboardBoxClosed", 15.6f, -3.2f, 10f); F("cardboardBoxOpen", 14.9f, -3.4f, 0f);
-
-            // Кав'ярня: столики біля вітрини, барна стійка з кавомашиною.
-            foreach (float z in new[] { 4.3f, 7.3f, 10.3f })
+            foreach (float z in new[] { 11.5f, 12.5f })
             {
-                F("tableRound", 12.6f, z, 0f);
-                F("chairCushion", 12.6f, z - 1.05f, 0f); F("chairCushion", 12.6f, z + 1.05f, 180f);
+                F("bookcaseOpen", 15f, z, 90f); F("bookcaseOpen", 16f, z, -90f);
             }
-            for (int i = 0; i < 4; i++) F("kitchenBar", 15.6f, 6.8f + i * 0.86f, -90f);
-            F("kitchenCoffeeMachine", 15.6f, 7.5f, -90f, 0.84f);
-            F("stoolBar", 14.8f, 7.2f, 0f); F("stoolBar", 14.8f, 8.4f, 0f); F("stoolBar", 14.8f, 9.6f, 0f);
-            F("pottedPlant", 11.6f, 13.8f, 0f);
-
-            // Хол: рецепція, диванчики, рослини, поштові скриньки.
-            F("desk", 18.2f, 7.2f, 180f); F("desk", 19.7f, 7.2f, 180f);
-            F("chairDesk", 18.9f, 8.2f, 180f);
-            F("computerScreen", 18.4f, 7.1f, 180f, 0.77f);
-            F("loungeSofa", 20.9f, -9.5f, 0f); F("loungeSofa", 20.9f, -6.5f, 180f);
-            F("tableCoffee", 20.9f, -8f, 0f);
-            F("pottedPlant", 17f, -10f, 0f); F("pottedPlant", 24.4f, -10f, 0f); F("pottedPlant", 17f, 4.6f, 0f); F("pottedPlant", 25f, 4.4f, 0f);
-            F("rugRectangle", 21f, -1.5f, 0f, 0f, false);
-            for (int i = 0; i < 4; i++)
-                Box(g, "Mailboxes", new Vector3(BackBandX - It * 0.5f - 0.15f, y + 1.1f, -9.5f + i * 0.9f), new Vector3(0.3f, 1.2f, 0.85f), _mailbox);
-
-            // Службовий коридор і комора: ящики, стелажі.
-            F("bookcaseOpen", 28f, -14.4f, 0f); F("bookcaseOpen", 29f, -14.4f, 0f); F("bookcaseOpen", 30.2f, -12f, -90f);
-            F("cardboardBoxClosed", 26.4f, -6f, 15f); F("cardboardBoxClosed", 26.9f, -6.2f, 0f); F("cardboardBoxOpen", 27.4f, -5.9f, 40f);
-            F("cardboardBoxClosed", 23.8f, -14.4f, 0f); F("cardboardBoxClosed", 24.4f, -14.4f, 20f);
-            F("trashcan", 16.9f, -14.4f, 0f);
-            // Пошта/туалети: шафки.
-            F("bookcaseClosedDoors", 30.4f, 2f, -90f); F("bookcaseClosedDoors", 30.4f, 3f, -90f);
-            // Кімната ядра — котельня.
-            Cylinder(g, "Boiler", new Vector3(28.5f, y + 1.1f, 7f), new Vector3(1.4f, 1.1f, 1.4f), _boiler, collider: true);
-            Box(g, "Pipe", new Vector3(28.5f, y + 2.7f, 7f), new Vector3(0.2f, 1.4f, 0.2f), _metal, collider: false);
+            for (int i = 0; i < 3; i++) F("kitchenFridgeLarge", 30.3f, 1f + i * 1.05f, -90f);
+            // Каса біля дверей, коробки з товаром.
+            F("kitchenBar", 12.4f, -7f, 90f); F("kitchenBar", 12.4f, -6.14f, 90f);
+            F("cardboardBoxClosed", 25f, -9.5f, 10f); F("cardboardBoxOpen", 25.7f, -9.8f, 0f); F("cardboardBoxClosed", 28.5f, -12f, 25f);
+            F("cardboardBoxClosed", 29f, 8f, 0f); F("cardboardBoxOpen", 28.4f, 8.6f, 30f);
+            F("pottedPlant", 23f, 10.5f, 0f); F("pottedPlant", 12f, 13.8f, 0f);
+            F("trashcan", 23.5f, -14.4f, 0f);
         }
 
+        /// <summary>
+        /// Поверх 2: open-space офіс (горить увесь). Клітки N (прибуття, біля неї важіль Ansul) і S (вихід), колони,
+        /// низькі острівці столів — прохід по всьому поверху, дроти з пролому лежать на підлозі.
+        /// </summary>
         void OfficePlan(Transform g, float y)
         {
-            // Open-space: фасадна смуга й західна галерея — одне ціле; скляна переговорна біля ліфта.
-            GlassWall("MeetingSouth", TowerMinX, CoreMinZ, FrontBandX, CoreMinZ, Door(4.4f));
-            GlassWall("MeetingEast", FrontBandX, CoreMinZ, FrontBandX, ShaftMinZ);
-            // Південь: кухонька і туалети.
-            Iw("KitchenWall", FrontBandX, SouthBandZ, BackBandX, SouthBandZ, Door(1.5f), Door(6.5f));
-            Iw("WcDivider", 21f, TowerMinZ, 21f, SouthBandZ);
-            // Ззаду: два кабінети.
-            Iw("BackWall", BackBandX, TowerMinZ, BackBandX, CoreMinZ, Door(7.5f), Door(15f));
-            Iw("BackDivider", BackBandX, -5f, TowerMaxX, -5f);
+            foreach (float x in new[] { 16.5f, 21.5f })
+            foreach (float z in new[] { -9f, 0f, 9f })
+                Column(x, z);
 
-            L("OpenSpaceA", 13.75f, -9f, TowerMinX + Et * 0.5f + 0.01f, -12.5f, Vector3.right);
-            L("OpenSpaceB", 13.75f, 0f);
-            L("Meeting", 13.75f, 8.2f);
-            L("Atrium", 21f, -3f);
-            L("Kitchen", 18.75f, -12.75f, FrontBandX + It * 0.5f + 0.01f, -12f, Vector3.right);
-            L("OfficeC", 28.25f, -10f);
-            L("OfficeD", 28.25f, 0f);
+            L("OfficeSouth", 15f, -9f, TowerMinX + Et * 0.5f + 0.01f, -12.5f, Vector3.right);
+            L("OfficeMid", 18f, 0f);
+            L("OfficeNorth", 15f, 9f);
+            L("OfficeBack", 27.5f, -4f);
+            L("OfficeBackN", 27.5f, 6f);
 
-            // Острівці столів з моніторами.
-            foreach (float z in new[] { -13f, -9.5f, -6f, -2.5f, 1f })
-            foreach (float x in new[] { 12.4f, 14.6f })
+            // Острівці столів з моніторами (ряди вздовж z, проходи між ними ≥ 2 м).
+            foreach (float z in new[] { -12.5f, -7f, 6.5f, 12f })
+            foreach (float x in new[] { 13f, 14.6f })
             {
                 F("desk", x, z, 0f);
                 F("chairDesk", x, z - 0.75f, 0f);
                 F("computerScreen", x - 0.2f, z + 0.1f, 0f, 0.77f);
-                F("computerKeyboard", x - 0.15f, z - 0.15f, 0f, 0.77f);
             }
-            // Переговорна.
-            F("table", 13.6f, 8.3f, 90f);
-            foreach (float z in new[] { 7.2f, 9.4f })
-            {
-                F("chairModernCushion", 12.6f, z, 90f); F("chairModernCushion", 14.6f, z, -90f);
-            }
-            F("televisionModern", 11.4f, 8.3f, 90f, 1f);
-            // Сад на дні атріуму: рослини, лавки.
-            foreach (var p in new[] { new Vector2(19.6f, -7.4f), new Vector2(22.4f, -7.4f), new Vector2(19.6f, 1.4f), new Vector2(22.4f, 1.4f) })
-                F("pottedPlant", p.x, p.y, 0f);
-            F("pottedPlant", 21f, -3f, 0f, 0.53f);
-            Box(g, "Planter", new Vector3(21f, y + 0.25f, -3f), new Vector3(2.4f, 0.5f, 4f), _planter);
-            Box(g, "PlanterSoil", new Vector3(21f, y + 0.51f, -3f), new Vector3(2.2f, 0.02f, 3.8f), _soil, collider: false);
-            F("bench", 19.5f, -3f, 90f); F("bench", 22.5f, -3f, -90f);
-            // Кухонька: шафки, холодильник, кавоварка; туалети.
-            for (int i = 0; i < 2; i++) F("kitchenCabinet", 17.3f + i * 0.86f, -14.4f, 180f);
-            F("kitchenFridge", 20.3f, -14.3f, 180f);
-            F("kitchenMicrowave", 17.3f, -14.4f, 180f, 0.9f);
-            F("tableRound", 18.8f, -12f, 0f);
-            F("toilet", 22.2f, -14.3f, 180f); F("toilet", 24.4f, -14.3f, 180f);
-            F("bathroomSink", 23.3f, -11f, 0f);
-            // Кабінети.
-            F("desk", 28.2f, -9.5f, 180f); F("chairDesk", 28.2f, -8.6f, 180f); F("bookcaseClosed", 30.4f, -12f, -90f);
-            F("desk", 28.2f, 2.5f, 180f); F("chairDesk", 28.2f, 3.4f, 180f); F("loungeChair", 27f, -3.5f, 30f);
-            // Серверна в кімнаті ядра — стійки.
-            for (int i = 0; i < 4; i++) Box(g, "ServerRack", new Vector3(25f + i * 1.3f, y + 1f, 8.3f), new Vector3(0.7f, 2f, 0.9f), _serverRack);
+            // Ззаду — кабінетні столи (на одному — комп'ютер, див. BuildElectric).
+            F("desk", 27f, -6f, 0f); F("chairDesk", 27f, -6.75f, 0f);
+            F("desk", 28.5f, 2f, 0f); F("chairDesk", 28.5f, 1.25f, 0f);
+            F("bookcaseClosed", 30.4f, -9f, -90f); F("bookcaseClosedWide", 30.4f, 6f, -90f);
+            F("loungeSofa", 21f, -13.5f, 0f); F("tableCoffee", 21f, -12.2f, 0f);
+            F("pottedPlant", 23f, 10.3f, 0f); F("pottedPlant", 19f, -5f, 0f); F("pottedPlant", 19f, 5f, 0f);
         }
 
-        void ClinicPlan(Transform g, float y)
+        /// <summary>
+        /// Поверхи 3–5: коридор x 19..22 уздовж z, холи біля кліток (x 19..24, z ±11..±15), фасадні кімнати x 11..19
+        /// (стіни z −10, −2.5, 2.5, 10) і дві задні кімнати x 22..31 (z −11..0, 0..11).
+        /// 3 — R3A/R3B відкриті (обхід через балкон), 4 — двері кімнати з дошками для коопу без стулки,
+        /// 5 — три кімнати з NPC без стулок (замкнені двері ставить модуль Building).
+        /// </summary>
+        void CorridorPlan(Transform g, float y, int floor)
         {
-            // Три кабінети з фасаду, два ззаду; південна смуга — зала очікування, відкрита в галерею.
-            Iw("CabinetsWall", FrontBandX, TowerMinZ, FrontBandX, ShaftMinZ, Door(7.5f), Door(15f), Door(23f));
-            Iw("Cabinet12", TowerMinX, -5f, FrontBandX, -5f);
-            Iw("Cabinet23", TowerMinX, CoreMinZ, FrontBandX, CoreMinZ);
-            Iw("BackWall", BackBandX, TowerMinZ, BackBandX, CoreMinZ, Door(5f), Door(15f));
-            Iw("BackDivider", BackBandX, -5f, TowerMaxX, -5f);
+            // Фасадні кімнати (від z −15): двері в коридор / хол на стіні x = 19.
+            // 0: −15..−10, 1: −10..−2.5 (R3A), 2: −2.5..2.5, 3: 2.5..10 (R3B), 4: 10..15.
+            var frontDoorZ = new[] { -12.5f, -5.5f, 0f, 5.5f, 12.5f };
+            var frontKinds = new OpeningKind[5];
+            for (int i = 0; i < 5; i++) frontKinds[i] = OpeningKind.Door;
+            var backKinds = new[] { OpeningKind.Door, OpeningKind.Door };
+            if (floor == 3) { frontKinds[1] = OpeningKind.Gap; frontKinds[3] = OpeningKind.Gap; }
+            if (floor == 4) frontKinds[1] = OpeningKind.Gap;                                    // кооп: дошки за «замкненими» дверима
+            if (floor == 5) { frontKinds[1] = OpeningKind.Gap; frontKinds[3] = OpeningKind.Gap; backKinds[0] = OpeningKind.Gap; }
 
-            L("Cabinet1", 13.75f, -10f, FrontBandX - It * 0.5f - 0.01f, -6.3f, Vector3.left);
-            L("Cabinet2", 13.75f, 0f, FrontBandX - It * 0.5f - 0.01f, 1.3f, Vector3.left);
-            L("Cabinet3", 13.75f, 10f);
-            L("Waiting", 21f, -12.75f);
-            L("Ward", 28.25f, -10f);
-            L("Lab", 28.25f, 0f);
+            var front = new Opening[5];
+            for (int i = 0; i < 5; i++)
+                front[i] = frontKinds[i] == OpeningKind.Gap ? Gap(frontDoorZ[i] - TowerMinZ) : Door(frontDoorZ[i] - TowerMinZ);
+            Iw("CorridorWest", CorridorMinX, TowerMinZ, CorridorMinX, TowerMaxZ, front);
+            Opening BackDoor(int i, float z) => backKinds[i] == OpeningKind.Gap ? Gap(z - StairSMaxZ) : Door(z - StairSMaxZ);
+            Iw("CorridorEast", CorridorMaxX, StairSMaxZ, CorridorMaxX, StairNMinZ, BackDoor(0, -5.5f), BackDoor(1, 5.5f));
+            // Стіни задніх кімнат з боку холів (продовження стін кліток) і між ними.
+            Iw("BackRoomsNorth", CorridorMaxX, StairNMinZ, StairMinX, StairNMinZ);
+            Iw("BackRoomsSouth", CorridorMaxX, StairSMaxZ, StairMinX, StairSMaxZ);
+            Iw("BackDivider", CorridorMaxX, 0f, TowerMaxX, 0f);
+            for (int i = 0; i < FrontRoomWalls.Length; i++)
+                Iw($"FrontDivider{i}", TowerMinX, FrontRoomWalls[i], CorridorMinX, FrontRoomWalls[i]);
 
-            foreach (float z in new[] { -12.5f, -2.5f, 9f })
+            float wallIn = TowerMinX + Et * 0.5f + 0.01f;
+            L("CorridorS", 20.5f, -6f);
+            L("CorridorN", 20.5f, 6f);
+            L("HallS", 21.5f, -13f);
+            L("HallN", 21.5f, 13f);
+            L("Front0", 15f, -12.5f, CorridorMinX - It * 0.5f - 0.01f, -11f, Vector3.left);
+            L("Front1", 15f, -6.25f, CorridorMinX - It * 0.5f - 0.01f, -4f, Vector3.left);
+            L("Front2", 15f, 0f);
+            L("Front3", 15f, 6.25f, CorridorMinX - It * 0.5f - 0.01f, 4f, Vector3.left);
+            L("Front4", 15f, 12.5f);
+            L("BackS", 26.5f, -5.5f, CorridorMaxX + It * 0.5f + 0.01f, -7f, Vector3.right);
+            L("BackN", 26.5f, 5.5f, CorridorMaxX + It * 0.5f + 0.01f, 7f, Vector3.right);
+
+            switch (floor)
             {
-                F("bedSingle", 12.3f, z, 90f);
-                F("desk", 15f, z + 1.6f, 180f); F("chairDesk", 15f, z + 2.5f, 180f);
-                F("bathroomCabinet", 15.6f, z - 1.6f, -90f);
+                case 3:
+                    // Житлові кімнати: R3A — вітальня з дверима на балкон, R3B — спальня, задня північна — кімната NPC.
+                    F("loungeSofa", 16.5f, -8.5f, -90f); F("tableCoffee", 15.2f, -8.5f, 0f);
+                    F("televisionModern", 17.6f, -4f, -90f);
+                    F("bedDouble", 16.8f, 8.2f, -90f); F("sideTable", 17.9f, 6.6f, 0f);
+                    F("bedSingle", 13f, -13.2f, 90f); F("bookcaseClosed", 18.4f, 13.8f, -90f);
+                    F("tableRound", 14.5f, 0f, 0f); F("chair", 13.6f, 0f, 90f);
+                    F("bedSingle", 29.6f, 9f, 180f); F("loungeChair", 25f, 2f, 30f); F("bookcaseOpen", 30.4f, 3f, -90f);
+                    F("kitchenCabinet", 30.4f, -9f, -90f); F("kitchenStove", 30.4f, -8.14f, -90f); F("tableRound", 26.5f, -5f, 0f);
+                    break;
+                case 4:
+                    // Північна фасадна — склад дощок (дошки кладе Building), південна фасадна — кімната з дошками для коопу.
+                    F("cardboardBoxClosed", 13f, 8.8f, 10f); F("cardboardBoxOpen", 12.2f, 3.4f, 0f);
+                    F("bookcaseOpen", 18.4f, -8.8f, -90f);
+                    F("bedSingle", 29.6f, 9f, 180f); F("desk", 28f, 1.2f, 0f); F("chairDesk", 28f, 1.95f, 180f);
+                    F("loungeSofa", 26.5f, -9.6f, 0f); F("tableCoffee", 26.5f, -8.3f, 0f);
+                    F("bedDouble", 13.2f, -13f, 90f); F("bedDouble", 13.2f, 13f, 90f);
+                    F("tableRound", 14.5f, 0f, 0f);
+                    break;
+                case 5:
+                    // Три кімнати з NPC (Door_0..2), решта — звичайні.
+                    F("bedDouble", 13.2f, -7.5f, 90f); F("sideTable", 12f, -4.4f, 0f);
+                    F("bedSingle", 13f, 8f, 90f); F("desk", 17f, 4.2f, 0f); F("chairDesk", 17f, 4.95f, 180f);
+                    F("loungeSofa", 26.5f, -9.6f, 0f); F("tableCoffee", 26.5f, -8.3f, 0f); F("bookcaseClosed", 30.4f, -3f, -90f);
+                    F("bedDouble", 29f, 8.5f, 180f); F("bedSingle", 13f, -13.2f, 90f); F("bedSingle", 13f, 13.2f, 90f);
+                    F("tableRound", 14.5f, 0f, 0f);
+                    break;
             }
-            // Зала очікування й рецепція.
-            for (int i = 0; i < 3; i++) F("benchCushion", 18f + i * 2.6f, -14.3f, 0f);
-            F("pottedPlant", 24.9f, -14.4f, 0f);
-            F("desk", 18.2f, 7.2f, 180f); F("desk", 19.7f, 7.2f, 180f); F("chairDesk", 18.9f, 8.2f, 180f);
-            // Палата і лабораторія.
-            F("bedSingle", 28.8f, -13.4f, 0f); F("bedSingle", 28.8f, -8.4f, 180f);
-            F("tableCross", 28.2f, 1f, 0f);
-            for (int i = 0; i < 2; i++) F("bookcaseClosedDoors", 30.4f, 2.4f + i, -90f);
-            // Склад кисневих балонів у кімнаті ядра.
-            for (int i = 0; i < 6; i++)
-                Cylinder(g, "OxygenTank", new Vector3(24f + i * 0.45f, y + 0.75f, 8.4f), new Vector3(0.35f, 0.75f, 0.35f), _oxygen, collider: true);
-        }
-
-        void FlatsPlan(Transform g, float y, int floor)
-        {
-            bool explosion = floor == _config.ExplosionFloor;
-            bool furnished = IsFireFloor(floor);
-            // Квартира A (z −15..0): спальня / кухня / вітальня; двері з галереї у вітальню.
-            // Двері квартири A на поверсі вибуху вибиті — порожній проріз.
-            Iw("FlatsWest", FrontBandX, TowerMinZ, FrontBandX, ShaftMinZ, explosion ? Gap(12.5f) : Door(12.5f), Door(18f));
-            Iw("FlatA_Bedroom", TowerMinX, -10f, FrontBandX, -10f, Door(4.6f));
-            Iw("FlatA_Kitchen", TowerMinX, -5f, FrontBandX, -5f, explosion ? Gap(4.6f) : Door(4.6f));
-            Iw("FlatA_B", TowerMinX, 0f, FrontBandX, 0f);
-            // Квартира B (z 0..15): вітальня / спальня.
-            Iw("FlatB_Bedroom", TowerMinX, 7.5f, FrontBandX, 7.5f, Door(4.6f));
-            // Студія E на півдні.
-            Iw("StudioWall", FrontBandX, SouthBandZ, BackBandX, SouthBandZ, Door(1.5f));
-            // Ззаду: квартира C (з ванною) і D (вихід на пожежну драбину).
-            Iw("BackWall", BackBandX, TowerMinZ, BackBandX, CoreMinZ, Door(7.5f), Door(13f));
-            Iw("FlatC_D", BackBandX, -5f, TowerMaxX, -5f);
-            Iw("FlatC_Bath", BackBandX, -12.5f, TowerMaxX, -12.5f, Door(1f));
-            // Центр без атріуму (7–8): комірчини.
-            if (!HasAtriumHole(floor) && !HasSkylight(floor))
-            {
-                Iw("StoreWest", AtriumMinX, AtriumMinZ, AtriumMinX, AtriumMaxZ, Door(5f));
-                Iw("StoreEast", AtriumMaxX, AtriumMinZ, AtriumMaxX, AtriumMaxZ);
-                Iw("StoreSouth", AtriumMinX, AtriumMinZ, AtriumMaxX, AtriumMinZ);
-                Iw("StoreNorth", AtriumMinX, AtriumMaxZ, AtriumMaxX, AtriumMaxZ);
-            }
-            if (!furnished)
-            {
-                // Порожні поверхи: кілька коробок, світла немає.
-                F("cardboardBoxClosed", 12f, -14f, 0f); F("cardboardBoxClosed", 12.5f, 13.8f, 30f); F("loungeSofa", 28f, -2f, 90f);
-                return;
-            }
-
-            L("FlatA_Living", 13.75f, -2.5f, FrontBandX - It * 0.5f - 0.01f, -4.2f, Vector3.left);
-            L("FlatA_Kitchen", 13.75f, -7.5f);
-            L("FlatA_Bedroom", 13.75f, -12.5f);
-            L("FlatB", 13.75f, 3.75f, FrontBandX - It * 0.5f - 0.01f, 1.8f, Vector3.left);
-            L("Gallery", 21f, -9.25f);
-            L("FlatC", 28.25f, -8.5f, BackBandX + It * 0.5f + 0.01f, -6.3f, Vector3.right);
-            L("FlatD", 28.25f, 0f);
-
-            // Квартира A: спальня, кухня (плита — біля вікна, де вибух), вітальня.
-            F("bedDouble", 13f, -13.2f, 90f); F("sideTable", 11.6f, -10.7f, 90f);
-            F("kitchenStove", 11.6f, -8.75f, 90f);
-            F("kitchenCabinet", 11.6f, -9.61f, 90f); F("kitchenCabinet", 11.6f, -7.89f, 90f);
-            F("kitchenFridgeLarge", 11.7f, -6f, 90f);
-            F("tableCross", 14.5f, -7.5f, 0f); F("chair", 14.5f, -8.3f, 0f); F("chair", 14.5f, -6.7f, 180f);
-            F("loungeSofa", 13.7f, -0.6f, 180f); F("tableCoffee", 13.7f, -2f, 0f);
-            F("cabinetTelevision", 13.7f, -4.6f, 0f); F("televisionModern", 13.7f, -4.6f, 0f, 0.63f);
-            // Квартира B.
-            F("loungeDesignSofa", 12f, 3.5f, 90f); F("tableCoffeeGlass", 13.4f, 3.5f, 0f);
-            F("bookcaseOpen", 15.9f, 1f, -90f); F("pottedPlant", 11.6f, 6.8f, 0f);
-            F("bedDouble", 13.2f, 12.2f, 90f); F("cabinetBed", 15.8f, 14.2f, -90f);
-            // Студія E.
-            F("bedSingle", 24.4f, -13.6f, 0f); F("kitchenCabinet", 17.2f, -14.4f, 180f); F("kitchenStoveElectric", 18.06f, -14.4f, 180f);
-            F("tableRound", 20.5f, -12.6f, 0f);
-            // Квартира C: ванна, ліжко.
-            F("bathtub", 28.3f, -14.3f, 0f); F("toilet", 30.4f, -13.4f, -90f);
-            F("bedDouble", 28.8f, -9f, 0f); F("bookcaseClosed", 30.4f, -6f, -90f);
-            // Квартира D: вітальня з виходом на драбину.
-            F("loungeSofaCorner", 27f, 3f, 0f); F("tableCoffee", 27.8f, 1.5f, 0f); F("desk", 28.2f, -4.3f, 0f); F("chairDesk", 28.2f, -3.5f, 180f);
-            // Кімната ядра — пральня.
-            F("washer", 24f, 8.4f, 180f); F("dryer", 24.8f, 8.4f, 180f); F("washerDryerStacked", 25.6f, 8.4f, 180f);
-
-            if (!explosion) return;
-            // Після вибуху: двері вибито, в коридорі уламки, перекинуті меблі.
-            F("cardboardBoxOpen", 17.4f, -2.2f, 35f); F("chair", 18.1f, -1.4f, 75f);
-            Box(g, "Debris", new Vector3(17.6f, y + 0.1f, -3.4f), new Vector3(1.1f, 0.2f, 0.4f), _leaf, rotation: Quaternion.Euler(0f, 30f, 8f));
-            Box(g, "Debris", new Vector3(18.3f, y + 0.06f, -2.9f), new Vector3(0.7f, 0.12f, 0.5f), _wall, rotation: Quaternion.Euler(0f, -20f, 0f));
-            // Кіптява — на стелі біля вирваної стіни (на самій стіні не можна: там рвана дірка до сусідніх вікон).
-            Box(g, "Soot", new Vector3(TowerMinX + 1.3f, y + WallHeight - 0.02f, FrontWindowZ(BlastWindowIndex)), new Vector3(2.4f, 0.02f, 3.6f), _soot, collider: false);
-        }
-
-        void HostelPlan(Transform g, float y)
-        {
-            Iw("HostelWest", FrontBandX, TowerMinZ, FrontBandX, ShaftMinZ, Door(7.5f), Gap(15f, 2.4f), Door(23f));
-            Iw("Kitchen_Lounge", TowerMinX, -5f, FrontBandX, -5f);
-            Iw("Lounge_Dorm", TowerMinX, CoreMinZ, FrontBandX, CoreMinZ);
-            Iw("ShowersWall", FrontBandX, SouthBandZ, BackBandX, SouthBandZ, Door(4.5f));
-            Iw("BackWall", BackBandX, TowerMinZ, BackBandX, CoreMinZ, Door(7.5f), Door(15f));
-            Iw("BackDivider", BackBandX, -5f, TowerMaxX, -5f);
-
-            L("Kitchen", 13.75f, -10f, FrontBandX - It * 0.5f - 0.01f, -6.3f, Vector3.left);
-            L("Lounge", 13.75f, 0f);
-            L("DormFront", 13.75f, 10f);
-            L("Showers", 21f, -12.75f);
-            L("DormC", 28.25f, -10f);
-            L("DormD", 28.25f, 0f);
-
-            // Спільна кухня.
-            for (int i = 0; i < 4; i++) F("kitchenCabinet", 11.6f, -14.2f + i * 0.86f, 90f);
-            F("kitchenStove", 11.6f, -10.76f, 90f); F("kitchenFridgeLarge", 11.7f, -6f, 90f);
-            F("tableCloth", 14.4f, -10f, 90f);
-            foreach (float z in new[] { -11f, -9f }) { F("chair", 13.6f, z, 90f); F("chair", 15.2f, z, -90f); }
-            // Вітальня.
-            F("loungeSofaLong", 12f, 0f, 90f); F("tableCoffee", 13.5f, 0f, 0f); F("loungeChair", 15f, -3f, -60f);
-            F("televisionVintage", 15.8f, 2.5f, -90f); F("rugRound", 13.6f, 0f, 0f, 0f, false);
-            // Спальні з двоярусними ліжками.
-            F("bedBunk", 12.35f, 6.4f, 90f); F("bedBunk", 12.35f, 9.4f, 90f); F("bedBunk", 12.35f, 12.6f, 90f);
-            foreach (float z in new[] { -14f, -11f, -8f })
-                F("bedBunk", 29.65f, z, -90f);
-            F("bedBunk", 29.65f, -3.6f, -90f); F("bedBunk", 29.65f, 3.6f, -90f);
-            F("cardboardBoxClosed", 26.4f, -14.3f, 0f);
-            // Душові.
-            F("showerRound", 17.3f, -14.2f, 0f); F("showerRound", 18.6f, -14.2f, 0f);
-            F("toilet", 23f, -14.3f, 180f); F("toilet", 24.4f, -14.3f, 180f); F("bathroomSink", 20.8f, -11.1f, 0f);
-            // Кімната ядра — комора білизни.
-            F("bookcaseClosed", 24f, 8.4f, 180f); F("bookcaseClosed", 25f, 8.4f, 180f);
-        }
-
-        void StudioPlan(Transform g, float y)
-        {
-            // Мансарда-майстерня: усе відкрито, ззаду — одна кімната, на півдні — комора.
-            Iw("StoreWall", FrontBandX, SouthBandZ, BackBandX, SouthBandZ, Door(4.5f));
-            Iw("BackWall", BackBandX, TowerMinZ, BackBandX, CoreMinZ, Door(10f));
-            // Колони замість стін навколо центру.
-            foreach (var p in new[] { new Vector2(AtriumMinX, AtriumMinZ), new Vector2(AtriumMaxX, AtriumMinZ), new Vector2(AtriumMinX, AtriumMaxZ), new Vector2(AtriumMaxX, AtriumMaxZ), new Vector2(FrontBandX, -7f), new Vector2(FrontBandX, 1f) })
-                Box(g, "Column", new Vector3(p.x, y + WallHeight * 0.5f, p.y), new Vector3(0.4f, WallHeight, 0.4f), _exterior);
-            foreach (float z in new[] { -12f, -7f, -2f, 3f, 8f })
-            {
-                F("table", 13.5f, z, 0f);
-                F("cardboardBoxClosed", 15.6f, z + 0.8f, 20f);
-            }
-            F("bookcaseOpen", 21f, -9.8f, 180f); F("bookcaseOpen", 22f, -9.8f, 180f);
-            F("loungeSofa", 21f, 3.6f, 180f);
-            F("desk", 28.2f, -9f, 0f); F("bookcaseClosedWide", 30.3f, 0f, -90f);
+            F("pottedPlant", 23.4f, -14.3f, 0f); F("pottedPlant", 23.4f, 14.3f, 0f);
         }
 
         // ---------- Меблі ----------

@@ -3,26 +3,69 @@ using UnityEngine;
 namespace FireDemo.Scenario
 {
     /// <summary>
-    /// Налаштування вступу раунду: вибух, реакція гравців, катсцена (приїзд машин, огородження), повернення.
+    /// Налаштування вступу раунду: натовп, балістична ракета, вибух-«гриб», ударна хвиля, реакція гравців,
+    /// катсцена (повтор, приїзд машин, люди вибігають з будинку), повернення керування.
     /// </summary>
     [CreateAssetMenu(fileName = "ScenarioConfig", menuName = "FireDemo/Scenario Config")]
     public sealed class ScenarioConfig : ScriptableObject
     {
+        /// <summary>Версія значень за замовчуванням. Ассет зі старішою версією білдер скидає до нових типових значень.</summary>
+        public const int CurrentVersion = 2;
+        [HideInInspector] public int Version = CurrentVersion;
+
         [Header("Вибух")]
-        [Tooltip("Через скільки секунд після старту раунду вибухає.")]
-        [Min(0f)] public float ExplosionDelay = 10f;
-        [Tooltip("Скільки вузлів вогню підпалює вибух (у квартирі за вікном).")]
-        [Range(1, 12)] public int IgniteCount = 5;
-        [Tooltip("Радіус пошуку вузла вогню біля кожної точки підпалу, м.")]
-        [Min(0.5f)] public float IgniteRadius = 2.5f;
+        [Tooltip("Через скільки секунд після старту раунду ракета влучає в будинок.")]
+        [Min(0f)] public float ExplosionDelay = 11.5f;
         [Tooltip("Сила тремтіння камери гравця одразу після вибуху (0..1).")]
         [Range(0f, 1f)] public float ExplosionShake = 1f;
         [Tooltip("Швидкість згасання тремтіння, 1/с.")]
-        [Min(0.1f)] public float ShakeFade = 1.5f;
+        [Min(0.1f)] public float ShakeFade = 1.2f;
 
-        [Header("Шахед")]
-        [Tooltip("За скільки секунд до вибуху з'являється звук і шахед починає підліт.")]
-        [Min(0f)] public float ApproachDuration = 4.5f;
+        [Header("Балістична ракета")]
+        [Tooltip("За скільки секунд до вибуху лунає свист і ракета починає видимий політ.")]
+        [Min(0f)] public float ApproachDuration = 1.5f;
+        [Tooltip("Старт ракети відносно точки влучання, м: (уздовж фасаду, угору, назовні від стіни).")]
+        public Vector3 MissileStart = new(70f, 420f, 60f);
+        [Tooltip("Контрольна точка кривої (робить траєкторію трохи дугою), м — у тій самій рамці.")]
+        public Vector3 MissileControl = new(25f, 160f, 30f);
+        [Tooltip("Наскільки вглиб будинку закінчується політ, м.")]
+        [Min(0f)] public float MissileEndDepth = 2f;
+        [Tooltip("Розгін: 1 — рівна швидкість, більше — повільніше на початку, швидше в кінці.")]
+        [Range(1f, 3f)] public float MissileAcceleration = 1.35f;
+        [Tooltip("Гучність свисту на початку і в мить влучання.")]
+        public Vector2 WhistleVolume = new(0.25f, 1f);
+
+        [Header("Натовп")]
+        [Tooltip("За скільки секунд до вибуху натовп помічає ракету: розвертається, кричить і тікає.")]
+        [Min(0f)] public float CrowdAlertLead = 3.5f;
+        [Tooltip("Скільки людина стоїть, задерши голову, перед тим як тікати, с (мін, макс).")]
+        public Vector2 CrowdFreeze = new(0.5f, 1.1f);
+        [Tooltip("Швидкість прогулянки, м/с (мін, макс).")]
+        public Vector2 CrowdWalkSpeed = new(1.1f, 1.6f);
+        [Tooltip("Швидкість втечі, м/с (мін, макс).")]
+        public Vector2 CrowdRunSpeed = new(5.5f, 7.5f);
+        [Tooltip("До якого |z| тікають (далі — зникають), м.")]
+        [Min(10f)] public float CrowdFleeDistance = 48f;
+        [Tooltip("Гучність гомону натовпу.")]
+        [Range(0f, 1f)] public float CrowdMurmurVolume = 0.55f;
+        [Tooltip("Через скільки секунд після вибуху з будинку починають вибігати люди.")]
+        [Min(0f)] public float RunOutDelay = 11f;
+        [Tooltip("Інтервал між людьми, що вибігають, с.")]
+        [Min(0.05f)] public float RunOutInterval = 0.55f;
+        [Tooltip("Скільки метрів біжать від будинку на вулицю, перш ніж звернути вздовж неї.")]
+        [Min(1f)] public float RunOutDistance = 9f;
+
+        [Header("Ударна хвиля по гравцях")]
+        [Tooltip("Радіус, у якому хвиля збиває гравців з ніг, м.")]
+        [Min(1f)] public float KnockRadius = 34f;
+        [Tooltip("Поштовх біля вибуху і на краю радіуса, м/с.")]
+        public Vector2 KnockImpulse = new(16f, 6f);
+        [Tooltip("Скільки гравець лежить, с.")]
+        [Min(0.1f)] public float KnockSeconds = 2.2f;
+        [Tooltip("Швидкість хвилі по землі, м/с (дальніх збиває пізніше).")]
+        [Min(1f)] public float KnockWaveSpeed = 70f;
+
+        [Header("Шахед (для атак на дах; у вступі — ракета)")]
         [Tooltip("Траєкторія — крива Безьє в площині «назовні від вікна / вгору» відносно точки вибуху, м. " +
             "Старт далеко за спинами гравців, дві контрольні точки, фініш — у вікні.")]
         public Vector2 FlightStart = new(430f, 48f);
@@ -62,9 +105,19 @@ namespace FireDemo.Scenario
         [Tooltip("Залишковий теплий відтінок екрана після спалаху.")]
         public Color ScreenGlowColor = new(1f, 0.3f, 0.05f, 0.3f);
 
+        [Header("Гриб вибуху: ніжка і шапка")]
+        [Tooltip("Висота, до якої піднімається шапка гриба, м (над точкою влучання).")]
+        [Min(1f)] public float MushroomHeight = 13f;
+        [Tooltip("За скільки секунд шапка піднімається на висоту.")]
+        [Min(0.1f)] public float MushroomRiseTime = 2.2f;
+        [Tooltip("Радіус кільця шапки на піку, м.")]
+        [Min(0.5f)] public float MushroomCapRadius = 5f;
+        [Tooltip("Наскільки ніжка зміщена назовні від стіни (на вулицю), м.")]
+        [Min(0f)] public float MushroomOutset = 3f;
+
         [Header("Вогняна куля (мультяшні клуби)")]
         [Tooltip("Розмір вогняної кулі, м (діаметр найбільшого клубу).")]
-        [Min(0.5f)] public float FireballSize = 5f;
+        [Min(0.5f)] public float FireballSize = 5.5f;
         [Tooltip("Наскільки клуби розлітаються від вікна, м.")]
         [Min(0f)] public float FireballSpread = 3.5f;
         [Tooltip("Наскільки клуби піднімаються за життя, м.")]
@@ -72,7 +125,7 @@ namespace FireDemo.Scenario
         [Tooltip("Скільки клуб горить (далі — дим), с.")]
         [Min(0.05f)] public float FireballHeatTime = 1.1f;
         [Tooltip("Скільки живе клуб (вогонь → дим → лопається), с.")]
-        [Min(0.1f)] public float FireballLifetime = 3.4f;
+        [Min(0.1f)] public float FireballLifetime = 4.2f;
         [Tooltip("Колір клубу від гарячого (0) до холодного диму (1).")]
         public Gradient FireballColor = DefaultFireballColor();
         [Tooltip("Колір контуру клубів.")]
@@ -80,9 +133,9 @@ namespace FireDemo.Scenario
         [Tooltip("Товщина контуру (частка розміру клубу).")]
         [Range(0f, 0.3f)] public float FireballOutlineWidth = 0.08f;
         [Tooltip("Вторинні вибухи з сусідніх вікон: (зсув уздовж фасаду, м; запізнення, с; масштаб).")]
-        public Vector3[] SecondaryBlasts = { new(2.5f, 0.35f, 0.55f), new(-2.5f, 0.8f, 0.45f) };
+        public Vector3[] SecondaryBlasts = { new(4f, 0.25f, 0.5f), new(-4f, 0.45f, 0.45f) };
         [Tooltip("Куди перекошений викид (x — уздовж фасаду, y — угору; частки напрямку). Нуль — симетрична куля.")]
-        public Vector2 FireballBias = new(0.35f, 0.45f);
+        public Vector2 FireballBias = new(0.1f, 0.35f);
         [Tooltip("Наскільки клуби «кипять» (нерівномірно розтягуються), частка розміру.")]
         [Range(0f, 0.5f)] public float FireballBoil = 0.22f;
         [Tooltip("Наскільки далі за решту відлітають клапті, що відірвались (множник).")]
@@ -100,19 +153,21 @@ namespace FireDemo.Scenario
         [Tooltip("Розмір палаючого уламка (вогню навколо нього), м.")]
         [Min(0.05f)] public float EmberSize = 0.7f;
         [Tooltip("Шапка диму над вибухом: розмір клубу, м; коли з'являється і скільки живе, с.")]
-        [Min(0.5f)] public float CapSize = 6.5f;
-        [Min(0f)] public float CapDelay = 0.55f;
-        [Min(0.5f)] public float CapLifetime = 7f;
+        [Min(0.5f)] public float CapSize = 4.2f;
+        [Min(0f)] public float CapDelay = 0.25f;
+        [Min(0.5f)] public float CapLifetime = 7.5f;
         [Tooltip("Колір шапки диму.")]
         public Color CapColor = new(0.17f, 0.15f, 0.15f);
-        [Tooltip("Радіус ударної хвилі по фасаду, м.")]
-        [Min(0.5f)] public float ShockwaveRadius = 16f;
-        [Tooltip("Скільки триває ударна хвиля, с.")]
-        [Min(0.05f)] public float ShockwaveDuration = 0.5f;
+        [Tooltip("Радіус кільця ударної хвилі по землі, м.")]
+        [Min(0.5f)] public float ShockwaveRadius = 30f;
+        [Tooltip("Скільки триває кільце ударної хвилі, с.")]
+        [Min(0.05f)] public float ShockwaveDuration = 0.7f;
 
         [Header("Вибиті вікна")]
-        [Tooltip("Вікна ближче за цей радіус від точки вибуху вибиває хвилею, м.")]
-        [Min(0f)] public float WindowBreakRadius = 4.6f;
+        [Tooltip("Вікна фасаду поверхів 1–2 ближче за цю відстань уздовж фасаду від влучання вибиває хвилею, м.")]
+        [Min(0f)] public float WindowBreakRadius = 15f;
+        [Tooltip("Кожне N-те вікно в зоні вціліє (0 — вибити всі). «Більшість», а не всі.")]
+        [Min(0)] public int WindowSurviveEvery = 5;
         [Tooltip("Швидкість хвилі, що б'є вікна, м/с (дальші б'ються пізніше).")]
         [Min(1f)] public float WindowBreakWaveSpeed = 40f;
         [Tooltip("Сила удару по вікну (куди летить скло), м/с.")]
@@ -143,12 +198,12 @@ namespace FireDemo.Scenario
         [Range(0f, 1f)] public float EarRingVolume = 0.35f;
 
         [Header("Реакція")]
-        [Tooltip("Скільки після вибуху гравці стоять без керування до катсцени, с.")]
-        [Min(0f)] public float ReactionDuration = 1.6f;
+        [Tooltip("Скільки після вибуху гравці лежать/стоять без керування до катсцени, с.")]
+        [Min(0f)] public float ReactionDuration = 2f;
 
         [Header("Катсцена")]
         [Tooltip("Тривалість кадрів катсцени, с. Кадри (точки камери) — у CutsceneCamera в сцені, у тому ж порядку.")]
-        public float[] ShotDurations = { 6f, 5.5f, 4f };
+        public float[] ShotDurations = { 4.5f, 4.5f, 5f };
         [Tooltip("Кадр, у якому приїжджають машини (індекс у ShotDurations).")]
         [Min(0)] public int ArrivalShot = 1;
         [Tooltip("Кадр, у якому з'являються огородження.")]
@@ -157,10 +212,10 @@ namespace FireDemo.Scenario
         public int ReplayShot = 0;
         [Tooltip("Швидкість частинок під час повтору вибуху (1 — звичайна).")]
         [Range(0.05f, 1f)] public float ReplaySpeed = 0.3f;
-        [Tooltip("Частка кадру-повтору, за яку шахед сповільнено долітає до вікна (далі — вибух).")]
-        [Range(0f, 0.9f)] public float ReplayLead = 0.3f;
+        [Tooltip("Частка кадру-повтору, за яку ракета сповільнено долітає до будинку (далі — вибух).")]
+        [Range(0f, 0.9f)] public float ReplayLead = 0.25f;
         [Tooltip("Яку частку траєкторії (останню) показує повтор.")]
-        [Range(0.01f, 0.5f)] public float ReplayFlightSpan = 0.12f;
+        [Range(0.01f, 0.5f)] public float ReplayFlightSpan = 0.08f;
         [Tooltip("Камера повертається з останнього кадру в голову гравця, с.")]
         [Min(0.1f)] public float ReturnDuration = 1.2f;
 

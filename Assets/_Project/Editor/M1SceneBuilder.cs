@@ -121,6 +121,8 @@ namespace FireDemo.EditorTools
             ScreenEffectsBuilder.Build();
             AttachGlassShatter(gameState.gameObject, context);
             ScenarioBuilder.Attach(gameState.gameObject, level, context, fire, StreetLevelBuilder.LoadOrCreateConfig());
+            // Кроки фіч ([GameSetupStep]): системи на [Game], посилання на рівень, UI.
+            FeatureHooks.RunGameSetupSteps(new GameSetupContext { Game = gameState.gameObject, Network = context.gameObject, Context = context, Level = level });
             // Звук: бібліотека, програвач, компоненти на префабах і в сцені.
             AudioBuilder.Apply();
 
@@ -390,6 +392,7 @@ namespace FireDemo.EditorTools
             AttachGlassShatter(game, network.GetComponent<GameContext>());
             ScenarioBuilder.Attach(game, level, network.GetComponent<GameContext>(), game.GetComponent<FireSystem>(),
                 StreetLevelBuilder.LoadOrCreateConfig());
+            FeatureHooks.RunGameSetupSteps(new GameSetupContext { Game = game, Network = network, Context = network.GetComponent<GameContext>(), Level = level });
             AudioBuilder.Apply();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);

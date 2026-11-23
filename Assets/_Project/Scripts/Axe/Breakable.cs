@@ -13,7 +13,7 @@ namespace FireDemo.Axe
     /// спавнить <see cref="DebrisSystem"/> за подією <see cref="Broken"/>. Стан — лічильник ударів у NetworkVariable;
     /// скидання раунду відновлює.
     /// </summary>
-    public sealed class Breakable : NetworkBehaviour
+    public sealed class Breakable : NetworkBehaviour, FireDemo.Interaction.IOutlineTarget
     {
         [Tooltip("Назва для логів: boards, window.")]
         [SerializeField] string _displayName = "boards";
@@ -35,6 +35,9 @@ namespace FireDemo.Axe
         readonly NetworkVariable<byte> _hits = new();
 
         public bool IsBroken => AxeRules.IsBroken(_hits.Value, _hitsToBreak);
+
+        /// <summary>Під прицілом обводиться контуром, поки ціле (його можна рубати).</summary>
+        public bool OutlineEnabled => IsSpawned && !IsBroken;
         public int FragmentCount => _fragmentCount;
 
         /// <summary>Імпульс удару предметом, що рахується як один удар сокирою, Н·с; 0 — предметами не ламається.</summary>
@@ -85,6 +88,8 @@ namespace FireDemo.Axe
         public bool Hit(Vector3 push = default)
         {
             if (!IsServer || IsBroken) return false;
+            // Умова фічі (напр. завал рубається, лише коли хтось тримає балку).
+            if (TryGetComponent<IHitGuard>(out var guard) && !guard.AllowHit(push)) return false;
             _hits.Value = (byte)Mathf.Min(255, _hits.Value + 1);
             if (!IsBroken) return false;
             Debug.Log($"[Axe] {_displayName} broken ({name})");

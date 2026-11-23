@@ -9,130 +9,157 @@ using UnityEngine.Rendering;
 namespace FireDemo.EditorTools
 {
     /// <summary>
-    /// Шматок фасаду, який вириває вибух. У стіні поверху вибуху навколо вікна — зона до сусідніх вікон на всю висоту
-    /// поверху, розколота радіальними тріщинами від вікна (<see cref="FractureMath.Radial"/>, окремо в кожній смузі
-    /// навколо вікна). Відвалюються не всі шматки, а ті, що ближче до вікна, з випадковою межею, тож край дірки рваний:
+    /// Рваний пролом від ракети: фасад (x = 11) поверхів <see cref="BreachBottomFloor"/>..<see cref="BreachTopFloor"/>,
+    /// z <see cref="BreachMinZ"/>..<see cref="BreachMaxZ"/>. Стіна в зоні на кожному поверсі розколота радіальними тріщинами
+    /// від точки удару (<see cref="FractureMath.Radial"/>). Відвалюється все всередині «арки» (знизу на всю ширину,
+    /// зверху — заокруглено до 2-го поверху) з шумом по краю, тож дірка велика, на два поверхи й рвана:
     /// <list type="bullet">
     /// <item>Chunk_* — падають: in-scene мережеві тіла (кінематичні до вибуху; кидає <c>FacadeBreach</c>);</item>
     /// <item>Dust_* — дрібні уламки в зоні падіння: зникають у пилу (ховає <c>FacadeBreach</c>), без колайдера;</item>
     /// <item>Wall_* — лишаються стіною (статичні, з колайдером; дрібні — без).</item>
     /// </list>
-    /// Підвіконня й перемичка вікна вибуху теж падають. Меші — в одному ассеті.
+    /// Вікна, що опинились у зоні (вітрини, підйомне вікно), б'є хвиля, а їхні рами ховаються разом зі стіною.
+    /// Меші — в одному ассеті.
     /// </summary>
     public sealed partial class StreetLevelBuilder
     {
-        /// <summary>Група шматків фасаду (шлях від кореня Level).</summary>
-        public static string BlastBreachPathFor(StreetConfig c) => $"Tower/Floor{c.ExplosionFloor}/{BlastBreachName}";
+        /// <summary>Група шматків фасаду поверху вибуху (шлях від кореня Level) — нижній поверх пролому.</summary>
+        public static string BlastBreachPathFor(StreetConfig c) => $"Tower/Floor{BreachBottomFloor}/{BlastBreachName}";
+
+        /// <summary>Групи шматків фасаду всіх поверхів пролому (шляхи від кореня Level).</summary>
+        public static string[] BlastBreachPaths()
+        {
+            var paths = new string[BreachTopFloor - BreachBottomFloor + 1];
+            for (int f = BreachBottomFloor; f <= BreachTopFloor; f++) paths[f - BreachBottomFloor] = $"Tower/Floor{f}/{BlastBreachName}";
+            return paths;
+        }
 
         /// <summary>Префікс дрібних уламків, що зникають у пилу при вибуху.</summary>
         public const string BreachDustPrefix = "Dust_";
 
         const string BlastBreachName = "BlastBreach";
         const string BreachMeshesPath = "Assets/_Project/Art/Level/FacadeChunks.asset";
-        /// <summary>Крок вікон фасаду, м (див. FrontWindowZ).</summary>
-        const float FrontWindowStep = 2.5f;
-        const float ConcreteDensity = 2200f, ChunkMinMass = 20f, ChunkMaxMass = 140f;
+        const float ConcreteDensity = 2200f, ChunkMinMass = 20f, ChunkMaxMass = 160f;
         /// <summary>Шматок менший за це (м²) — дрібниця: без колайдера, у зоні падіння — пил.</summary>
-        const float BreachDustArea = 0.03f;
-        /// <summary>Межа падіння: відстань від вікна до центру шматка, м — база й випадкова добавка.</summary>
-        const float BreachFallBase = 0.2f, BreachFallJitter = 0.5f;
+        const float BreachDustArea = 0.3f;
+        /// <summary>Скільки найбільших шматків на поверх стають мережевими тілами (решта — пил).</summary>
+        const int BreachMaxChunksPerFloor = 22;
+        /// <summary>Пролом знизу (на висоту <see cref="BreachArchStart"/> від землі) — на всю ширину, далі — арка.</summary>
+        const float BreachArchStart = 1.4f;
+        /// <summary>Наскільки арка не доходить до стелі 2-го поверху, м.</summary>
+        const float BreachTopMargin = 0.6f;
+        /// <summary>Наскільки пролом вужчий за зону з кожного боку, м (решта — рваний край стіни).</summary>
+        const float BreachSideMargin = 0.7f;
+        /// <summary>Шум краю пролому (частка радіуса арки).</summary>
+        const float BreachEdgeNoise = 0.14f;
 
-        /// <summary>Ширина простінку між вікнами (з кожного боку зони), м.</summary>
-        float BreachSide => FrontWindowStep - _config.WindowWidth;
+        // Шматки пролому, накопичені по поверхах (меші зберігаються разом в останньому).
+        readonly List<Mesh> _breachMeshes = new();
 
-        /// <summary>Зона фасаду поверху вибуху, що може обвалитись (у координатах стіни «Front»: від z = TowerMinZ).</summary>
-        WallOpening BlastBreachRect()
+        /// <summary>
+        /// «Відстань» точки фасаду (z, y світу) від центру пролому в частках арки: менше 1 — усередині (падає).
+        /// Чиста геометрія (шум — з <paramref name="noise"/>).
+        /// </summary>
+        public static float BreachArchDistance(float z, float y, float floorHeight, float noise)
         {
-            float center = FrontWindowZ(BlastWindowIndex) - TowerMinZ;
-            float width = _config.WindowWidth + BreachSide * 2f;
-            return new WallOpening(center - width * 0.5f, width, 0f, _config.FloorHeight);
+            float center = (BreachMinZ + BreachMaxZ) * 0.5f;
+            float half = (BreachMaxZ - BreachMinZ) * 0.5f - BreachSideMargin;
+            float top = (BreachTopFloor - BreachBottomFloor + 1) * floorHeight + (BreachBottomFloor - 1) * floorHeight - BreachTopMargin;
+            float nz = (z - center) / Mathf.Max(0.1f, half);
+            float ny = Mathf.Max(0f, y - BreachArchStart) / Mathf.Max(0.1f, top - BreachArchStart);
+            float angle = Mathf.Atan2(ny, nz);
+            float edge = BreachEdgeNoise * (Mathf.Sin(angle * 7f + 1.3f) * 0.6f + Mathf.Sin(angle * 13f + 0.4f) * 0.4f);
+            return Mathf.Sqrt(nz * nz + ny * ny) + edge + noise;
         }
 
-        /// <summary>Шматки зони навколо вікна вибуху (падають, пил, лишаються) + підвіконня і перемичка.</summary>
+        /// <summary>Шматки зони пролому на поверсі <paramref name="floor"/> (падають, пил, лишаються).</summary>
         void BuildBlastBreach(Transform floorGroup, int floor)
         {
             var old = floorGroup.Find(BlastBreachName);
             if (old != null) Object.DestroyImmediate(old.gameObject);
             var group = new GameObject(BlastBreachName).transform;
             group.SetParent(floorGroup, false);
+            if (floor == BreachBottomFloor) _breachMeshes.Clear();
 
             float y = FloorBase(floor);
-            var hole = BlastBreachRect();
-            float side = BreachSide;
-            float winStart = hole.Start + side, winEnd = hole.End - side;
-            float sill = _config.WindowSill, head = sill + _config.WindowHeight;
-            var window = new Rect(winStart, sill, winEnd - winStart, head - sill);
+            float fh = _config.FloorHeight;
+            // Зона в координатах стіни «Front» (u — від z = TowerMinZ, v — від підлоги поверху).
+            var zone = new Rect(BreachMinZ - TowerMinZ, 0f, BreachMaxZ - BreachMinZ, fh);
+            // Точка удару — центр пролому на висоті влучання (на 2-му поверсі — знизу зони: тріщини йдуть угору).
+            float impactWorldY = BlastSequenceImpactY;
+            var impact = new Vector2(zone.center.x, Mathf.Clamp(impactWorldY - y, 0.05f, fh - 0.05f));
 
-            // Смуги навколо вікна, кожна розколюється від центру вікна (точка удару — найближча в смузі).
-            var random = new System.Random(5 * floor + 17);
-            var strips = new[]
-            {
-                (rect: new Rect(hole.Start, hole.Bottom, side, hole.Top - hole.Bottom), rays: 7, rings: 3),
-                (rect: new Rect(winEnd, hole.Bottom, side, hole.Top - hole.Bottom), rays: 7, rings: 3),
-                (rect: new Rect(winStart, hole.Bottom, winEnd - winStart, sill - hole.Bottom), rays: 6, rings: 2),
-                (rect: new Rect(winStart, head, winEnd - winStart, hole.Top - head), rays: 6, rings: 3),
-            };
+            var random = new System.Random(31 * floor + 7);
             var polygons = new List<Vector2[]>();
-            var pieces = new List<Vector2[]>();
-            foreach (var strip in strips)
+            FractureMath.Radial(zone.size, impact - zone.center, 15, 5, random, polygons);
+
+            // Вікна, що потрапили в зону (їх б'є хвиля, рами ховаються) — у шматки під них не кладемо стіну.
+            var windowRects = new List<Rect>();
+            foreach (Transform child in floorGroup)
             {
-                if (strip.rect.width < 0.01f || strip.rect.height < 0.01f) continue;
-                polygons.Clear();
-                FractureMath.Radial(strip.rect.size, window.center - strip.rect.center, strip.rays, strip.rings, random, polygons);
-                foreach (var p in polygons)
-                {
-                    for (int i = 0; i < p.Length; i++) p[i] += strip.rect.center;
-                    pieces.Add(p);
-                }
+                if (!child.name.StartsWith("Window_Front_")) continue;
+                var bounds = new Bounds(child.position, Vector3.zero);
+                foreach (var r in child.GetComponentsInChildren<Renderer>(true)) bounds.Encapsulate(r.bounds);
+                if (bounds.center.z < BreachMinZ || bounds.center.z > BreachMaxZ) continue;
+                windowRects.Add(Rect.MinMaxRect(bounds.min.z - TowerMinZ, bounds.min.y - y, bounds.max.z - TowerMinZ, bounds.max.y - y));
             }
 
-            var meshes = new List<Mesh>();
             var vertices = new List<Vector3>();
             var normals = new List<Vector3>();
             var triangles = new List<int>();
             // Локальні осі шматка: x — уздовж фасаду (+z світу), y — угору, z — назовні (−x світу).
             var rotation = Quaternion.LookRotation(Vector3.left, Vector3.up);
-            int falling = 0, dust = 0, staying = 0;
-            foreach (var polygon in pieces)
+            var falling = new List<(Vector2[] poly, float area)>();
+            int dust = 0, staying = 0, chunks = 0;
+            foreach (var local in polygons)
             {
+                var polygon = new Vector2[local.Length];
+                for (int i = 0; i < local.Length; i++) polygon[i] = local[i] + zone.center;
                 var centroid = FractureMath.Centroid(polygon);
+                bool inWindow = false;
+                foreach (var w in windowRects) inWindow |= w.Contains(centroid);
+                if (inWindow) continue;
                 float area = Mathf.Abs(FractureMath.Area(polygon));
-                float fromWindow = DistanceToRect(centroid, window);
-                bool falls = fromWindow < BreachFallBase + BreachFallJitter * (float)random.NextDouble();
-                bool tiny = area < BreachDustArea;
-
-                var offset = FractureMath.Extrude(polygon, Et, vertices, normals, triangles);
-                var mesh = new Mesh { name = $"FacadeChunk_{meshes.Count}" };
-                mesh.SetVertices(vertices);
-                mesh.SetNormals(normals);
-                mesh.SetTriangles(triangles, 0);
-                mesh.RecalculateBounds();
-                meshes.Add(mesh);
-                var position = new Vector3(TowerMinX, y + offset.y, TowerMinZ + offset.x);
-                if (falls && !tiny) Chunk(group, $"Chunk_{falling++}", mesh, position, rotation, area * Et, _exterior);
-                else if (falls) StaticPiece(group, $"{BreachDustPrefix}{dust++}", mesh, position, rotation, _exterior, collider: false);
-                else StaticPiece(group, $"Wall_{staying++}", mesh, position, rotation, _exterior, collider: !tiny);
+                float jitter = ((float)random.NextDouble() - 0.5f) * 0.2f;
+                float d = BreachArchDistance(TowerMinZ + centroid.x, y + centroid.y, fh, jitter);
+                if (d < 1f)
+                {
+                    falling.Add((polygon, area));
+                    continue;
+                }
+                var mesh = PieceMesh(polygon, vertices, normals, triangles, out var position, y);
+                StaticPiece(group, $"Wall_{staying++}", mesh, position, rotation, _exterior, collider: area >= 0.03f);
             }
 
-            // Підвіконня й перемичка вікна вибуху — теж летять (на інших вікнах — статичні, див. фасадні деталі).
-            float front = TowerMinX - Et * 0.5f, z = FrontWindowZ(BlastWindowIndex);
-            var sillSize = new Vector3(0.24f, 0.08f, _config.WindowWidth + 0.3f);
-            var lintelSize = new Vector3(0.1f, 0.16f, _config.WindowWidth + 0.2f);
-            var boxMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
-            Chunk(group, "Sill", boxMesh, new Vector3(front - 0.12f, y + sill - 0.04f, z), Quaternion.identity,
-                sillSize.x * sillSize.y * sillSize.z, _windowTrim, sillSize);
-            Chunk(group, "Lintel", boxMesh, new Vector3(front - 0.05f, y + head + 0.08f, z), Quaternion.identity,
-                lintelSize.x * lintelSize.y * lintelSize.z, _windowTrim, lintelSize);
+            // Найбільші шматки — тіла, решта — пил (мережевих тіл — десятки, не сотні).
+            falling.Sort((a, b) => b.area.CompareTo(a.area));
+            foreach (var (polygon, area) in falling)
+            {
+                var mesh = PieceMesh(polygon, vertices, normals, triangles, out var position, y);
+                if (area >= BreachDustArea && chunks < BreachMaxChunksPerFloor)
+                    Chunk(group, $"Chunk_{chunks++}", mesh, position, rotation, area * Et, _exterior);
+                else
+                    StaticPiece(group, $"{BreachDustPrefix}{dust++}", mesh, position, rotation, _exterior, collider: false);
+            }
 
-            SaveMeshes(meshes);
-            Debug.Log($"[Setup] Blast breach: {falling} falling, {dust} dust, {staying} staying pieces");
+            if (floor == BreachTopFloor) SaveMeshes(_breachMeshes);
+            Debug.Log($"[Setup] Blast breach floor {floor}: {chunks} falling, {dust} dust, {staying} staying pieces");
         }
 
-        static float DistanceToRect(Vector2 p, Rect r)
+        /// <summary>Висота влучання ракети над землею, м (як у якорі Anchors/MissileImpact).</summary>
+        const float BlastSequenceImpactY = 1.8f;
+
+        Mesh PieceMesh(Vector2[] polygon, List<Vector3> vertices, List<Vector3> normals, List<int> triangles, out Vector3 position, float floorY)
         {
-            float dx = Mathf.Max(r.xMin - p.x, 0f, p.x - r.xMax);
-            float dy = Mathf.Max(r.yMin - p.y, 0f, p.y - r.yMax);
-            return Mathf.Sqrt(dx * dx + dy * dy);
+            var offset = FractureMath.Extrude(polygon, Et, vertices, normals, triangles);
+            var mesh = new Mesh { name = $"FacadeChunk_{_breachMeshes.Count}" };
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            _breachMeshes.Add(mesh);
+            position = new Vector3(TowerMinX, floorY + offset.y, TowerMinZ + offset.x);
+            return mesh;
         }
 
         // Шматок, що лишається стіною (або пил, який сховає вибух): статичний, без фізики.

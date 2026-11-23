@@ -179,15 +179,13 @@ namespace FireDemo.EditorTools
             c.EvaporationPerSecond = 0.002f;
         }
 
-        // На піні ковзається частіше й з повільнішого бігу — мультяшно.
+        // Параметри калюж піни.
         static void FoamPuddleDefaults(PuddleConfig c)
         {
             c.WaterReach = 0.35f;
             c.FireReach = 0.5f;
             c.PlayerPushRadius = 0.5f;
-            c.SlipMinSpeed = 4f;
-            c.SlipChancePerSecond = 0.6f;
-            c.SlipSpeedMultiplier = 1.6f;
+            // Ковзання на піні рахує PuddleSlip за конфігом води (шанс на вході однаковий — 75%).
         }
 
         // Поверхня піни: товща (більша спокійна товщина), без мокрого сліду надовго.

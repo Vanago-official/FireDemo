@@ -344,8 +344,12 @@ namespace FireDemo.Interaction
             c.GetComponentInParent<IGrabbable>() != null ||
             c.GetComponentInParent<IInteractable>() is { CanInteract: true };
 
+        /// <summary>[Owner] Об'єкт під прицілом, з яким можна щось зробити (null — нічого). Для обведення.</summary>
+        public GameObject TargetObject { get; private set; }
+
         void ClearTarget()
         {
+            TargetObject = null;
             _targetKind = TargetKind.None;
             _interactable = null;
             _interactableBehaviour = null;
@@ -375,6 +379,12 @@ namespace FireDemo.Interaction
                     _targetCarryable = grabbable;
                     _targetKind |= TargetKind.Carryable;
                 }
+            }
+            if (_targetKind != TargetKind.None)
+            {
+                TargetObject = _interactableBehaviour != null ? _interactableBehaviour.gameObject
+                    : _targetPickup != null ? _targetPickup.gameObject
+                    : (_targetCarryable as Component)?.gameObject;
             }
             return _targetKind != TargetKind.None;
         }
@@ -621,6 +631,76 @@ namespace FireDemo.Interaction
             DropHeld(Vector3.zero);
             if (_serverCarrying != null) _serverCarrying.ForceRelease();
             _serverCarrying = null;
+        }
+
+        /// <summary>
+        /// [Server] Розкидати все: предмет з рук і всі сховані в слотах розлітаються в боки й уперед
+        /// (<paramref name="carry"/> — швидкість гравця, <paramref name="speed"/> — розліт, м/с); схоплене ЛКМ відпускається.
+        /// Інвентар порожній. Напр. підсковзнувся на калюжі.
+        /// </summary>
+        public void ScatterAll(Vector3 carry, float speed)
+        {
+            if (!IsServer) return;
+            if (_serverCarrying != null) _serverCarrying.ForceRelease();
+            _serverCarrying = null;
+
+            var held = HeldItem;
+            DropHeld(carry + ScatterVelocity(0, speed));
+            var state = _inventory.Value;
+            var origin = transform.TransformPoint(_config.HoldOffset);
+            for (int i = 0; i < InventoryState.SlotCount; i++)
+            {
+                var item = ItemById(state[i]);
+                if (item == null || item == held || !item.IsSpawned || !item.IsHeld) continue;
+                var offset = transform.right * (0.35f * (i - 1)) + Vector3.up * 0.2f;
+                item.Release(origin + offset, item.transform.rotation, carry + ScatterVelocity(i + 1, speed));
+            }
+            _inventory.Value = InventoryState.New;
+        }
+
+        // Розліт предмета k: віялом у боки й трохи вгору.
+        Vector3 ScatterVelocity(int k, float speed)
+        {
+            float angle = (k * 137.5f + Random.Range(-25f, 25f)) * Mathf.Deg2Rad;
+            var side = transform.right * Mathf.Cos(angle) + transform.forward * (0.5f + 0.5f * Mathf.Abs(Mathf.Sin(angle)));
+            return side.normalized * speed + Vector3.up * speed * 0.6f;
+        }
+
+        /// <summary>
+        /// [Server] Дати предмет одразу в руки (сюжет: кіт знову в руках після перемотки). Якщо його тримає інший
+        /// гравець — той випускає; що було в руках цього — ховається у слот (або випадає, якщо в слот не лягає).
+        /// </summary>
+        public bool ServerGiveToHands(PickupItem item)
+        {
+            if (!IsServer || item == null || !item.IsSpawned) return false;
+            if (HeldItem == item) return true;
+            if (item.IsHeld)
+            {
+                var other = item.transform.parent != null ? item.transform.parent.GetComponent<PlayerInteractor>() : null;
+                if (other == null) return false;
+                other.ServerDropItem(item);
+            }
+            if (_serverCarrying != null) _serverCarrying.ForceRelease();
+            _serverCarrying = null;
+            var held = HeldItem;
+            if (held != null)
+            {
+                if (held.CanStow) StowHeld();
+                else DropHeld(Vector3.zero);
+            }
+            if (!item.TryAttach(NetworkObject, _config.HoldOffset)) return false;
+            var state = _inventory.Value;
+            state.Active = -1;
+            _inventory.Value = state;
+            TakeInHands(item);
+            return true;
+        }
+
+        /// <summary>[Server] Випустити конкретний предмет з рук (якщо він у руках цього гравця).</summary>
+        public void ServerDropItem(PickupItem item)
+        {
+            if (!IsServer || item == null || HeldItem != item) return;
+            DropHeld(Vector3.zero);
         }
 
         // Режим тіла однаковий на всіх машинах (з мережевого стану), тож сервер теж його знає.

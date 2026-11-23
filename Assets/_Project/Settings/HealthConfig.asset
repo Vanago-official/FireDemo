@@ -29,7 +29,7 @@ MonoBehaviour:
   HeatTickInterval: 0.2
   BurnDamagePerSecond: 4
   BurnSpreadPerSecond: 0.25
-  BurnSpreadRadius: 1.5
+  BurnSpreadRadius: 0
   BurnBodyHeight: 1.8
   BurnBodyRadius: 0.4
   CarrySpeedMultiplier: 0.7

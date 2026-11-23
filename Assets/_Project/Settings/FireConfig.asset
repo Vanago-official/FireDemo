@@ -17,6 +17,11 @@ MonoBehaviour:
   BurnoutFraction: 0.25
   CellSize: 0.9
   BlockCheckHeight: 1
+  SpreadEnabled: 0
+  GroupRegrowDelay: 12
+  GroupStartIntensity: 0.6
+  GroupFallbackIgniteDelay: 30
+  GroupEternalFuel: 1
   SpreadHeat: 0.15
   DiagonalWeight: 0.6
   VerticalWeight: 1.2
@@ -27,6 +32,7 @@ MonoBehaviour:
   WetPerCoolingWater: 0.6
   WetPerCoolingPowder: 0.35
   WetPerCoolingSand: 0.5
+  WetPerCoolingFoam: 0.9
   MaxWetness: 1
   DryRate: 0.02
   Evaporation: 0.5

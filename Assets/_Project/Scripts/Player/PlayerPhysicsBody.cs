@@ -243,8 +243,11 @@ namespace FireDemo.Player
             var position = center + Vector3.down * _ragdollCollider.radius;
             if (Core.PhysicsQueries.RaycastIgnoring(transform, center, Vector3.down, 3f, out var hit))
                 position = hit.point + Vector3.up * 0.02f;
-            _body.linearVelocity = Vector3.zero;
-            _body.angularVelocity = Vector3.zero;
+            if (!_body.isKinematic)
+            {
+                _body.linearVelocity = Vector3.zero;
+                _body.angularVelocity = Vector3.zero;
+            }
             transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             _body.position = position;
             _body.rotation = transform.rotation;

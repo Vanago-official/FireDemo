@@ -24,27 +24,45 @@ namespace FireDemo.Scenario
     }
 
     /// <summary>
-    /// Анімація вибуху за «віком» (секунд від вибуху). Мультяшно, але рвано: асиметричний викид пом'ятих клубів,
-    /// що кипять; клапті, що відриваються й летять далі; гострі язики полум'я, що вистрілюють і рвуться; палаючі
-    /// уламки по дузі; темна шапка диму, що лишається довше. Плюс ударна хвиля по фасаду, оглушення гравця.
+    /// Анімація вибуху за «віком» (секунд від вибуху) у формі маленького мультяшного гриба: сліпуче ядро, «спідниця»
+    /// клубів, що розповзається по землі, ніжка з клубів, що росте вгору, і кільце-шапка, що піднімається, розпливається
+    /// й котиться; потім темна хмара диму над грибом, яка поволі розвіюється. Плюс гострі язики полум'я з пролому,
+    /// палаючі уламки, ударна хвиля по землі, оглушення гравця.
     /// Чиста логіка — однакова на всіх машинах і в сповільненому повторі (вік уже сповільнений).
+    /// Рамка — точка влучання: x — уздовж фасаду, y — угору, z — назовні від стіни.
     /// </summary>
     public static class BlastSequence
     {
-        /// <summary>Клубів в основній кулі.</summary>
-        public const int PuffCount = 16;
-        /// <summary>Клубів у вторинному вибуху (перші з основних).</summary>
-        public const int SecondaryPuffCount = 7;
-        public const int SpikeCount = 11;
+        /// <summary>Клубів у грибі: ядро + спідниця + ніжка + шапка.</summary>
+        public const int PuffCount = 1 + SkirtCount + StemCount + CapRingCount;
+        public const int SkirtCount = 5;
+        public const int StemCount = 5;
+        public const int CapRingCount = 9;
+        /// <summary>Клубів у вторинному вибуху (ядро й спідниця).</summary>
+        public const int SecondaryPuffCount = 1 + SkirtCount;
+        public const int SpikeCount = 9;
         public const int EmberCount = 8;
-        public const int CapCount = 5;
+        /// <summary>Клубів темної хмари над грибом.</summary>
+        public const int CapCount = 6;
+        /// <summary>Висота точки влучання над землею, м (спідниця стелиться по землі).</summary>
+        public const float ImpactHeight = 1.7f;
 
         const float GoldenAngle = 2.39996323f;
 
-        // ---------- Клуби ----------
+        /// <summary>Частина гриба, до якої належить клуб.</summary>
+        public enum Part { Core, Skirt, Stem, CapRing }
 
-        /// <summary>Клуб — відірваний клапоть (летить далі, менший).</summary>
-        public static bool IsTatter(int index) => index > 0 && index % 4 == 3;
+        public static Part PartOf(int index) =>
+            index <= 0 ? Part.Core
+            : index <= SkirtCount ? Part.Skirt
+            : index <= SkirtCount + StemCount ? Part.Stem
+            : Part.CapRing;
+
+        /// <summary>Підйом гриба 0..1 за час t від вибуху (швидко, з гальмуванням).</summary>
+        public static float Rise(float t, ScenarioConfig c) =>
+            t <= 0f ? 0f : 1f - Mathf.Exp(-3f * t / Mathf.Max(0.05f, c.MushroomRiseTime));
+
+        // ---------- Клуби гриба ----------
 
         /// <summary>
         /// Клуб <paramref name="index"/> на віці <paramref name="age"/> (масштаб <paramref name="scale"/> — для вторинних).
@@ -53,27 +71,75 @@ namespace FireDemo.Scenario
         public static bool Puff(int index, float age, float scale, ScenarioConfig c, out BlastPuff puff)
         {
             puff = default;
-            Layout(index, c, out var dir, out float delay, out float sizeK, out float reach, out float lifeK);
+            var part = PartOf(index);
+            float hash = Hash(index);
+            float delay, lifeK, sizeK, heatK;
+            switch (part)
+            {
+                case Part.Core: delay = 0f; lifeK = 0.55f; sizeK = 1f; heatK = 0.7f; break;
+                case Part.Skirt: delay = 0.03f + 0.05f * hash; lifeK = 0.7f + 0.2f * hash; sizeK = 0.55f + 0.15f * hash; heatK = 0.8f; break;
+                case Part.Stem: delay = 0.06f * (index - SkirtCount); lifeK = 1.05f + 0.1f * hash; sizeK = 0.5f - 0.03f * (index - SkirtCount - 1); heatK = 1.2f; break;
+                default: delay = 0.12f + 0.05f * hash; lifeK = 1.25f + 0.15f * hash; sizeK = 0.62f + 0.18f * hash; heatK = 1.5f; break;
+            }
             float lifetime = c.FireballLifetime * lifeK;
             float t = age - delay;
             if (t < 0f || t >= lifetime) return false;
             float life = t / lifetime;
+            float burst = 1f - Mathf.Exp(-t * 7f);
+            float rise = Rise(t, c);
+            float outset = c.MushroomOutset * scale;
+            Vector3 offset;
+            switch (part)
+            {
+                case Part.Core:
+                    offset = new Vector3(0f, 1.2f * rise * scale, outset * 0.6f * burst);
+                    break;
+                case Part.Skirt:
+                {
+                    // Розповзається по землі віялом назовні від стіни.
+                    float k = (index - 1) / (float)(SkirtCount - 1);
+                    float a = Mathf.Lerp(-1.25f, 1.25f, k) + 0.2f * (hash - 0.5f);
+                    float reach = (3.5f + 1.5f * hash) * scale * burst;
+                    offset = new Vector3(Mathf.Sin(a) * reach * 1.3f, -ImpactHeight * 0.6f + 0.4f * life * scale,
+                        outset * 0.8f + Mathf.Cos(a) * reach);
+                    break;
+                }
+                case Part.Stem:
+                {
+                    // Ніжка: клуби на різній висоті колони, ледь хитаються.
+                    float h = (index - SkirtCount) / (float)(StemCount + 1);
+                    offset = new Vector3(Mathf.Sin(t * 2.3f + index) * 0.25f * scale,
+                        c.MushroomHeight * h * rise * scale, outset + Mathf.Cos(t * 1.9f + index) * 0.2f * scale);
+                    break;
+                }
+                default:
+                {
+                    // Шапка: кільце, що піднімається на висоту гриба, розширюється й котиться (клуби обертаються навколо труби кільця).
+                    int m = index - 1 - SkirtCount - StemCount;
+                    float a = m * Mathf.PI * 2f / CapRingCount + 0.3f * hash;
+                    float radius = c.MushroomCapRadius * scale * (0.3f + 0.7f * rise) * (1f + 0.15f * life);
+                    float roll = t * 2.2f + m;
+                    float tube = 0.6f * scale * rise;
+                    var radial = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a) * 0.85f);
+                    offset = radial * (radius + Mathf.Cos(roll) * tube)
+                        + Vector3.up * (c.MushroomHeight * rise * scale + Mathf.Sin(roll) * tube + 0.6f * life * scale);
+                    offset.z += outset;
+                    break;
+                }
+            }
+            offset.x += c.FireballBias.x * burst * scale;
 
-            // Вилітає з гальмуванням (клапті — довше й далі), потім клубочиться вгору.
-            float burst = 1f - Mathf.Exp(-t * (IsTatter(index) ? 4f : 7f));
-            var offset = dir * (c.FireballSpread * reach * burst * scale);
-            offset.y += c.FireballRise * scale * Mathf.Pow(life, 0.85f) * (IsTatter(index) ? 0.5f : 1f);
-            offset.x += Mathf.Sin(t * 3.1f + index * 1.7f) * 0.15f * scale * burst;
-
-            // Росте з перескоком, наприкінці — лопається (мультяшно, без прозорості).
+            // Росте з перескоком, наприкінці — лопається (мультяшно, без прозорості); шапка ще й набухає.
             float grow = 1f - Mathf.Exp(-t * 12f);
             float overshoot = 1f + 0.18f * Mathf.Exp(-t * 5f) * Mathf.Sin(t * 18f);
-            float pop = 1f - Smooth(Mathf.InverseLerp(0.6f, 1f, life));
-            float swell = 1f + 0.45f * life;
+            float pop = 1f - Smooth(Mathf.InverseLerp(0.65f, 1f, life));
+            float swell = part == Part.CapRing ? 1f + 0.6f * life : 1f + 0.3f * life;
             puff.Size = c.FireballSize * sizeK * scale * grow * overshoot * pop * swell;
             puff.Offset = offset;
-            puff.Cool = Mathf.Clamp01(t / (c.FireballHeatTime * (0.8f + 0.4f * sizeK)));
-            puff.Stretch = Boil(index, t, c.FireballBoil * (1f - 0.5f * life));
+            puff.Cool = Mathf.Clamp01(t / (c.FireballHeatTime * heatK));
+            puff.Stretch = part == Part.Skirt
+                ? Vector3.Scale(Boil(index, t, c.FireballBoil), new Vector3(1.3f, 0.7f, 1.3f))
+                : Boil(index, t, c.FireballBoil * (1f - 0.5f * life));
             puff.Rotation = Spin(index, t, 40f);
             return puff.Size > 0.01f;
         }
@@ -129,22 +195,25 @@ namespace FireDemo.Scenario
             return size > 0.01f;
         }
 
-        // ---------- Шапка диму ----------
+        // ---------- Хмара диму ----------
 
-        /// <summary>Клуб шапки диму: темний, з'являється після вогню вгорі, повільно піднімається й лопається.</summary>
+        /// <summary>
+        /// Клуб темної хмари диму: з'являється над шапкою гриба, коли вогонь холоне, поволі піднімається, розпливається
+        /// й лопається — дим «розвіюється» за <see cref="ScenarioConfig.CapLifetime"/>.
+        /// </summary>
         public static bool Cap(int index, float age, ScenarioConfig c, out BlastPuff puff)
         {
             puff = default;
-            float t = age - c.CapDelay - 0.12f * index;
+            float t = age - c.CapDelay - 0.15f * index;
             if (t < 0f || t >= c.CapLifetime) return false;
             float life = t / c.CapLifetime;
             float a = index * GoldenAngle;
-            var spread = new Vector3(Mathf.Cos(a), 0.2f * Mathf.Sin(a * 1.7f), 0.5f + 0.4f * Mathf.Sin(a)) * (c.CapSize * 0.45f);
-            var bias = new Vector3(c.FireballBias.x, 0f, 0f) * c.FireballSpread;
-            puff.Offset = bias + spread + Vector3.up * (c.FireballRise * 0.8f + c.FireballRise * 1.2f * life);
-            float grow = 1f - Mathf.Exp(-t * 3f);
-            float pop = 1f - Smooth(Mathf.InverseLerp(0.7f, 1f, life));
-            puff.Size = c.CapSize * (0.7f + 0.3f * Hash(index + 801)) * grow * pop * (1f + 0.3f * life);
+            float spread = c.MushroomCapRadius * (0.5f + 0.6f * life);
+            var ring = new Vector3(Mathf.Cos(a) * spread, 0.5f * Mathf.Sin(a * 1.7f), Mathf.Sin(a) * spread * 0.8f);
+            puff.Offset = ring + new Vector3(c.FireballBias.x, c.MushroomHeight * Rise(age, c) + 1.5f + 3f * life, c.MushroomOutset);
+            float grow = 1f - Mathf.Exp(-t * 2.5f);
+            float pop = 1f - Smooth(Mathf.InverseLerp(0.55f, 1f, life));
+            puff.Size = c.CapSize * (0.75f + 0.35f * Hash(index + 801)) * grow * pop * (1f + 0.5f * life);
             puff.Cool = 1f;
             puff.Stretch = Boil(index + 50, t, c.FireballBoil * 0.6f);
             puff.Rotation = Spin(index + 50, t, 12f);
@@ -183,38 +252,6 @@ namespace FireDemo.Scenario
             float release = Mathf.InverseLerp(c.DeafDuration * 0.35f, c.DeafDuration, age);
             float deaf = Smooth(attack) * (1f - Smooth(release));
             return Mathf.Exp(Mathf.Lerp(Mathf.Log(Clear), Mathf.Log(Mathf.Max(100f, c.DeafCutoff)), deaf));
-        }
-
-        // ---------- Розкладка ----------
-
-        // 0 — ядро; решта — спіраллю по півсфері назовні з перекосом викиду; клапті — далі, менші, коротші.
-        static void Layout(int index, ScenarioConfig c, out Vector3 dir, out float delay, out float size, out float reach,
-            out float lifeK)
-        {
-            if (index <= 0)
-            {
-                dir = new Vector3(c.FireballBias.x * 0.3f, 0.1f + c.FireballBias.y * 0.3f, 1f);
-                delay = 0f;
-                size = 1f;
-                reach = 0.35f;
-                lifeK = 1f;
-                return;
-            }
-            float r = Mathf.Sqrt(index / (float)PuffCount);
-            float a = index * GoldenAngle;
-            float hash = Hash(index);
-            dir = new Vector3(Mathf.Cos(a) * r + c.FireballBias.x, Mathf.Sin(a) * r * 0.75f + 0.15f + c.FireballBias.y,
-                0.55f + 0.45f * (1f - r)).normalized;
-            delay = 0.015f + 0.11f * r + 0.04f * hash;
-            size = Mathf.Lerp(0.95f, 0.5f, r) * (0.75f + 0.5f * hash);
-            reach = 0.5f + 0.6f * r;
-            lifeK = 0.8f + 0.35f * Hash(index + 31);
-            if (IsTatter(index))
-            {
-                reach *= c.TatterReach;
-                size *= 0.5f;
-                lifeK *= 0.7f;
-            }
         }
 
         static Vector3 Boil(int index, float t, float amount)

@@ -52,6 +52,18 @@ namespace FireDemo.Fire
         public FireConfig Config => _config;
         int FixedCount => _positions.Length;
 
+        /// <summary>Вузлів клітинок + сталих предметів (однаково на всіх машинах; індекси 0..FixedNodeCount−1).</summary>
+        public int FixedNodeCount => FixedCount;
+
+        /// <summary>Чи поширюється вогонь (<see cref="FireConfig.SpreadEnabled"/>).</summary>
+        public bool SpreadEnabled => _config != null && _config.SpreadEnabled;
+
+        /// <summary>Групи вогню (реєструються самі). null — груп у сцені немає, лічильник — по вузлах.</summary>
+        public FireGroupSystem Groups { get; internal set; }
+
+        // [Server] Вузли, що лишаються електричними незалежно від джерел струму поруч (синій вогонь групи).
+        bool[] _forcedElectrical = new bool[0];
+
         /// <summary>Клітинок території (вузли 0..CellCount−1).</summary>
         public int CellCount => _cellCount;
         public int NodeCount => FixedCount + _bodies.Count;
@@ -136,6 +148,7 @@ namespace FireDemo.Fire
             }
 
             BuildGrid(out int links, out int dynamicCount, out int blockedCount, out int objectLinks);
+            _forcedElectrical = new bool[FixedCount + _config.MaxBodies];
             BuildVents(out int ventLinks);
 
             _nodes.Clear();
@@ -179,7 +192,8 @@ namespace FireDemo.Fire
                 if (_tickTimer > interval) _tickTimer = 0f;
                 _transient.Clear();
                 UpdateBodies();
-                UpdateVents(interval);
+                // Без поширення вогонь не йде через вікна поверхом вище і не лопає скло.
+                if (_config.SpreadEnabled) UpdateVents(interval);
                 _grid.SetTransientEdges(_transient);
                 _grid.Tick(interval);
                 _dirty = true;
@@ -398,11 +412,14 @@ namespace FireDemo.Fire
             return view.State;
         }
 
-        /// <summary>Скільки вузлів зараз горить (за мережевим станом).</summary>
+        /// <summary>
+        /// Скільки вогнищ зараз горить (за мережевим станом): груп вогню, якщо вони є в сцені, інакше — вузлів.
+        /// </summary>
         public int BurningCount
         {
             get
             {
+                if (Groups != null && Groups.GroupCount > 0) return Groups.BurningGroupCount;
                 int count = 0;
                 for (int i = 0; i < NodeCount; i++)
                 {
@@ -452,9 +469,48 @@ namespace FireDemo.Fire
         {
             if (!IsServer || _grid == null) return;
             int node = GridIndex(i);
-            if (node < 0 || _grid.IsElectrical(node) == value) return;
+            if (node < 0) return;
+            if (node < _forcedElectrical.Length && _forcedElectrical[node]) value = true;
+            if (_grid.IsElectrical(node) == value) return;
             _grid.SetElectrical(node, value);
             _dirty = true;
+        }
+
+        /// <summary>
+        /// [Server] Тримати вузол (0..FixedNodeCount−1) електричним незалежно від джерел струму (синій вогонь групи), або відпустити.
+        /// </summary>
+        public void SetForcedElectrical(int i, bool value)
+        {
+            if (!IsServer || _grid == null || i < 0 || i >= FixedCount) return;
+            if (_forcedElectrical[i] == value && _grid.IsElectrical(i) == value) return;
+            _forcedElectrical[i] = value;
+            _grid.SetElectrical(i, value);
+            _dirty = true;
+        }
+
+        /// <summary>[Server] Підпалити вузол (0..FixedNodeCount−1) примусово — навіть мокрий (групи вогню).</summary>
+        public bool ForceIgniteNode(int i, float intensity)
+        {
+            if (!IsServer || _grid == null || i < 0 || i >= FixedCount) return false;
+            if (!_grid.ForceIgnite(i, intensity)) return false;
+            _dirty = true;
+            return true;
+        }
+
+        /// <summary>[Server] Погасити вузол повністю й намочити (<paramref name="wetness"/>). true — горів.</summary>
+        public bool ExtinguishNode(int i, float wetness)
+        {
+            if (!IsServer || _grid == null || i < 0 || i >= FixedCount) return false;
+            bool was = _grid.Extinguish(i, wetness);
+            _dirty = true;
+            return was;
+        }
+
+        /// <summary>[Server] Вузол горить, не вигоряючи (група вогню).</summary>
+        public void SetEternal(int i, bool value)
+        {
+            if (!IsServer || _grid == null || i < 0 || i >= FixedCount) return;
+            _grid.SetEternal(i, value);
         }
 
         int GridIndex(int i)

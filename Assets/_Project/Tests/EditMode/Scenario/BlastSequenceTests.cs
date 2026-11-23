@@ -20,7 +20,8 @@ namespace FireDemo.Tests.Scenario
             for (int i = 0; i < BlastSequence.PuffCount; i++)
             {
                 Assert.IsFalse(BlastSequence.Puff(i, -0.1f, 1f, _config, out _));
-                Assert.IsFalse(BlastSequence.Puff(i, _config.FireballLifetime + 1f, 1f, _config, out _));
+                // Найдовша частина (шапка гриба) живе до ×1.4 від FireballLifetime плюс затримку.
+                Assert.IsFalse(BlastSequence.Puff(i, _config.FireballLifetime * 1.5f + 1f, 1f, _config, out _));
             }
         }
 
@@ -37,19 +38,19 @@ namespace FireDemo.Tests.Scenario
         }
 
         [Test]
-        public void Puffs_FlyOutward_FromWall()
+        public void GroundParts_FlyOutward_FromWall()
         {
-            for (int i = 0; i < BlastSequence.PuffCount; i++)
+            for (int i = 0; i <= BlastSequence.SkirtCount + BlastSequence.StemCount; i++)
             {
                 Assert.IsTrue(BlastSequence.Puff(i, 0.6f, 1f, _config, out var puff));
-                Assert.Greater(puff.Offset.z, 0f, $"Клуб {i} — назовні від стіни");
+                Assert.Greater(puff.Offset.z, 0f, $"Клуб {i} ({BlastSequence.PartOf(i)}) — назовні від стіни");
             }
         }
 
         [Test]
         public void Puff_PopsAway_BeforeLifetimeEnds()
         {
-            Assert.IsTrue(BlastSequence.Puff(0, _config.FireballLifetime * 0.5f, 1f, _config, out var mid));
+            Assert.IsTrue(BlastSequence.Puff(0, _config.FireballLifetime * 0.25f, 1f, _config, out var mid));
             bool visible = BlastSequence.Puff(0, _config.FireballLifetime * 0.98f, 1f, _config, out var end);
             Assert.IsTrue(!visible || end.Size < mid.Size * 0.1f, "Наприкінці клуб лопається (зменшується до нуля)");
         }
@@ -83,29 +84,55 @@ namespace FireDemo.Tests.Scenario
         }
 
         [Test]
-        public void Tatters_FlyFartherThanNeighbours()
+        public void Parts_AreOrdered_CoreSkirtStemCap()
         {
-            Assert.IsTrue(BlastSequence.IsTatter(3));
-            Assert.IsTrue(BlastSequence.Puff(3, 0.8f, 1f, _config, out var tatter));
-            Assert.IsTrue(BlastSequence.Puff(2, 0.8f, 1f, _config, out var normal));
-            var flatT = new Vector3(tatter.Offset.x, 0f, tatter.Offset.z);
-            var flatN = new Vector3(normal.Offset.x, 0f, normal.Offset.z);
-            Assert.Greater(flatT.magnitude, flatN.magnitude, "Клапоть відлітає далі");
-            Assert.Less(tatter.Size, normal.Size);
+            Assert.AreEqual(BlastSequence.Part.Core, BlastSequence.PartOf(0));
+            Assert.AreEqual(BlastSequence.Part.Skirt, BlastSequence.PartOf(1));
+            Assert.AreEqual(BlastSequence.Part.Stem, BlastSequence.PartOf(BlastSequence.SkirtCount + 1));
+            Assert.AreEqual(BlastSequence.Part.CapRing, BlastSequence.PartOf(BlastSequence.PuffCount - 1));
         }
 
         [Test]
-        public void Explosion_IsLopsided_TowardBias()
+        public void Mushroom_CapRisesAboveStem_AndSkirtHugsGround()
         {
-            float sumX = 0f, sumY = 0f;
+            float age = _config.MushroomRiseTime;
+            float capY = 0f, stemMax = float.MinValue, skirtMax = float.MinValue;
+            int caps = 0;
             for (int i = 0; i < BlastSequence.PuffCount; i++)
             {
-                if (!BlastSequence.Puff(i, 0.5f, 1f, _config, out var puff)) continue;
-                sumX += puff.Offset.x;
-                sumY += puff.Offset.y;
+                if (!BlastSequence.Puff(i, age, 1f, _config, out var puff)) continue;
+                switch (BlastSequence.PartOf(i))
+                {
+                    case BlastSequence.Part.CapRing: capY += puff.Offset.y; caps++; break;
+                    case BlastSequence.Part.Stem: stemMax = Mathf.Max(stemMax, puff.Offset.y); break;
+                    case BlastSequence.Part.Skirt: skirtMax = Mathf.Max(skirtMax, puff.Offset.y); break;
+                }
             }
-            Assert.Greater(sumX, 0f, "Перекіс уздовж фасаду (FireballBias.x > 0)");
-            Assert.Greater(sumY, 0f, "Перекіс угору");
+            Assert.Greater(caps, BlastSequence.CapRingCount / 2);
+            capY /= caps;
+            Assert.Greater(capY, stemMax, "Шапка вище за ніжку");
+            Assert.Greater(capY, _config.MushroomHeight * 0.8f, "Шапка — на висоті гриба");
+            Assert.Less(skirtMax, 0.5f, "Спідниця стелиться біля землі");
+        }
+
+        [Test]
+        public void Mushroom_CapWidens_AsItRises()
+        {
+            int cap = BlastSequence.PuffCount - 1;
+            Assert.IsTrue(BlastSequence.Puff(cap, 0.4f, 1f, _config, out var early));
+            Assert.IsTrue(BlastSequence.Puff(cap, 2.5f, 1f, _config, out var late));
+            float Radial(BlastPuff p) => new Vector2(p.Offset.x, p.Offset.z - _config.MushroomOutset).magnitude;
+            Assert.Greater(late.Offset.y, early.Offset.y);
+            Assert.Greater(Radial(late), Radial(early));
+        }
+
+        [Test]
+        public void SmokeCloud_IsGone_WithinCapLifetime()
+        {
+            for (int i = 0; i < BlastSequence.CapCount; i++)
+                Assert.IsFalse(BlastSequence.Cap(i, _config.CapDelay + _config.CapLifetime + 0.15f * i + 0.01f, _config, out _),
+                    "Дим розвіявся");
+            Assert.LessOrEqual(_config.CapDelay + _config.CapLifetime + 0.15f * BlastSequence.CapCount, 9f, "Розвіюється за ~6–8 с");
         }
 
         [Test]
@@ -148,7 +175,7 @@ namespace FireDemo.Tests.Scenario
             Assert.IsFalse(BlastSequence.Cap(0, _config.CapDelay * 0.5f, _config, out _));
             Assert.IsTrue(BlastSequence.Cap(0, _config.FireballLifetime + 1f, _config, out var cap));
             Assert.AreEqual(1f, cap.Cool);
-            Assert.Greater(cap.Offset.y, _config.FireballRise * 0.5f, "Вгорі");
+            Assert.Greater(cap.Offset.y, _config.MushroomHeight, "Над шапкою гриба");
         }
 
         [Test]

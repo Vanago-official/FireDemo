@@ -39,3 +39,7 @@ sysinfo.txt
 # OS
 .DS_Store
 Thumbs.db
+
+# Piper TTS (бінарник і голосові моделі — завантажуються, див. tools/piper/README.md)
+/tools/piper/piper/
+/tools/piper/voices/

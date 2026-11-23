@@ -106,5 +106,29 @@ namespace FireDemo.Avatar
 
         [Tooltip("Звідки починається удар кулаком у кадрі (відносно очей).")]
         public Vector3 ViewPunchStart = new(0.2f, -0.22f, 0.35f);
+
+        [Header("NPC (HumanRig)")]
+        [Tooltip("Швидкість, з якої NPC вважається таким, що біжить (а не йде), м/с.")]
+        [Min(0.1f)] public float NpcRunSpeed = 3f;
+        [Tooltip("Нижче цієї швидкості NPC стоїть, м/с.")]
+        [Min(0f)] public float NpcIdleSpeed = 0.25f;
+        [Tooltip("Як високо над головою махають руки в паніці, м.")]
+        [Min(0f)] public float PanicWave = 0.14f;
+        [Tooltip("Частота махання руками (паніка, привітання), рад/с.")]
+        [Min(0f)] public float WaveFrequency = 11f;
+        [Tooltip("Тривалість удару кулаком NPC, с.")]
+        [Min(0.05f)] public float NpcPunchSeconds = 0.35f;
+        [Tooltip("Як далеко вперед виходить кулак при ударі NPC, м.")]
+        [Min(0f)] public float NpcPunchReach = 0.35f;
+        [Tooltip("Наскільки голова повертається за поглядом (найбільший кут), °.")]
+        [Range(0f, 120f)] public float LookMaxYaw = 75f;
+        [Tooltip("Швидкість повороту голови за поглядом, 1/с.")]
+        [Min(0.1f)] public float LookSpeed = 6f;
+        [Tooltip("Далі цієї відстані від камери NPC анімується не щокадру, м.")]
+        [Min(1f)] public float NpcLodDistance = 22f;
+        [Tooltip("Далекий NPC оновлюється раз на стільки кадрів.")]
+        [Range(1, 8)] public int NpcLodFrames = 3;
+        [Tooltip("Далі цієї відстані від камери кінцівки NPC не рахуються взагалі, м.")]
+        [Min(1f)] public float NpcCullDistance = 70f;
     }
 }

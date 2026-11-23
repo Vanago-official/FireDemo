@@ -1,27 +1,26 @@
-using FireDemo.Axe;
+using System.Collections.Generic;
 using FireDemo.Core;
-using FireDemo.Fire;
+using FireDemo.Health;
 using Unity.Netcode;
 using UnityEngine;
 
 namespace FireDemo.Scenario
 {
     /// <summary>
-    /// Мережевий адаптер <see cref="ScenarioTimeline"/>: вступ раунду (вибух, реакція, катсцена).
+    /// Мережевий адаптер <see cref="ScenarioTimeline"/>: вступ раунду (натовп, ракета, вибух, реакція, катсцена).
     /// Сервер пише лише час старту вступу і прапорець «пропущено»; кожна машина сама рахує
-    /// поточний <see cref="Frame"/> за серверним часом — машини, огородження й камера рухаються локально.
-    /// Сервер у момент вибуху підпалює квартиру і вибиває вікно (мережеві системи вогню й Breakable).
+    /// поточний <see cref="Frame"/> за серверним часом — натовп, ракета, машини й камера рухаються локально.
+    /// Сервер у мить влучання піднімає <see cref="MissionEvents.MissileImpact"/> (вогонь запалюють групи вогню)
+    /// і збиває гравців ударною хвилею (за відстанню — пізніше й слабше).
+    /// Музика: під час вступу — тиша, коли керування повертається — енергійний трек (локально на кожній машині).
     /// </summary>
     [DefaultExecutionOrder(-50)]
     public sealed class ScenarioDirector : NetworkBehaviour, ICinematicState
     {
         [SerializeField] ScenarioConfig _config;
         [SerializeField] GameContext _context;
-        [SerializeField] FireSystem _fire;
-        [Tooltip("Точка вибуху: перед вікном, forward — назовні.")]
+        [Tooltip("Точка влучання ракети: на фасаді, forward — назовні.")]
         [SerializeField] Transform _explosionPoint;
-        [Tooltip("Вікно, яке вибиває вибух (може бути порожнім).")]
-        [SerializeField] Breakable _blastWindow;
 
         // Серверний час старту вступу; від'ємне — вступу немає (лобі).
         readonly NetworkVariable<double> _introStart = new(-1);
@@ -29,6 +28,10 @@ namespace FireDemo.Scenario
 
         ScenarioTimeline _timeline;
         bool _exploded; // [Server]
+        // [Server] Гравці, яких хвиля ще має збити: (коли, с від вибуху; хто; поштовх).
+        readonly List<(float at, PlayerHealth health, Vector3 impulse)> _pendingKnocks = new();
+        // Локально: чи йшов вступ (тиша), щоб увімкнути музику при поверненні керування.
+        bool _introMusicMuted, _actionMusicStarted;
 
         /// <summary>Поточний стан вступу (на кожній машині). Поза мережевою сесією — Done (меню: машини стоять).</summary>
         public ScenarioFrame Frame { get; private set; }
@@ -44,7 +47,7 @@ namespace FireDemo.Scenario
 
         public override void OnNetworkSpawn()
         {
-            if (_context != null) _context.Cinematic = this;
+            if (_context != null) _context.AddCinematic(this);
             if (!IsServer) return;
             _introStart.Value = -1;
             _skipped.Value = false;
@@ -54,7 +57,7 @@ namespace FireDemo.Scenario
 
         public override void OnNetworkDespawn()
         {
-            if (_context != null && ReferenceEquals(_context.Cinematic, this)) _context.Cinematic = null;
+            if (_context != null) _context.RemoveCinematic(this);
             Frame = Timeline.Evaluate(double.PositiveInfinity, false);
             if (!IsServer) return;
             GameEvents.RoundStarted -= OnRoundStarted;
@@ -71,9 +74,35 @@ namespace FireDemo.Scenario
             double start = _introStart.Value;
             double elapsed = start < 0 ? -1 : NetworkManager.ServerTime.Time - start;
             Frame = Timeline.Evaluate(elapsed, _skipped.Value);
+            UpdateMusic();
 
             if (!IsServer) return;
             if (Frame.Exploded && !_exploded) Explode();
+            ProcessKnocks();
+        }
+
+        // Тиша під час вступу, енергійна музика — щойно гравцям повернули керування.
+        void UpdateMusic()
+        {
+            var music = _context != null ? _context.Music : null;
+            if (music == null) return;
+            var phase = Frame.Phase;
+            if (phase == ScenarioPhase.Idle)
+            {
+                _introMusicMuted = _actionMusicStarted = false;
+                return;
+            }
+            if (phase != ScenarioPhase.Done)
+            {
+                if (_introMusicMuted) return;
+                _introMusicMuted = true;
+                _actionMusicStarted = false;
+                music.Play(MusicTrack.None, 0.5f);
+                return;
+            }
+            if (_actionMusicStarted) return;
+            _actionMusicStarted = true;
+            music.Play(MusicTrack.Action, 2f);
         }
 
         // ---------- Сервер ----------
@@ -83,6 +112,7 @@ namespace FireDemo.Scenario
             _introStart.Value = NetworkManager.ServerTime.Time;
             _skipped.Value = false;
             _exploded = false;
+            _pendingKnocks.Clear();
             // Вступ не з'їдає час раунду.
             if (_context != null && _context.GameState != null) _context.GameState.ExtendRound(Timeline.End);
             Debug.Log($"[Scenario] Intro started ({Timeline.End:0.#} s)");
@@ -93,28 +123,40 @@ namespace FireDemo.Scenario
             _introStart.Value = -1;
             _skipped.Value = false;
             _exploded = false;
+            _pendingKnocks.Clear();
         }
 
         void Explode()
         {
             _exploded = true;
-            if (_explosionPoint == null) return;
-            var outward = _explosionPoint.forward;
-            if (_blastWindow != null) _blastWindow.Hit(outward * 6f);
-
-            // Підпал — у квартирі за вікном: точки вглиб і в боки, на висоті вузлів (біля підлоги).
-            if (_fire != null)
+            MissionEvents.RaiseMissileImpact();
+            Debug.Log("[Intro] Missile impact");
+            // Пропущений вступ — без хвилі (гравці вже біжать гасити).
+            if (_skipped.Value || _explosionPoint == null) return;
+            var center = _explosionPoint.position;
+            foreach (var client in NetworkManager.ConnectedClientsList)
             {
-                var floor = _explosionPoint.position - Vector3.up * 1.45f;
-                var side = Vector3.Cross(Vector3.up, outward).normalized;
-                int lit = 0;
-                for (int i = 0; i < _config.IgniteCount; i++)
-                {
-                    float depth = 1.5f + 1.5f * (i / 2);
-                    float lateral = i == 0 ? 0f : (i % 2 == 0 ? 1.5f : -1.5f);
-                    if (_fire.IgniteAt(floor - outward * depth + side * lateral, _config.IgniteRadius)) lit++;
-                }
-                Debug.Log($"[Scenario] Explosion: ignited {lit} nodes");
+                if (client.PlayerObject == null || !client.PlayerObject.TryGetComponent<PlayerHealth>(out var health)) continue;
+                var away = health.transform.position - center;
+                away.y = 0f;
+                float distance = away.magnitude;
+                if (distance > _config.KnockRadius) continue;
+                var direction = distance > 0.1f ? away / distance : _explosionPoint.forward;
+                float k = distance / _config.KnockRadius;
+                float speed = Mathf.Lerp(_config.KnockImpulse.x, _config.KnockImpulse.y, k);
+                _pendingKnocks.Add((distance / _config.KnockWaveSpeed, health, (direction + Vector3.up * 0.45f).normalized * speed));
+            }
+        }
+
+        // Хвиля доходить до кожного гравця зі своєю затримкою.
+        void ProcessKnocks()
+        {
+            for (int i = _pendingKnocks.Count - 1; i >= 0; i--)
+            {
+                var (at, health, impulse) = _pendingKnocks[i];
+                if (Frame.SinceExplosion < at) continue;
+                _pendingKnocks.RemoveAt(i);
+                if (health != null) health.Knock(impulse, _config.KnockSeconds);
             }
         }
 

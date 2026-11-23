@@ -12,23 +12,20 @@ namespace FireDemo.EditorTools
 {
     /// <summary>
     /// Будує в активній сцені головне меню (логотип, плашка DEMO, кнопки, мультиплеєр, налаштування, автори),
-    /// паузу, <see cref="SettingsService"/> і декорацію меню — пожежника з цигаркою біля швидкої
-    /// (<see cref="MenuFirefighterIdle"/>), камеру меню. Повторний запуск перебудовує все це.
-    /// Старе меню підключення (ConnectPanel / PausePanel) прибирає.
+    /// паузу, <see cref="SettingsService"/>, фон меню (темно-сірий градієнт) і слайдшоу фото механік
+    /// (<see cref="MenuSlideshow"/>, фото — <c>Art/Menu/*.png</c> від <see cref="MenuPhotoCapture"/>). Повторний запуск перебудовує все це.
+    /// Стару 3D-декорацію (пожежник біля швидкої) і старе меню підключення (ConnectPanel / PausePanel) прибирає.
     /// </summary>
     public static class MainMenuBuilder
     {
         const string Root = "Assets/_Project";
-        const string ConfigPath = Root + "/Settings/MenuFirefighterConfig.asset";
-        const string FadePath = Root + "/Art/UI/MenuFade.png";
+        const string GradientPath = Root + "/Art/Menu/MenuGradient.png";
+        const string PhotosFolder = Root + "/Art/Menu";
         const string StageName = "MenuStage";
 
         public const string GameTitle = "PUT IT OUT!";
 
-        // Декорація: пожежник спирається на швидку, камера дивиться на будинок, пожежник — у правій третині кадру.
-        static readonly Vector3 FirefighterPosition = new(2.05f, -0.15f, 12.2f);
-        const float FirefighterYaw = -40f;
-        const float FirefighterLeanBack = 7f;
+        // Камера меню (за фоном її не видно, але сцена під меню має бути спокійною й дешевою).
         static readonly Vector3 CameraPosition = new(-1.5f, 1.4f, 18.5f);
         static readonly Vector3 CameraEuler = new(-8f, 150f, 0f);
 
@@ -59,7 +56,11 @@ namespace FireDemo.EditorTools
             var context = network.GetComponent<GameContext>();
 
             var settings = BuildSettingsService(network, context);
-            var stage = BuildStage(scene);
+            // Стара 3D-декорація меню більше не потрібна — фон тепер 2D.
+            foreach (var go in scene.GetRootGameObjects())
+            {
+                if (go.name == StageName) Object.DestroyImmediate(go);
+            }
             PlaceMenuCamera(context);
 
             // Старе меню підключення.
@@ -75,12 +76,12 @@ namespace FireDemo.EditorTools
             var menu = canvas.AddComponent<MainMenu>();
             Set(menu, "_bootstrap", bootstrap);
             Set(menu, "_context", context);
-            Set(menu, "_stage", stage);
 
             // ---------- Головне меню ----------
             var menuRoot = FullScreen("Menu", canvas.transform);
-            var fade = MakeImage("Fade", menuRoot, LoadFadeSprite(), Color.white);
-            Stretch(fade.rectTransform, new Vector2(0f, 0f), new Vector2(0.62f, 1f));
+            var background = MakeImage("Background", menuRoot, LoadGradientSprite(), Color.white);
+            Stretch(background.rectTransform, Vector2.zero, Vector2.one);
+            BuildSlideshow(menuRoot);
             BuildLogo(menuRoot);
 
             var mainPage = Column("MainPage", menuRoot, new Vector2(130f, -110f), 440f);
@@ -230,6 +231,119 @@ namespace FireDemo.EditorTools
             demoOutline.effectDistance = new Vector2(2f, -2f);
         }
 
+        // ================= Фон і слайдшоу =================
+
+        /// <summary>
+        /// Фото механік праворуч: рамка-«полароїд» з легким нахилом і тінню, всередині — два зображення для кросфейду
+        /// (маска), підпис унизу рамки. Слайди підставляє <see cref="AssignSlides"/> з <c>Art/Menu/</c>.
+        /// </summary>
+        static void BuildSlideshow(Transform menuRoot)
+        {
+            const float photoW = 960f, photoH = 540f, border = 18f, captionH = 74f;
+            var root = new GameObject("Slideshow", typeof(RectTransform), typeof(CanvasGroup)).GetComponent<RectTransform>();
+            root.SetParent(menuRoot, false);
+            root.anchorMin = root.anchorMax = root.pivot = new Vector2(0.69f, 0.47f);
+            root.sizeDelta = new Vector2(photoW + border * 2f, photoH + border + captionH);
+            root.localRotation = Quaternion.Euler(0f, 0f, -2.5f);
+
+            var shadow = MakeImage("Shadow", root, _rounded, new Color(0f, 0f, 0f, 0.45f));
+            shadow.type = UnityEngine.UI.Image.Type.Sliced;
+            Stretch(shadow.rectTransform, Vector2.zero, Vector2.one);
+            shadow.rectTransform.offsetMin = new Vector2(14f, -18f);
+            shadow.rectTransform.offsetMax = new Vector2(14f, -18f);
+
+            var frame = MakeImage("Frame", root, _rounded, new Color(0.9f, 0.88f, 0.84f, 1f));
+            frame.type = UnityEngine.UI.Image.Type.Sliced;
+            Stretch(frame.rectTransform, Vector2.zero, Vector2.one);
+
+            var window = new GameObject("Photo", typeof(RectTransform), typeof(RectMask2D)).GetComponent<RectTransform>();
+            window.SetParent(root, false);
+            window.anchorMin = window.anchorMax = window.pivot = new Vector2(0.5f, 1f);
+            window.anchoredPosition = new Vector2(0f, -border);
+            window.sizeDelta = new Vector2(photoW, photoH);
+            MakeImage("Dark", window, null, new Color(0.08f, 0.08f, 0.09f, 1f)).rectTransform.anchorMax = Vector2.one;
+            Stretch((RectTransform)window.Find("Dark"), Vector2.zero, Vector2.one);
+            var back = MakeImage("Back", window, null, Color.white);
+            Stretch(back.rectTransform, Vector2.zero, Vector2.one);
+            var front = MakeImage("Front", window, null, new Color(1f, 1f, 1f, 0f));
+            Stretch(front.rectTransform, Vector2.zero, Vector2.one);
+
+            var caption = MakeText("Caption", root, "", 34, new Color(0.16f, 0.14f, 0.13f), TextAnchor.MiddleCenter);
+            caption.fontStyle = FontStyle.Bold;
+            var cr = caption.rectTransform;
+            cr.anchorMin = new Vector2(0f, 0f);
+            cr.anchorMax = new Vector2(1f, 0f);
+            cr.pivot = new Vector2(0.5f, 0f);
+            cr.sizeDelta = new Vector2(0f, captionH);
+            cr.anchoredPosition = Vector2.zero;
+
+            var slideshow = root.gameObject.AddComponent<MenuSlideshow>();
+            Set(slideshow, "_back", back);
+            Set(slideshow, "_front", front);
+            Set(slideshow, "_caption", caption);
+            Set(slideshow, "_group", root.GetComponent<CanvasGroup>());
+            AssignSlides(slideshow);
+        }
+
+        /// <summary>Заповнити слайдшоу фото з <c>Art/Menu/</c> (у порядку й з підписами <see cref="MenuPhotoCapture.Shots"/>).</summary>
+        public static int AssignSlides(MenuSlideshow slideshow)
+        {
+            var so = new SerializedObject(slideshow);
+            var list = so.FindProperty("_slides");
+            list.arraySize = 0;
+            foreach (var shot in MenuPhotoCapture.Shots)
+            {
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{PhotosFolder}/{shot.File}.png");
+                if (sprite == null) continue;
+                int i = list.arraySize++;
+                var e = list.GetArrayElementAtIndex(i);
+                e.FindPropertyRelative("Sprite").objectReferenceValue = sprite;
+                e.FindPropertyRelative("Caption").stringValue = shot.Caption;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            if (list.arraySize == 0)
+                Debug.LogWarning("[UI] No menu photos in Art/Menu — run FireDemo/Setup/Capture Menu Photos");
+            return list.arraySize;
+        }
+
+        /// <summary>Фон меню: вертикальний градієнт від майже чорного (верх) до сірого (низ) з віньєткою.</summary>
+        static Sprite LoadGradientSprite()
+        {
+            if (!File.Exists(GradientPath))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(GradientPath));
+                const int w = 256, h = 256;
+                var top = new Color(0.035f, 0.035f, 0.045f);
+                var bottom = new Color(0.36f, 0.37f, 0.39f);
+                var texture = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float v = y / (h - 1f);
+                    // Сірий — знизу (v = 0), темний — згори; плавна крива.
+                    var c = Color.Lerp(bottom, top, Mathf.SmoothStep(0f, 1f, v));
+                    float dx = x / (w - 1f) - 0.5f, dy = v - 0.45f;
+                    float vignette = 1f - 0.55f * Mathf.Clamp01((dx * dx * 1.2f + dy * dy) * 2.2f);
+                    c *= vignette;
+                    // Дизеринг ±0.5 рівня — без смуг на плавному градієнті.
+                    float n = (Mathf.Sin(x * 12.9898f + y * 78.233f) * 43758.5453f) % 1f;
+                    c += new Color(n, n, n, 0f) / 255f;
+                    c.a = 1f;
+                    texture.SetPixel(x, y, c);
+                }
+                File.WriteAllBytes(GradientPath, texture.EncodeToPNG());
+                Object.DestroyImmediate(texture);
+                AssetDatabase.ImportAsset(GradientPath);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(GradientPath);
+                importer.textureType = TextureImporterType.Sprite;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.mipmapEnabled = false;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(GradientPath);
+        }
+
         // ================= Налаштування =================
 
         static (RectTransform page, Button back) BuildSettingsPage(Transform canvas, SettingsService service)
@@ -335,183 +449,6 @@ namespace FireDemo.EditorTools
         }
 
         // ================= Декорація: пожежник =================
-
-        static GameObject BuildStage(UnityEngine.SceneManagement.Scene scene)
-        {
-            foreach (var go in scene.GetRootGameObjects())
-            {
-                if (go.name == StageName) Object.DestroyImmediate(go);
-            }
-            var stage = new GameObject(StageName);
-            var config = LoadOrCreateConfig();
-
-            var firefighter = new GameObject("Firefighter").transform;
-            firefighter.SetParent(stage.transform, false);
-            firefighter.SetPositionAndRotation(FirefighterPosition, Quaternion.Euler(0f, FirefighterYaw, 0f));
-
-            // Модель — копія частин процедурного пожежника з Player.prefab (без мережі й фізики).
-            var body = new GameObject("Body").transform;
-            body.SetParent(firefighter, false);
-            body.localRotation = Quaternion.Euler(-FirefighterLeanBack, 0f, 0f);
-            var player = PrefabUtility.LoadPrefabContents(Root + "/Prefabs/Player.prefab");
-            Transform model, handL, handR, footL, footR;
-            try
-            {
-                model = CopyPart(player, "Model", body);
-                handL = CopyPart(player, "HandL", body);
-                handR = CopyPart(player, "HandR", body);
-                footL = CopyPart(player, "FootL", firefighter);
-                footR = CopyPart(player, "FootR", firefighter);
-            }
-            finally
-            {
-                PrefabUtility.UnloadPrefabContents(player);
-            }
-
-            // Куртку й шолом гравцю фарбує PlayerAppearance під час гри; у меню — класичний червоний.
-            var jacket = Lit("Player_MenuJacket", new Color(0.78f, 0.2f, 0.14f));
-            foreach (var r in model.GetComponentsInChildren<MeshRenderer>(true))
-            {
-                if (r.name is "Torso" or "Helmet" or "Brim") r.sharedMaterial = jacket;
-            }
-            footL.localPosition = new Vector3(-0.17f, 0.08f, 0.12f);
-            footL.localRotation = Quaternion.Euler(0f, -12f, 0f);
-            footR.localPosition = new Vector3(0.17f, 0.08f, 0.16f);
-            footR.localRotation = Quaternion.Euler(0f, 14f, 0f);
-            // Ліва рука — на поясі.
-            handL.localPosition = new Vector3(-0.42f, 0.78f, 0.02f);
-            handL.localRotation = Quaternion.Euler(0f, 30f, 70f);
-
-            var tip = BuildCigarette(handR);
-            var upper = model.Find("Upper");
-            var headPivot = upper != null ? upper.Find("HeadPivot") : null;
-            var exhale = BuildSmoke("Exhale", headPivot != null ? headPivot : model, new Vector3(0f, 0.1f, 0.22f),
-                Quaternion.Euler(-25f, 0f, 0f), 0f, 0.5f, 0.06f, 0.45f, 120);
-            BuildSmoke("Wisp", tip.transform, Vector3.zero, Quaternion.Euler(-90f, 0f, 0f), 5f, 0.05f, 0.025f, 0.28f, 40);
-
-            var idle = firefighter.gameObject.AddComponent<MenuFirefighterIdle>();
-            Set(idle, "_config", config);
-            Set(idle, "_upperBody", upper);
-            Set(idle, "_headPivot", headPivot);
-            Set(idle, "_handRight", handR);
-            Set(idle, "_footRight", footR);
-            Set(idle, "_tip", tip);
-            Set(idle, "_exhale", exhale);
-            // Поза руки — у локальних осях Body (нахиленого тіла).
-            var so = new SerializedObject(idle);
-            so.FindProperty("_handRestPosition").vector3Value = new Vector3(0.34f, 0.84f, 0.2f);
-            so.FindProperty("_handRestEuler").vector3Value = new Vector3(-20f, -40f, 0f);
-            so.FindProperty("_handMouthPosition").vector3Value = new Vector3(0.1f, 1.38f, 0.3f);
-            so.FindProperty("_handMouthEuler").vector3Value = new Vector3(-5f, -75f, 0f);
-            so.ApplyModifiedPropertiesWithoutUndo();
-            handR.localPosition = new Vector3(0.34f, 0.84f, 0.2f);
-            handR.localRotation = Quaternion.Euler(-20f, -40f, 0f);
-
-            return stage;
-        }
-
-        static Transform CopyPart(GameObject player, string name, Transform parent)
-        {
-            var source = player.transform.Find(name);
-            var copy = Object.Instantiate(source.gameObject, parent, false);
-            copy.name = name;
-            foreach (var c in copy.GetComponentsInChildren<Component>(true))
-            {
-                if (c is Transform || c is MeshFilter || c is MeshRenderer) continue;
-                Object.DestroyImmediate(c);
-            }
-            return copy.transform;
-        }
-
-        // Цигарка між пальцями правої рукавиці: фільтр — до рота (коли рука біля обличчя), вогник — назовні.
-        static Renderer BuildCigarette(Transform hand)
-        {
-            var cylinder = AssetDatabase.LoadAssetAtPath<Mesh>(Root + "/Art/Player/LowPolyCylinder.asset");
-            var white = Lit("Prop_Cigarette", new Color(0.95f, 0.93f, 0.88f));
-            var filter = Lit("Prop_CigaretteFilter", new Color(0.85f, 0.55f, 0.25f));
-            var tipMaterial = Unlit("Prop_CigaretteTip", new Color(0.55f, 0.12f, 0.05f));
-
-            var cigarette = new GameObject("Cigarette").transform;
-            cigarette.SetParent(hand, false);
-            cigarette.localPosition = new Vector3(-0.05f, 0.04f, 0.11f);
-            // Вісь Y циліндра — уздовж цигарки: від рукавиці вперед і трохи вбік.
-            cigarette.localRotation = Quaternion.Euler(90f, -35f, 0f);
-
-            Part("Paper", cigarette, cylinder, new Vector3(0f, 0.05f, 0f), new Vector3(0.032f, 0.15f, 0.032f), white);
-            Part("Filter", cigarette, cylinder, new Vector3(0f, -0.055f, 0f), new Vector3(0.034f, 0.06f, 0.034f), filter);
-            var tip = Part("Tip", cigarette, cylinder, new Vector3(0f, 0.135f, 0f), new Vector3(0.034f, 0.02f, 0.034f), tipMaterial);
-            return tip;
-        }
-
-        static ParticleSystem BuildSmoke(string name, Transform parent, Vector3 position, Quaternion rotation,
-            float rate, float speed, float size, float alpha, int maxParticles)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.transform.SetLocalPositionAndRotation(position, rotation);
-            var ps = go.AddComponent<ParticleSystem>();
-            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-
-            var main = ps.main;
-            main.loop = true;
-            main.playOnAwake = true;
-            main.duration = 5f;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(1.8f, 2.6f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.7f, speed * 1.3f);
-            main.startSize = new ParticleSystem.MinMaxCurve(size * 0.8f, size * 1.2f);
-            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = new Color(0.92f, 0.92f, 0.92f, alpha);
-            main.gravityModifier = -0.04f;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = maxParticles;
-
-            var emission = ps.emission;
-            emission.rateOverTime = rate;
-
-            var shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Cone;
-            shape.angle = 12f;
-            shape.radius = 0.01f;
-
-            var sizeOverLifetime = ps.sizeOverLifetime;
-            sizeOverLifetime.enabled = true;
-            sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 5f));
-
-            var color = ps.colorOverLifetime;
-            color.enabled = true;
-            var gradient = new Gradient();
-            gradient.SetKeys(
-                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.12f), new GradientAlphaKey(0f, 1f) });
-            color.color = gradient;
-
-            var velocity = ps.velocityOverLifetime;
-            velocity.enabled = true;
-            velocity.space = ParticleSystemSimulationSpace.World;
-            velocity.x = new ParticleSystem.MinMaxCurve(-0.04f, 0.04f);
-            velocity.y = new ParticleSystem.MinMaxCurve(0.08f, 0.14f);
-            velocity.z = new ParticleSystem.MinMaxCurve(-0.04f, 0.04f);
-
-            var noise = ps.noise;
-            noise.enabled = true;
-            noise.strength = 0.08f;
-            noise.frequency = 0.6f;
-
-            var renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Root + "/VFX/FireSmoke.mat");
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            return ps;
-        }
-
-        static MenuFirefighterConfig LoadOrCreateConfig()
-        {
-            var config = AssetDatabase.LoadAssetAtPath<MenuFirefighterConfig>(ConfigPath);
-            if (config != null) return config;
-            config = ScriptableObject.CreateInstance<MenuFirefighterConfig>();
-            AssetDatabase.CreateAsset(config, ConfigPath);
-            return config;
-        }
 
         // ================= UI-утиліти =================
 
@@ -634,64 +571,6 @@ namespace FireDemo.EditorTools
             rt.anchorMin = min;
             rt.anchorMax = max;
             rt.offsetMin = rt.offsetMax = Vector2.zero;
-        }
-
-        // Затемнення лівої частини екрана під кнопками: горизонтальний градієнт прозорості.
-        static Sprite LoadFadeSprite()
-        {
-            if (!File.Exists(FadePath))
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(FadePath));
-                var texture = new Texture2D(256, 4, TextureFormat.RGBA32, false);
-                for (int x = 0; x < texture.width; x++)
-                {
-                    float t = x / (texture.width - 1f);
-                    float a = 0.72f * (1f - t * t * (3f - 2f * t));
-                    for (int y = 0; y < texture.height; y++) texture.SetPixel(x, y, new Color(0.03f, 0.02f, 0.02f, a));
-                }
-                File.WriteAllBytes(FadePath, texture.EncodeToPNG());
-                Object.DestroyImmediate(texture);
-                AssetDatabase.ImportAsset(FadePath);
-                var importer = (TextureImporter)AssetImporter.GetAtPath(FadePath);
-                importer.textureType = TextureImporterType.Sprite;
-                importer.wrapMode = TextureWrapMode.Clamp;
-                importer.mipmapEnabled = false;
-                importer.SaveAndReimport();
-            }
-            return AssetDatabase.LoadAssetAtPath<Sprite>(FadePath);
-        }
-
-        // ================= 3D-утиліти =================
-
-        static Renderer Part(string name, Transform parent, Mesh mesh, Vector3 position, Vector3 scale, Material material)
-        {
-            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = position;
-            go.transform.localScale = scale;
-            go.GetComponent<MeshFilter>().sharedMesh = mesh;
-            var renderer = go.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = material;
-            return renderer;
-        }
-
-        static Material Lit(string name, Color color) => LoadOrCreateMaterial(name, "Universal Render Pipeline/Lit", color);
-
-        static Material Unlit(string name, Color color) => LoadOrCreateMaterial(name, "Universal Render Pipeline/Unlit", color);
-
-        static Material LoadOrCreateMaterial(string name, string shader, Color color)
-        {
-            var path = $"{Root}/Materials/{name}.mat";
-            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null)
-            {
-                material = new Material(Shader.Find(shader));
-                AssetDatabase.CreateAsset(material, path);
-            }
-            material.SetColor("_BaseColor", color);
-            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.1f);
-            EditorUtility.SetDirty(material);
-            return material;
         }
 
         static void Set(Object target, string field, Object value)

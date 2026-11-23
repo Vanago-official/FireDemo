@@ -37,6 +37,8 @@ namespace FireDemo.Avatar
         [SerializeField] PlayerInteractor _interactor;
         [SerializeField] PlayerCarrier _carrier;
         [SerializeField] PlayerPunch _punch;
+        [Tooltip("Рукави від першої особи (передпліччя до рукавиць): увімкнені лише у власника.")]
+        [SerializeField] GameObject _viewArms;
 
         readonly NetworkVariable<bool> _crouching = new(false,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
@@ -80,6 +82,7 @@ namespace FireDemo.Avatar
         public override void OnNetworkSpawn()
         {
             _hasLast = false;
+            if (_viewArms != null) _viewArms.SetActive(IsOwner);
             if (!IsOwner) return;
             if (_interactor != null) _interactor.Reached += HandleReached;
             // Свої рукавиці — біля камери: тінь від них виглядала б дивно.
