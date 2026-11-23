@@ -12,12 +12,16 @@ namespace FireDemo.Extinguish
     public enum BucketContent : byte { Empty, Water, Sand }
 
     /// <summary>
-    /// Відро: порожнє + ЛКМ на джерелі води (<see cref="WaterSource"/>) або пісочниці
-    /// (<see cref="SandSource"/>) — набирає за <see cref="BucketConfig.FillTime"/>; повне + ЛКМ —
+    /// Відро: порожнє + ЛКМ на джерелі води (<see cref="WaterSource"/>) — набирає за <see cref="BucketConfig.FillTime"/>,
+    /// на пісочниці (<see cref="SandSource"/>) — одразу, одним кліком; повне + ЛКМ —
     /// вихлюп дугою. Сервер рахує набір, точку падіння, гасіння, калюжу й удар струмом;
     /// бризки кожна машина малює сама з RPC (початок і швидкість дуги).
+    /// Анімація (лише візуал, кожна машина сама): вихлюп — за <c>SplashStartRpc</c> (вода вилітає на
+    /// <see cref="BucketRules.SplashMoment"/>), зачерпування — коли вміст з порожнього став повним, хлюпання —
+    /// поки повне відро несуть. Анімується створений у рантаймі pivot з візуальними дітьми; корінь не чіпаємо
+    /// (його позу в руках задає PickupItem).
     /// </summary>
-    public sealed class BucketTool : NetworkBehaviour, ITool
+    public sealed class BucketTool : NetworkBehaviour, ITool, FireDemo.Interaction.IHandGrip
     {
         const int MaxPathPoints = 64;
         const int SplashParticles = 40;
@@ -39,16 +43,40 @@ namespace FireDemo.Extinguish
         bool _primaryHeld;
         BucketContent _filling;
         float _fillDone;
+        float _pendingSplashAt = float.PositiveInfinity;
         FireSystem _fire;
         PuddleSystem _puddles;
         ElectricSystem _electric;
+
+        // Усі машини: анімація
+        Transform _pivot;
+        FireDemo.Interaction.PickupItem _pickup;
+        float _splashStart = float.NegativeInfinity, _scoopStart = float.NegativeInfinity;
+        Vector3 _lastPosition, _lastVelocity;
+        Vector2 _sloshTilt, _sloshVelocity;
+        bool _hasLastPosition;
 
         public string UsageHint => _content.Value switch
         {
             BucketContent.Water => "LMB — Splash water",
             BucketContent.Sand => "LMB — Throw sand",
-            _ => "Hold LMB at tap / well / pond / sandbox — Fill",
+            _ => "Hold LMB at tap / pond — Fill water; LMB at sand — Fill sand",
         };
+
+        void Awake()
+        {
+            _pickup = GetComponent<FireDemo.Interaction.PickupItem>();
+            // Pivot для анімації: візуальні діти (не частинки) переїжджають під нього, у спокої — та сама поза.
+            var pivot = new GameObject("AnimPivot").transform;
+            pivot.SetParent(transform, false);
+            for (int i = transform.childCount - 1; i >= 0; i--)
+            {
+                var child = transform.GetChild(i);
+                if (child == pivot || child.GetComponent<ParticleSystem>() != null || child.GetComponent<NetworkObject>() != null) continue;
+                child.SetParent(pivot, false);
+            }
+            _pivot = pivot;
+        }
 
         public override void OnNetworkSpawn()
         {
@@ -91,7 +119,10 @@ namespace FireDemo.Extinguish
             _primaryHeld = true;
             if (_content.Value != BucketContent.Empty)
             {
-                Splash();
+                if (_pendingSplashAt < float.PositiveInfinity) return;
+                // Спершу замах — вода вилітає, коли відро на анімації перекидається.
+                SplashStartRpc();
+                _pendingSplashAt = Time.time + _config.SplashAnimDuration * BucketRules.SplashMoment;
                 // Одне натискання — одна дія: не починаємо одразу набирати знову.
                 _primaryHeld = false;
                 return;
@@ -113,7 +144,15 @@ namespace FireDemo.Extinguish
 
         void Update()
         {
-            if (!IsSpawned || !IsServer || !_primaryHeld || _content.Value != BucketContent.Empty) return;
+            UpdatePose();
+            if (!IsSpawned || !IsServer) return;
+            if (Time.time >= _pendingSplashAt)
+            {
+                _pendingSplashAt = float.PositiveInfinity;
+                // Встиг кинути чи впустити — вихлюпу немає.
+                if (_content.Value != BucketContent.Empty && _pickup != null && _pickup.IsHeld) Splash();
+            }
+            if (!_primaryHeld || _content.Value != BucketContent.Empty) return;
             // Тримає ЛКМ, але ще не набирає (відвернувся від джерела) — пробуємо знову.
             if (_filling == BucketContent.Empty)
             {
@@ -141,6 +180,14 @@ namespace FireDemo.Extinguish
                 var health = UserHealth();
                 if (health != null) _electric.Shock(health, hit.point);
                 _primaryHeld = false;
+                return;
+            }
+            // Пісок — одним кліком, без утримання.
+            if (kind == BucketContent.Sand)
+            {
+                _content.Value = BucketContent.Sand;
+                _primaryHeld = false;
+                Debug.Log($"[Extinguish] {name} filled with Sand");
                 return;
             }
             _filling = kind;
@@ -239,6 +286,13 @@ namespace FireDemo.Extinguish
         // ================= Усі машини =================
 
         [Rpc(SendTo.ClientsAndHost)]
+        void SplashStartRpc()
+        {
+            _splashStart = Time.time;
+            _scoopStart = float.NegativeInfinity;
+        }
+
+        [Rpc(SendTo.ClientsAndHost)]
         void SplashRpc(Vector3 origin, Vector3 velocity, BucketContent kind)
         {
             this.PlaySound(kind == BucketContent.Sand ? SoundId.SandSplash : SoundId.BucketSplash, origin);
@@ -258,7 +312,12 @@ namespace FireDemo.Extinguish
             ApplyContent(current);
             // Набрали — хлюп води чи шурхіт піску.
             if (previous == BucketContent.Empty && current != BucketContent.Empty)
+            {
                 this.PlaySound(current == BucketContent.Sand ? SoundId.SandSplash : SoundId.WaterDrip, transform.position, 0.6f);
+                // Зачерпнули: анімація набору і поштовх хлюпання.
+                _scoopStart = Time.time;
+                _sloshVelocity += new Vector2(-60f, 25f);
+            }
         }
 
         void ApplyContent(BucketContent content)
@@ -267,6 +326,66 @@ namespace FireDemo.Extinguish
             _contentRenderer.enabled = content != BucketContent.Empty;
             if (content == BucketContent.Water && _waterMaterial != null) _contentRenderer.sharedMaterial = _waterMaterial;
             else if (content == BucketContent.Sand && _sandMaterial != null) _contentRenderer.sharedMaterial = _sandMaterial;
+        }
+
+        // Обидві руки на дужці (локально в pivot).
+        static readonly Vector3 RightGrip = new(0.07f, 0.2f, 0f), LeftGrip = new(-0.07f, 0.2f, 0f);
+
+        public bool TryGetGrip(int side, out Vector3 position, out Quaternion rotation)
+        {
+            position = default;
+            rotation = default;
+            if (_pivot == null) return false;
+            position = _pivot.TransformPoint(side > 0 ? RightGrip : LeftGrip);
+            rotation = _pivot.rotation;
+            return true;
+        }
+
+        // Поза — в Update (через UpdatePose), щоб рукавиці (PlayerAvatar, LateUpdate) брали вже цьогокадрову.
+        void UpdatePose()
+        {
+            if (_pivot == null || _config == null) return;
+            bool held = IsSpawned && _pickup != null && _pickup.IsHeld;
+            float dt = Time.deltaTime;
+
+            // Хлюпання: прискорення відра (як його несуть) у локальних осях → нахил пружиною.
+            var position = transform.position;
+            var velocity = _hasLastPosition && dt > 1e-5f ? (position - _lastPosition) / dt : Vector3.zero;
+            var acceleration = dt > 1e-5f ? (velocity - _lastVelocity) / dt : Vector3.zero;
+            _lastPosition = position;
+            _lastVelocity = velocity;
+            _hasLastPosition = true;
+            bool full = held && _content.Value != BucketContent.Empty;
+            if (full)
+            {
+                var local = transform.InverseTransformDirection(Vector3.ClampMagnitude(acceleration, 40f));
+                BucketRules.StepSlosh(ref _sloshTilt, ref _sloshVelocity, new Vector2(local.z, -local.x), dt,
+                    _config.SloshStiffness, _config.SloshDamping, _config.SloshResponse, _config.SloshMaxAngle);
+            }
+            else
+            {
+                _sloshTilt = Vector2.MoveTowards(_sloshTilt, Vector2.zero, 90f * dt);
+                _sloshVelocity = Vector2.zero;
+            }
+
+            var pose = default(BucketRules.Pose);
+            if (held)
+            {
+                var splash = BucketRules.SplashPose((Time.time - _splashStart) / _config.SplashAnimDuration);
+                var scoop = BucketRules.ScoopPose((Time.time - _scoopStart) / _config.ScoopAnimDuration);
+                pose.Euler = splash.Euler + scoop.Euler;
+                pose.Offset = splash.Offset + scoop.Offset;
+            }
+            var euler = pose.Euler + new Vector3(_sloshTilt.x, 0f, _sloshTilt.y);
+            if (full)
+            {
+                // Важке: повільне погойдування й легке провисання.
+                float t = Time.time;
+                euler += new Vector3(Mathf.Sin(t * 1.7f), 0f, Mathf.Sin(t * 1.1f + 0.7f)) * _config.HeavySway;
+                pose.Offset += new Vector3(0f, -0.03f + 0.01f * Mathf.Sin(t * 3.4f), 0f);
+            }
+            _pivot.localRotation = Quaternion.Euler(euler);
+            _pivot.localPosition = pose.Offset;
         }
 
         static void SetGravity(ParticleSystem system, float modifier)

@@ -19,6 +19,9 @@ namespace FireDemo.Interaction
         [SerializeField] string _displayName = "item";
         [Tooltip("Лягає в інвентар. Шланг і кінець дроту — ні: їх носять лише в руках.")]
         [SerializeField] bool _canStow = true;
+        [Tooltip("Тримається в руках міцно: не кидається й не скидається (Q), не випадає, коли гравець підсковзнувся " +
+                 "чи балансує. Випускає лише сам сюжет або втрата сил (напр. поранений кіт).")]
+        [SerializeField] bool _keepInHands;
         [Tooltip("Іконка для слота інвентаря в HUD (рендерить FireDemo/Build HUD).")]
         [SerializeField] Sprite _icon;
 
@@ -46,6 +49,7 @@ namespace FireDemo.Interaction
         public Sprite Icon => _icon;
         public bool IsHeld => _isHeld.Value;
         public bool CanStow => _canStow;
+        public bool KeepInHands => _keepInHands;
 
         /// <summary>Лежить у неактивному слоті інвентаря (схований на гравці).</summary>
         public bool IsStowed => _isStowed.Value;

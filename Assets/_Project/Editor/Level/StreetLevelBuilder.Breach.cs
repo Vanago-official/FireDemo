@@ -39,7 +39,7 @@ namespace FireDemo.EditorTools
 
         const string BlastBreachName = "BlastBreach";
         const string BreachMeshesPath = "Assets/_Project/Art/Level/FacadeChunks.asset";
-        const float ConcreteDensity = 2200f, ChunkMinMass = 20f, ChunkMaxMass = 160f;
+        const float ConcreteDensity = 2200f, ChunkMinMass = 6f, ChunkMaxMass = 22f;
         /// <summary>Шматок менший за це (м²) — дрібниця: без колайдера, у зоні падіння — пил.</summary>
         const float BreachDustArea = 0.3f;
         /// <summary>Скільки найбільших шматків на поверх стають мережевими тілами (решта — пил).</summary>
@@ -91,7 +91,9 @@ namespace FireDemo.EditorTools
 
             var random = new System.Random(31 * floor + 7);
             var polygons = new List<Vector2[]>();
-            FractureMath.Radial(zone.size, impact - zone.center, 15, 5, random, polygons);
+            // Вище 1-го поверху в зоні є вікна маски — дрібніша сітка, щоб між вікнами лишались шматки.
+            if (floor > BreachBottomFloor) FractureMath.Radial(zone.size, impact - zone.center, 26, 7, random, polygons);
+            else FractureMath.Radial(zone.size, impact - zone.center, 15, 5, random, polygons);
 
             // Вікна, що потрапили в зону (їх б'є хвиля, рами ховаються) — у шматки під них не кладемо стіну.
             var windowRects = new List<Rect>();
@@ -102,6 +104,19 @@ namespace FireDemo.EditorTools
                 foreach (var r in child.GetComponentsInChildren<Renderer>(true)) bounds.Encapsulate(r.bounds);
                 if (bounds.center.z < BreachMinZ || bounds.center.z > BreachMaxZ) continue;
                 windowRects.Add(Rect.MinMaxRect(bounds.min.z - TowerMinZ, bounds.min.y - y, bounds.max.z - TowerMinZ, bounds.max.y - y));
+                // Дзеркальне вікно маски (BuildBreachCover) на 1-му поверсі — теж отвір.
+                if (floor == BreachBottomFloor && child.name.EndsWith($"_{BlastWindowIndex}") && Mathf.Abs(bounds.center.z) > bounds.size.z * 0.5f + 0.15f)
+                    windowRects.Add(Rect.MinMaxRect(-bounds.max.z - TowerMinZ, bounds.min.y - y, -bounds.min.z - TowerMinZ, bounds.max.y - y));
+            }
+            // Вікна маски на поверхах пролому вище 1-го: у стіні під ними — отвори.
+            if (floor > BreachBottomFloor)
+            {
+                for (int i = 0; i < 12; i++)
+                {
+                    if (!InBreach(i) || IsBalconyDoor(floor, i)) continue;
+                    float z0 = FrontWindowZ(i) - _config.WindowWidth * 0.5f - TowerMinZ;
+                    windowRects.Add(new Rect(z0, _config.WindowSill, _config.WindowWidth, _config.WindowHeight));
+                }
             }
 
             var vertices = new List<Vector3>();
@@ -116,8 +131,10 @@ namespace FireDemo.EditorTools
                 var polygon = new Vector2[local.Length];
                 for (int i = 0; i < local.Length; i++) polygon[i] = local[i] + zone.center;
                 var centroid = FractureMath.Centroid(polygon);
+                // Шматок, що хоч трохи заходить у вікно, не кладемо: інакше він затуляє скло рваним краєм
+                // (щілини навколо вікна ззовні закриває маска фасаду).
                 bool inWindow = false;
-                foreach (var w in windowRects) inWindow |= w.Contains(centroid);
+                foreach (var w in windowRects) inWindow |= w.Contains(centroid) || Overlaps(polygon, w);
                 if (inWindow) continue;
                 float area = Mathf.Abs(FractureMath.Area(polygon));
                 float jitter = ((float)random.NextDouble() - 0.5f) * 0.2f;
@@ -144,6 +161,188 @@ namespace FireDemo.EditorTools
 
             if (floor == BreachTopFloor) SaveMeshes(_breachMeshes);
             Debug.Log($"[Setup] Blast breach floor {floor}: {chunks} falling, {dust} dust, {staying} staying pieces");
+        }
+
+        /// <summary>Чи перетинається опуклий багатокутник із прямокутником (трохи зменшеним, щоб не чіпляти дотики).</summary>
+        static bool Overlaps(Vector2[] polygon, Rect rect)
+        {
+            var r = Rect.MinMaxRect(rect.xMin + 0.03f, rect.yMin + 0.03f, rect.xMax - 0.03f, rect.yMax - 0.03f);
+            var min = polygon[0];
+            var max = polygon[0];
+            foreach (var v in polygon)
+            {
+                if (r.Contains(v)) return true;
+                min = Vector2.Min(min, v);
+                max = Vector2.Max(max, v);
+            }
+            if (max.x <= r.xMin || min.x >= r.xMax || max.y <= r.yMin || min.y >= r.yMax) return false;
+            // Кут прямокутника всередині багатокутника.
+            foreach (var c in new[] { r.min, r.max, new Vector2(r.xMin, r.yMax), new Vector2(r.xMax, r.yMin) })
+                if (InsidePolygon(polygon, c)) return true;
+            // Ребро багатокутника перетинає сторону прямокутника.
+            var corners = new[] { r.min, new Vector2(r.xMax, r.yMin), r.max, new Vector2(r.xMin, r.yMax) };
+            for (int i = 0; i < polygon.Length; i++)
+            {
+                var a = polygon[i];
+                var b = polygon[(i + 1) % polygon.Length];
+                for (int k = 0; k < 4; k++)
+                    if (SegmentsCross(a, b, corners[k], corners[(k + 1) % 4])) return true;
+            }
+            return false;
+        }
+
+        static bool InsidePolygon(Vector2[] polygon, Vector2 p)
+        {
+            bool inside = false;
+            for (int i = 0, j = polygon.Length - 1; i < polygon.Length; j = i++)
+            {
+                var a = polygon[i];
+                var b = polygon[j];
+                if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+            }
+            return inside;
+        }
+
+        static bool SegmentsCross(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
+        {
+            float Cross(Vector2 o, Vector2 u, Vector2 v) => (u.x - o.x) * (v.y - o.y) - (u.y - o.y) * (v.x - o.x);
+            float d1 = Cross(c, d, a), d2 = Cross(c, d, b), d3 = Cross(a, b, c), d4 = Cross(a, b, d);
+            return d1 * d2 < 0f && d3 * d4 < 0f;
+        }
+
+        /// <summary>Група «цілого фасаду» над проломом (шлях від кореня Level): ховається у мить вибуху.</summary>
+        public const string BreachCoverPath = "Tower/" + BreachCoverName;
+        const string BreachCoverName = "BreachCover";
+
+        /// <summary>
+        /// «Цілий фасад» над зоною пролому до вибуху: тонка стіна з тією ж текстурою (UV у метрах, як у злитих стін),
+        /// вікна 2-го поверху (копії вигляду вікон 3-го), друге підйомне вікно на 1-му, підвіконня, перемички й середини
+        /// карнизів. Лише рендерери, нестатичні (не зливаються) — їх ховає <c>FacadeBreach</c>. Шматки пролому — за нею.
+        /// </summary>
+        void BuildBreachCover(Transform tower)
+        {
+            var old = tower.Find(BreachCoverName);
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var cover = new GameObject(BreachCoverName).transform;
+            cover.SetParent(tower, false);
+            var wall = new GameObject("Wall").transform;
+            wall.SetParent(cover, false);
+
+            float fh = _config.FloorHeight;
+            float face = TowerMinX - Et * 0.5f;
+            const float skin = 0.02f;
+            float wallX = face - skin * 0.5f;
+
+            // Отвори «вікон» у стіні маски: (поверх, z-центр, низ, верх, ширина).
+            var holes = new List<(int floor, float z, float bottom, float top, float width)>();
+
+            // 1-й поверх: справжнє підйомне вікно пролому + його копія поруч (симетрично).
+            var blastWindow = tower.Find($"Floor{BreachBottomFloor}/Window_Front_{BreachBottomFloor}_{BlastWindowIndex}");
+            if (blastWindow != null)
+            {
+                var b = VisualBounds(blastWindow);
+                holes.Add((BreachBottomFloor, b.center.z, b.min.y, b.max.y, b.size.z));
+                float mirrorZ = -b.center.z;
+                if (Mathf.Abs(mirrorZ - b.center.z) > b.size.z + 0.3f)
+                {
+                    CopyVisual(blastWindow, cover, new Vector3(0f, 0f, mirrorZ - b.center.z));
+                    holes.Add((BreachBottomFloor, mirrorZ, b.min.y, b.max.y, b.size.z));
+                }
+            }
+
+            // 2-й поверх (і вище в зоні пролому): вікна як на поверсі над проломом.
+            for (int floor = BreachBottomFloor + 1; floor <= BreachTopFloor; floor++)
+            {
+                float y = FloorBase(floor);
+                float sill = y + _config.WindowSill, head = sill + _config.WindowHeight;
+                for (int i = 0; i < 12; i++)
+                {
+                    if (!InBreach(i) || IsBalconyDoor(floor, i)) continue;
+                    float z = FrontWindowZ(i);
+                    var template = tower.Find($"Floor{BreachTopFloor + 1}/Window_Front_{BreachTopFloor + 1}_{i}");
+                    if (template != null) CopyVisual(template, cover, Vector3.down * ((BreachTopFloor + 1 - floor) * fh));
+                    holes.Add((floor, z, sill, head, _config.WindowWidth));
+                    Box(cover, "Sill", new Vector3(face - 0.12f, sill - 0.04f, z), new Vector3(0.24f, 0.08f, _config.WindowWidth + 0.3f), _windowTrim, collider: false);
+                    Box(cover, "Lintel", new Vector3(face - 0.05f, head + 0.08f, z), new Vector3(0.1f, 0.16f, _config.WindowWidth + 0.2f), _windowTrim, collider: false);
+                }
+                // Середина міжповерхового карниза над проломом.
+                Box(cover, "Cornice", new Vector3(face - 0.12f, y, (BreachMinZ + BreachMaxZ) * 0.5f), new Vector3(0.24f, 0.22f, BreachMaxZ - BreachMinZ), _cornice, collider: false);
+            }
+            // Середини цоколя і поясу вітрин.
+            float mid = (BreachMinZ + BreachMaxZ) * 0.5f, span = BreachMaxZ - BreachMinZ;
+            Box(cover, "Plinth", new Vector3(face - 0.05f, 0.2f, mid), new Vector3(0.1f, 0.4f, span), _dark, collider: false);
+            Box(cover, "StoreBand", new Vector3(face - 0.08f, 3.25f, mid), new Vector3(0.16f, 0.7f, span), _cornice, collider: false);
+
+            // Стіна маски: на кожному поверсі — смуги під/над вікнами і простінки між ними.
+            for (int floor = BreachBottomFloor; floor <= BreachTopFloor; floor++)
+            {
+                float y0 = FloorBase(floor), y1 = y0 + fh;
+                var row = holes.FindAll(h => h.floor == floor);
+                row.Sort((a, b) => a.z.CompareTo(b.z));
+                if (row.Count == 0)
+                {
+                    WallPiece(wall, wallX, skin, BreachMinZ, BreachMaxZ, y0, y1);
+                    continue;
+                }
+                float bottom = float.MaxValue, top = float.MinValue;
+                foreach (var h in row)
+                {
+                    bottom = Mathf.Min(bottom, h.bottom);
+                    top = Mathf.Max(top, h.top);
+                }
+                WallPiece(wall, wallX, skin, BreachMinZ, BreachMaxZ, y0, bottom);
+                WallPiece(wall, wallX, skin, BreachMinZ, BreachMaxZ, top, y1);
+                float z = BreachMinZ;
+                foreach (var h in row)
+                {
+                    WallPiece(wall, wallX, skin, z, h.z - h.width * 0.5f, bottom, top);
+                    z = h.z + h.width * 0.5f;
+                }
+                WallPiece(wall, wallX, skin, z, BreachMaxZ, bottom, top);
+            }
+            CombineStatic(wall);
+
+            // Маска ховається у мить вибуху — не статична, без колайдерів і тіней на шматки за нею.
+            foreach (var t in cover.GetComponentsInChildren<Transform>(true))
+            {
+                t.gameObject.isStatic = false;
+                foreach (var c in t.GetComponents<Collider>()) Object.DestroyImmediate(c);
+            }
+        }
+
+        void WallPiece(Transform parent, float x, float depth, float z0, float z1, float y0, float y1)
+        {
+            if (z1 - z0 < 0.01f || y1 - y0 < 0.01f) return;
+            Box(parent, "CoverWall", new Vector3(x, (y0 + y1) * 0.5f, (z0 + z1) * 0.5f), new Vector3(depth, y1 - y0, z1 - z0), _exterior, collider: false);
+        }
+
+        static Bounds VisualBounds(Transform root)
+        {
+            var renderers = root.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0) return new Bounds(root.position, Vector3.zero);
+            var b = renderers[0].bounds;
+            foreach (var r in renderers) b.Encapsulate(r.bounds);
+            return b;
+        }
+
+        /// <summary>Копія вигляду (лише меші й матеріали) об'єкта зі зсувом — без мережевих компонентів і колайдерів.</summary>
+        static void CopyVisual(Transform source, Transform parent, Vector3 offset)
+        {
+            var root = new GameObject(source.name + "_Cover").transform;
+            root.SetParent(parent, false);
+            foreach (var r in source.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var filter = r.GetComponent<MeshFilter>();
+                if (filter == null || filter.sharedMesh == null || !r.enabled) continue;
+                var go = new GameObject(r.name);
+                go.transform.SetParent(root, false);
+                go.transform.SetPositionAndRotation(r.transform.position + offset, r.transform.rotation);
+                go.transform.localScale = r.transform.lossyScale;
+                go.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+                var copy = go.AddComponent<MeshRenderer>();
+                copy.sharedMaterials = r.sharedMaterials;
+                copy.shadowCastingMode = ShadowCastingMode.Off;
+            }
         }
 
         /// <summary>Висота влучання ракети над землею, м (як у якорі Anchors/MissileImpact).</summary>
@@ -185,6 +384,9 @@ namespace FireDemo.EditorTools
         // Мережеве тіло-шматок: кінематичне до вибуху, опуклий колайдер, синхронізація з сервера.
         // Кінематичність веде FacadeBreach (AutoUpdateKinematicState вимкнено: інакше на сервері тіло стає
         // фізичним одразу при спавні й шматок падає на старті раунду).
+        static FireDemo.Interaction.InteractionConfig _interactionConfig =>
+            AssetDatabase.LoadAssetAtPath<FireDemo.Interaction.InteractionConfig>(Root + "/Settings/InteractionConfig.asset");
+
         static void Chunk(Transform parent, string name, Mesh mesh, Vector3 position, Quaternion rotation, float volume,
             Material material, Vector3? scale = null)
         {
@@ -214,6 +416,8 @@ namespace FireDemo.EditorTools
             var networkBody = go.AddComponent<NetworkRigidbody>();
             networkBody.AutoUpdateKinematicState = false;
             networkBody.AutoSetKinematicOnDespawn = false;
+            // Уламок можна схопити ЛКМ і перенести (важкий — гойдається й відстає).
+            PropPrefabBuilder.AddCarryable(go, _interactionConfig, "rubble");
         }
 
         static void SaveMeshes(List<Mesh> meshes)

@@ -18,8 +18,12 @@ MonoBehaviour:
   CellSize: 0.9
   BlockCheckHeight: 1
   SpreadEnabled: 0
-  GroupRegrowDelay: 12
-  GroupStartIntensity: 0.6
+  GroupRegrowDelay: 10
+  GroupNoRegrowMaxFloor: 2
+  GroupStartIntensity: 0.85
+  GroupCoverage: {x: 0.75, y: 1}
+  GroupPatchScale: 0.45
+  GroupIntensitySpread: {x: 0.6, y: 1.3}
   GroupFallbackIgniteDelay: 30
   GroupEternalFuel: 1
   SpreadHeat: 0.15

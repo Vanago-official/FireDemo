@@ -203,6 +203,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _displayName: bucket
   _canStow: 1
+  _keepInHands: 0
   _icon: {fileID: 21300000, guid: a05654c5411f81e6cb074c71503a73ab, type: 3}
 --- !u!114 &3809165887995878307
 MonoBehaviour:

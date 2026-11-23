@@ -94,7 +94,7 @@ namespace FireDemo.Axe
             if (!IsBroken) return false;
             Debug.Log($"[Axe] {_displayName} broken ({name})");
             BreakRpc(DebrisPoint(), push);
-            if (_fragmentCount > 0) Broken?.Invoke(this, push);
+            if (_fragmentCount > 0 || _glass) Broken?.Invoke(this, push);
             if (_despawnOnBreak) NetworkObject.Despawn(destroy: true);
             return true;
         }

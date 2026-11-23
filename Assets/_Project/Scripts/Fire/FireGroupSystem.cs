@@ -8,8 +8,11 @@ namespace FireDemo.Fire
 {
     /// <summary>
     /// Групи вогню (<see cref="FireGroup"/>): вогонь не поширюється, а горить на заготовлених позиціях.
-    /// [Server] На влучанні ракети (<see cref="MissionEvents.MissileImpact"/>) запалює всі групи; недогашена група
-    /// через <see cref="FireConfig.GroupRegrowDelay"/> с відновлюється до початкового розміру; загашена повністю — гасне назавжди.
+    /// [Server] На влучанні ракети (<see cref="MissionEvents.MissileImpact"/>) запалює всі групи — кожну плямами
+    /// (частина вузлів за шумом, різна інтенсивність, щораунду інакше), щоб поверхи не були копією один одного; недогашена група
+    /// через <see cref="FireConfig.GroupRegrowDelay"/> с після останнього гасіння цієї групи відновлюється до початкового
+    /// розміру (поки гасять — ні; на нижніх поверхах, <see cref="FireConfig.GroupNoRegrowMaxFloor"/>, — ніколи);
+    /// загашена повністю — гасне назавжди.
     /// Вузли груп «вічні» (не вигоряють, <see cref="FireConfig.GroupEternalFuel"/>).
     /// [Усі машини] Вузли груп кожна машина знаходить сама (розкладка вогню однакова) — лічильник груп, що горять, для HUD.
     /// Лежить на <c>[Game]</c> поруч із <see cref="FireSystem"/>.
@@ -23,9 +26,15 @@ namespace FireDemo.Fire
         const float StepInterval = 0.25f;
 
         FireGroupTracker[] _trackers = new FireGroupTracker[0];
+        // [Server] Що саме горить у групі цього раунду (вузли й інтенсивність) — до цього ж група й відновлюється.
+        int[][] _lit = new int[0][];
+        float[][] _litIntensity = new float[0][];
         readonly Dictionary<string, int> _byName = new(StringComparer.Ordinal);
         bool[] _electrified = new bool[0];
-        bool _resolved, _gridPrepared, _ignitedThisRound;
+        bool _resolved, _ignitedThisRound;
+        // Сітка, на якій вузли груп уже «вічні»: FireSystem будує нову сітку на кожну сесію — тоді знову.
+        FireGrid _preparedGrid;
+        Bounds[] _groupBounds = new Bounds[0];
         float _stepTimer;
         double _fallbackAt = -1;
         int _countFrame = -1, _countCache;
@@ -47,6 +56,7 @@ namespace FireDemo.Fire
             MissionEvents.PowerCut += OnPowerCut;
             GameEvents.RoundStarted += OnRoundStarted;
             GameEvents.RoundReset += OnRoundReset;
+            if (_fire != null) _fire.Cooled += OnCooled;
         }
 
         public override void OnNetworkDespawn()
@@ -57,6 +67,18 @@ namespace FireDemo.Fire
             MissionEvents.PowerCut -= OnPowerCut;
             GameEvents.RoundStarted -= OnRoundStarted;
             GameEvents.RoundReset -= OnRoundReset;
+            if (_fire != null) _fire.Cooled -= OnCooled;
+        }
+
+        // [Server] Гасять — група, куди влучило, не відновлюється ще GroupRegrowDelay с.
+        void OnCooled(Vector3 point, float radius)
+        {
+            for (int g = 0; g < _trackers.Length && g < _groupBounds.Length; g++)
+            {
+                var b = _groupBounds[g];
+                b.Expand(radius * 2f + 0.5f);
+                if (b.Contains(point)) _trackers[g].Touch();
+            }
         }
 
         // Вузли груп за розкладкою вогню (FireSystem будує її в Awake — однаково на всіх машинах).
@@ -65,6 +87,9 @@ namespace FireDemo.Fire
             if (_resolved || _fire == null) return;
             _resolved = true;
             _trackers = new FireGroupTracker[_groups.Length];
+            _lit = new int[_groups.Length][];
+            _groupBounds = new Bounds[_groups.Length];
+            _litIntensity = new float[_groups.Length][];
             _electrified = new bool[_groups.Length];
             _byName.Clear();
             int fixedCount = _fire.FixedNodeCount;
@@ -77,6 +102,7 @@ namespace FireDemo.Fire
                 if (group != null)
                 {
                     var bounds = group.WorldBounds();
+                    _groupBounds[g] = bounds;
                     for (int i = 0; i < fixedCount; i++)
                     {
                         if (_fire.NodeMaterial(i) == null) continue;
@@ -95,8 +121,8 @@ namespace FireDemo.Fire
         // [Server] Сітка вогню з'являється в OnNetworkSpawn FireSystem — вузли груп робимо вічними, щойно вона є.
         void PrepareGrid()
         {
-            if (_gridPrepared || _fire == null || _fire.Grid == null) return;
-            _gridPrepared = true;
+            if (_fire == null || _fire.Grid == null || ReferenceEquals(_preparedGrid, _fire.Grid)) return;
+            _preparedGrid = _fire.Grid;
             if (!_fire.Config.GroupEternalFuel) return;
             foreach (var t in _trackers)
                 foreach (int n in t.Nodes) _fire.SetEternal(n, true);
@@ -128,6 +154,8 @@ namespace FireDemo.Fire
                 switch (tracker.Step(burning, dt, delay))
                 {
                     case FireGroupAction.Regrow:
+                        int floor = _groups[g].Floor;
+                        if (floor >= 1 && floor <= _fire.Config.GroupNoRegrowMaxFloor) break;
                         int lit = IgniteNodes(g);
                         Debug.Log($"[Fire] Group {_groups[g].GroupName} regrew ({lit} nodes)");
                         break;
@@ -146,6 +174,9 @@ namespace FireDemo.Fire
 
         void OnRoundStarted()
         {
+            // Раунд міг початися без лобі (нова сесія, рестарт із результатів): групи — знову цілі,
+            // інакше трекери з минулої гри бачать нову сітку без вогню, «гаснуть» назавжди, і вогню не буде.
+            ResetGroups();
             _ignitedThisRound = false;
             _fallbackAt = NetworkManager.ServerTime.Time + _fire.Config.GroupFallbackIgniteDelay;
         }
@@ -154,12 +185,59 @@ namespace FireDemo.Fire
         {
             _ignitedThisRound = false;
             _fallbackAt = -1;
+            ResetGroups();
+        }
+
+        void ResetGroups()
+        {
             for (int g = 0; g < _trackers.Length; g++)
             {
                 _trackers[g].Reset();
                 _electrified[g] = _groups[g] != null && _groups[g].Electric;
                 foreach (int n in _trackers[g].Nodes) _fire.SetForcedElectrical(n, false);
+                _lit[g] = null;
+                _litIntensity[g] = null;
             }
+        }
+
+        /// <summary>
+        /// [Server] Що горітиме в групі цього раунду: найбільші значення шуму Перліна (зі зсувом раунду) — суцільні плями,
+        /// а не «сіль з перцем»; інтенсивність — з другого шуму. Електрична група горить уся.
+        /// </summary>
+        void ChooseNodes(int g, System.Random random)
+        {
+            var nodes = _trackers[g].Nodes;
+            var config = _fire.Config;
+            if (_electrified[g] || nodes.Length == 0)
+            {
+                _lit[g] = nodes;
+                _litIntensity[g] = null;
+                return;
+            }
+            float Range(Vector2 r) => Mathf.Lerp(r.x, r.y, (float)random.NextDouble());
+            float coverage = Mathf.Clamp01(Range(config.GroupCoverage));
+            float scale = config.GroupPatchScale;
+            float ox = (float)random.NextDouble() * 1000f, oz = (float)random.NextDouble() * 1000f;
+            float ix = (float)random.NextDouble() * 1000f, iz = (float)random.NextDouble() * 1000f;
+            var order = new (float noise, int node)[nodes.Length];
+            for (int k = 0; k < nodes.Length; k++)
+            {
+                var p = _fire.NodePosition(nodes[k]);
+                order[k] = (Mathf.PerlinNoise(p.x * scale + ox, p.z * scale + oz + p.y * 0.3f), nodes[k]);
+            }
+            Array.Sort(order, (a, b) => b.noise.CompareTo(a.noise));
+            int count = Mathf.Clamp(Mathf.CeilToInt(nodes.Length * coverage), 1, nodes.Length);
+            var lit = new int[count];
+            var intensity = new float[count];
+            for (int k = 0; k < count; k++)
+            {
+                lit[k] = order[k].node;
+                var p = _fire.NodePosition(lit[k]);
+                float t = Mathf.PerlinNoise(p.x * scale * 1.7f + ix, p.z * scale * 1.7f + iz);
+                intensity[k] = Mathf.Lerp(config.GroupIntensitySpread.x, config.GroupIntensitySpread.y, t);
+            }
+            _lit[g] = lit;
+            _litIntensity[g] = intensity;
         }
 
         void OnMissileImpact() => IgniteAll();
@@ -177,11 +255,13 @@ namespace FireDemo.Fire
             PrepareGrid();
             _ignitedThisRound = true;
             int lit = 0;
+            var random = new System.Random(UnityEngine.Random.Range(int.MinValue, int.MaxValue));
             for (int g = 0; g < _trackers.Length; g++)
             {
                 if (_trackers[g].Dead) continue;
+                ChooseNodes(g, random);
                 lit += IgniteNodes(g);
-                _trackers[g].MarkIgnited();
+                _trackers[g].MarkIgnited(_lit[g].Length);
             }
             Debug.Log($"[Fire] Fire groups ignited: {lit} nodes in {_trackers.Length} groups");
         }
@@ -190,9 +270,12 @@ namespace FireDemo.Fire
         {
             int lit = 0;
             float intensity = _fire.Config.GroupStartIntensity;
-            foreach (int n in _trackers[g].Nodes)
+            var nodes = _lit[g] ?? _trackers[g].Nodes;
+            for (int k = 0; k < nodes.Length; k++)
             {
-                if (_fire.ForceIgniteNode(n, intensity)) lit++;
+                int n = nodes[k];
+                float scale = _litIntensity[g] != null ? _litIntensity[g][k] : 1f;
+                if (_fire.ForceIgniteNode(n, intensity * scale)) lit++;
                 if (_electrified[g]) _fire.SetForcedElectrical(n, true);
             }
             return lit;

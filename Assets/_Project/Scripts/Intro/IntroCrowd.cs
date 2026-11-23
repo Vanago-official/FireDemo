@@ -7,9 +7,9 @@ using HumanPose = FireDemo.Avatar.HumanPose;
 namespace FireDemo.Intro
 {
     /// <summary>
-    /// Натовп вступу (лише локальний візуал і звук): люди гуляють тротуарами й гомонять; за
-    /// <see cref="ScenarioConfig.CrowdAlertLead"/> с до влучання всі завмирають і дивляться в небо, лунає
-    /// «О-о-о Боже! Ракета!» і крики, і натовп розбігається геть від будинку. Після вибуху, коли дим розвіюється,
+    /// Натовп вступу (лише локальний візуал і звук): люди гуляють тротуарами й гомонять і підльоту не помічають;
+    /// через <see cref="ScenarioConfig.CrowdAlertLead"/> с після вибуху (0 — одразу) завмирають, дивляться на пролом,
+    /// кричать і розбігаються геть від будинку. Після вибуху, коли дим розвіюється,
     /// з будинку вибігають люди. Позиції — <see cref="CrowdRules"/> за серверним часом вступу, однаково на всіх машинах;
     /// мережевих об'єктів немає. У лобі люди просто гуляють (за локальним часом), поза сесією й після вступу — сховані.
     /// </summary>
@@ -107,7 +107,7 @@ namespace FireDemo.Intro
 
             // У лобі — прогулянка без тривоги; поза сесією (меню) — нікого.
             float time = live ? frame.SinceExplosion + timeline.ExplosionTime : Time.time;
-            float alert = live ? timeline.ExplosionTime - config.CrowdAlertLead : float.PositiveInfinity;
+            float alert = live ? timeline.ExplosionTime + config.CrowdAlertLead : float.PositiveInfinity;
             bool showWalkers = live || lobby;
             var impact = _director.ExplosionPoint != null ? _director.ExplosionPoint.position : new Vector3(11f, 1.8f, 0f);
             var danger = DangerPoint(config, impact);
@@ -145,9 +145,8 @@ namespace FireDemo.Intro
             _lastTime = live ? time : float.NegativeInfinity;
         }
 
-        /// <summary>Куди дивиться натовп: у небо, звідки падає ракета.</summary>
-        static Vector3 DangerPoint(ScenarioConfig config, Vector3 impact) =>
-            impact + new Vector3(0f, Mathf.Min(config.MissileStart.y, 120f), 0f);
+        /// <summary>Куди дивиться натовп, завмерши після вибуху: на пролом.</summary>
+        static Vector3 DangerPoint(ScenarioConfig config, Vector3 impact) => impact + Vector3.up * 2f;
 
         void Apply(HumanRig rig, CrowdPose pose, Vector3 danger)
         {
@@ -190,15 +189,10 @@ namespace FireDemo.Intro
         {
             var sounds = _context != null ? _context.Sounds : null;
             bool Crossed(float at) => _lastTime < at && time >= at && time - at < 1f;
-            if (Crossed(alert + 0.25f))
-            {
-                var near = NearestWalker(time, alert, config, 0);
-                sounds?.Play(SoundId.VoiceCrowdOmg, near + Vector3.up * 1.6f);
-                _context?.Subtitles?.Show("Натовп", "О-о-о Боже! Ракета!", 2.5f);
-            }
+            // Натовп не помічає підльоту: кричить лише після вибуху (alert — мить вибуху).
             for (int k = 0; k < 3; k++)
             {
-                if (!Crossed(alert + 1.1f + 0.35f * k)) continue;
+                if (!Crossed(alert + 0.6f + 0.35f * k)) continue;
                 var near = NearestWalker(time, alert, config, k + 1);
                 sounds?.Play(SoundId.VoiceCrowdScream, near + Vector3.up * 1.6f, 1f, 0.9f + 0.12f * k);
             }

@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace FireDemo.Mission
 {
     /// <summary>
-    /// UI місії: поточна ціль і лічильник урятованих, таймер спуску, екран GAME OVER, «перемотка плівки»
+    /// UI місії: лічильник урятованих (текст цілі не показується), таймер спуску, екран GAME OVER, «перемотка плівки»
     /// (сепія, смуги, тремтіння, таймкод назад) і екран «Дякую за гру!». Лише показує стан <see cref="MissionDirector"/>.
     /// </summary>
     public sealed class MissionHud : MonoBehaviour
@@ -28,6 +28,9 @@ namespace FireDemo.Mission
         [SerializeField] GameObject _gameOverRoot;
         [SerializeField] Image _gameOverTint;
         [SerializeField] Text _gameOverTitle;
+        const string KnockoutSubtitle = "Усі пожежники вибули";
+        Text _gameOverSub;
+        string _subText;
 
         [Header("Перемотка")]
         [SerializeField] RectTransform _rewindRoot;
@@ -41,7 +44,6 @@ namespace FireDemo.Mission
         [SerializeField] Button _menuButton;
         [SerializeField] Button _againButton;
 
-        bool _thanksShown;
 
         void Awake()
         {
@@ -57,16 +59,15 @@ namespace FireDemo.Mission
 
             // ---- Ціль ----
             bool cinematic = _context != null && _context.ControlsLockedByCinematic;
-            string objective = playing
-                ? MissionRules.Objective(stage, _director.MaxFloor, _director.RoofFloor, _director.PowerCut, _director.SprinklersOn,
-                    _director.EscapeTarget, _director.EscapeDone)
-                : string.Empty;
-            bool showObjective = playing && !cinematic && !string.IsNullOrEmpty(objective);
+            // Текст цілі не показуємо (гравець сам вирішує, що робити) — лише лічильник урятованих.
+            string rescued = playing ? MissionRules.RescuedLine(_director.Rescued, _director.NpcTotal) : string.Empty;
+            // Плашку задач (лічильник урятованих) прибрано: гравець бачить підсумок лише у фіналі.
+            bool showObjective = false;
             SetActive(_objectiveRoot, showObjective);
             if (showObjective)
             {
-                _objective.text = objective;
-                if (_rescued != null) _rescued.text = MissionRules.RescuedLine(_director.Rescued, _director.NpcTotal);
+                if (_objective != null) SetActive(_objective.gameObject, false);
+                if (_rescued != null) _rescued.text = rescued;
             }
 
             // ---- Таймер ----
@@ -86,6 +87,7 @@ namespace FireDemo.Mission
             var phase = playing ? _director.LocalGameOverPhase(out progress) : GameOverPhase.None;
             UpdateGameOver(phase, progress);
             UpdateRewind(phase, progress);
+            UpdateStrikeRed(playing);
 
             // ---- Фінал ----
             bool thanks = playing && stage == MissionStage.Ending && _director.EndingElapsed >= _director.ThanksAt;
@@ -99,9 +101,42 @@ namespace FireDemo.Mission
                     _thanksSummary.text = string.IsNullOrEmpty(people) ? cats : $"{cats}\n{people}";
                 }
                 if (_againButton != null) SetActive(_againButton.gameObject, _director.IsHost);
-                if (!_thanksShown) CursorLock.Unlock();
+                // Курсор потрібен для кнопок — тримаємо розблокованим, поки екран показано (будь-хто міг заблокувати знову).
+                if (CursorLock.IsLocked || !Cursor.visible) CursorLock.Unlock();
             }
-            _thanksShown = thanks;
+        }
+
+        // Червоний екран від ракети: спалах на весь екран і повільне згасання. Створюється сам (без префаба).
+        Image _strikeRed;
+
+        void UpdateStrikeRed(bool playing)
+        {
+            float age = playing ? _director.StrikeAge : -1f;
+            var config = _director != null ? _director.Config : null;
+            float alpha = 0f;
+            if (age >= 0f && config != null && age < config.StrikeRedSeconds)
+            {
+                float k = age / config.StrikeRedSeconds;
+                // Перші 0.12 с — майже суцільний, далі тане.
+                alpha = age < 0.12f ? Mathf.Lerp(config.StrikeRedAlpha, 0.95f, 1f - age / 0.12f) : config.StrikeRedAlpha * (1f - k) * (1f - k);
+            }
+            if (_strikeRed == null)
+            {
+                if (alpha <= 0f) return;
+                var canvas = GetComponentInParent<Canvas>();
+                if (canvas == null) return;
+                var go = new GameObject("StrikeRed", typeof(RectTransform), typeof(Image));
+                var rt = (RectTransform)go.transform;
+                rt.SetParent(canvas.transform, false);
+                rt.anchorMin = Vector2.zero;
+                rt.anchorMax = Vector2.one;
+                rt.offsetMin = rt.offsetMax = Vector2.zero;
+                rt.SetAsLastSibling();
+                _strikeRed = go.GetComponent<Image>();
+                _strikeRed.raycastTarget = false;
+            }
+            _strikeRed.color = new Color(0.9f, 0.04f, 0.02f, alpha);
+            if (_strikeRed.enabled != alpha > 0.001f) _strikeRed.enabled = alpha > 0.001f;
         }
 
         void UpdateGameOver(GameOverPhase phase, float progress)
@@ -109,7 +144,26 @@ namespace FireDemo.Mission
             bool show = phase == GameOverPhase.Screen;
             SetActive(_gameOverRoot, show);
             if (!show) return;
-            if (_gameOverTint != null) _gameOverTint.color = new Color(0.35f, 0f, 0f, Mathf.Lerp(0.4f, 0.8f, Mathf.Clamp01(progress * 3f)));
+            bool knockout = _director.IsKnockout;
+            if (_gameOverTint != null)
+            {
+                // Нокаут: темніє до чорного — гравці встають уже в темряві, без перемотки.
+                _gameOverTint.color = knockout
+                    ? new Color(0.12f, 0f, 0f, Mathf.Lerp(0.35f, 1f, MissionRules.EaseInOut(progress)))
+                    : new Color(0.35f, 0f, 0f, Mathf.Lerp(0.4f, 0.8f, Mathf.Clamp01(progress * 3f)));
+            }
+            // Підпис під заголовком (Sub): про шахед — лише коли влучила ракета; у нокауті — свій.
+            if (_gameOverSub == null && _gameOverRoot != null)
+            {
+                var sub = _gameOverRoot.transform.Find("Sub");
+                _gameOverSub = sub != null ? sub.GetComponent<Text>() : null;
+                if (_gameOverSub != null) _subText = _gameOverSub.text;
+            }
+            if (_gameOverSub != null)
+            {
+                string text = knockout ? KnockoutSubtitle : _subText;
+                if (_gameOverSub.text != text) _gameOverSub.text = text;
+            }
             if (_gameOverTitle != null)
             {
                 float pop = 1f + 0.4f * Mathf.Exp(-progress * 12f);

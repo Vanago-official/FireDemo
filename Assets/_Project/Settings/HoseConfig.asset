@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: HoseConfig
   m_EditorClassIdentifier: FireDemo::FireDemo.Hose.HoseConfig
   HoseLength: 15
-  HoseStiffness: 0.92
+  HoseStiffness: 0.5
   Range: 10
   TickInterval: 0.1
   CoolingRadius: 1.4
@@ -26,7 +26,7 @@ MonoBehaviour:
   PressureDecaySeconds: 2.5
   ControlRegainLevel: 0.6
   FlingInterval: 0.7
-  FlingImpulse: 1.5
+  FlingImpulse: 5
   FlingKnockSeconds: 1.2
   HelpRange: 2.5
   LooseThrust: 150
@@ -39,7 +39,7 @@ MonoBehaviour:
   LooseYankThreshold: 0.68
   LooseYankFrequency: 1.6
   LooseRollTorque: 12
-  ReactionAcceleration: 9
+  ReactionAcceleration: 14
   RecoilBase: 0.25
   NozzleWobbleTorque: 900
   NozzleWobbleFrequency: 0.9
@@ -54,10 +54,11 @@ MonoBehaviour:
   LookCoupling: 0.7
   HoldShake: {x: 0.1, y: 0.4}
   YankShake: 0.5
-  OverpowerAcceleration: 22
-  OverpowerLift: 10
-  OverpowerWhipFrequency: 0.6
+  OverpowerAcceleration: 60
+  OverpowerLift: 25
+  OverpowerWhipFrequency: 1
   LeashSpring: 30
+  LeashSlack: 1.5
   BurstChancePerSecond: 0.005
   BlastRadius: 3
   BlastImpulse: 9

@@ -16,6 +16,8 @@ namespace FireDemo.Axe
         [Min(0.1f)] public float ThreeRingsArea = 2.5f;
         [Tooltip("Товщина уламка, м.")]
         [Min(0.002f)] public float Thickness = 0.016f;
+        [Tooltip("Різати шматки на трикутники (гострі уламки) замість багатокутників.")]
+        public bool Triangulate = true;
 
         [Tooltip("Швидкість у бік удару, м/с (мін, макс; біля точки удару — більша).")]
         public Vector2 PushSpeed = new(1.2f, 4.5f);

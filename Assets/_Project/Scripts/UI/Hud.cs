@@ -108,7 +108,8 @@ namespace FireDemo.UI
                 case GameState.Playing:
                     // Раунд без ліміту часу (місія закінчується фіналом) — таймер не показуємо.
                     _timer.text = double.IsInfinity(remaining) || remaining > 86400 ? string.Empty : FormatTime(remaining);
-                    _status.text = _fire != null ? $"Fires: {_fire.BurningCount}" : string.Empty;
+                    // Dev-інфо (кількість вогню) гравцю не показуємо.
+                    _status.text = string.Empty;
                     _resultsPanel.SetActive(false);
                     break;
 

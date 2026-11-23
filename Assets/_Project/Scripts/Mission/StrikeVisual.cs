@@ -4,8 +4,9 @@ using UnityEngine;
 namespace FireDemo.Mission
 {
     /// <summary>
-    /// Локальний вигляд удару шахеда під час спуску: модель летить з вулиці у фасад, гуде, далі — мальована
-    /// куля вибуху з пухирів (жовтий → помаранчевий → сірий дим) і спалах світла. Нічого не синхронізує:
+    /// Локальний вигляд удару ракети під час спуску: спершу свист (<see cref="MissionConfig.StrikeDelay"/> до влучання),
+    /// останні <see cref="MissionConfig.StrikeFlight"/> с ракета зі слідом диму майже прямо врізається у фасад, далі —
+    /// мальована куля вибуху з пухирів (жовтий → помаранчевий → сірий дим) і спалах світла. Нічого не синхронізує:
     /// точку й час удару дає <see cref="MissionDirector.TryGetStrike"/> з мережевого стану.
     /// </summary>
     [DefaultExecutionOrder(230)]
@@ -15,22 +16,32 @@ namespace FireDemo.Mission
 
         [SerializeField] MissionDirector _director;
         [SerializeField] GameContext _context;
-        [Tooltip("Модель шахеда (forward — ніс).")]
-        [SerializeField] Transform _drone;
+        [Tooltip("Модель ракети (forward — ніс), зі слідами-частинками.")]
+        [SerializeField] Transform _missile;
         [Tooltip("Пухирі вибуху (сфери з unlit-матеріалом).")]
         [SerializeField] MeshRenderer[] _puffs = new MeshRenderer[0];
         [SerializeField] Light _flash;
         [SerializeField] Gradient _puffColor = DefaultGradient();
         [SerializeField, Min(0f)] float _flashIntensity = 60f;
+        [Tooltip("Мультяшний вибух як у шахеда (зовнішній режим). Є — пухирі не потрібні.")]
+        [SerializeField] FireDemo.Scenario.BlastAnimator _blast;
 
         MaterialPropertyBlock _block;
-        ISoundLoop _buzz;
+        ParticleSystem[] _trails = new ParticleSystem[0];
+        MeshRenderer[] _body = new MeshRenderer[0];
         Vector3[] _directions;
         bool _shown = true;
+        bool _flying;
+        double _whistledFor = -1;
 
         void Awake()
         {
             _block = new MaterialPropertyBlock();
+            if (_missile != null)
+            {
+                _trails = _missile.GetComponentsInChildren<ParticleSystem>(true);
+                _body = _missile.GetComponentsInChildren<MeshRenderer>(true);
+            }
             _directions = new Vector3[_puffs.Length];
             var random = new System.Random(77);
             for (int i = 0; i < _directions.Length; i++)
@@ -43,47 +54,48 @@ namespace FireDemo.Mission
             Show(false);
         }
 
-        void OnDisable()
-        {
-            _buzz?.Release();
-            _buzz = null;
-        }
-
         void LateUpdate()
         {
             var config = _director != null ? _director.Config : null;
             if (config == null || !_director.IsSpawned || !_director.TryGetStrike(out var target, out var from, out double impact))
             {
                 Show(false);
-                StopBuzz();
                 return;
             }
             double now = _director.NetworkManager.ServerTime.Time;
             float untilImpact = (float)(impact - now);
             Show(true);
 
-            // ---- Політ ----
-            bool flying = untilImpact > 0f;
-            if (_drone != null)
+            // ---- Свист: один раз на удар, з моменту, коли про удар стало відомо ----
+            if (untilImpact > 0.15f && _whistledFor != impact)
             {
-                _drone.gameObject.SetActive(flying);
+                _whistledFor = impact;
+                _context?.Sounds?.Play2D(SoundId.MissileWhistle);
+            }
+
+            // ---- Політ: лише останні StrikeFlight с, майже прямо й дуже швидко ----
+            bool flying = untilImpact > 0f && untilImpact <= config.StrikeFlight;
+            if (_missile != null)
+            {
                 if (flying)
                 {
-                    float k = 1f - Mathf.Clamp01(untilImpact / config.StrikeFlight);
-                    // Пікірування: дуга, що прискорюється.
-                    float eased = k * k;
-                    var lift = Vector3.up * Mathf.Sin(eased * Mathf.PI) * 4f;
-                    var position = Vector3.Lerp(from, target, eased) + lift;
-                    var ahead = Vector3.Lerp(from, target, Mathf.Min(1f, eased + 0.02f)) + Vector3.up * Mathf.Sin(Mathf.Min(1f, eased + 0.02f) * Mathf.PI) * 4f;
-                    var direction = ahead - position;
-                    _drone.SetPositionAndRotation(position, direction.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(direction, Vector3.up) : _drone.rotation);
+                    float k = 1f - untilImpact / config.StrikeFlight;
+                    var position = Vector3.Lerp(from, target, k);
+                    _missile.SetPositionAndRotation(position, Quaternion.LookRotation(target - from, Vector3.up));
                 }
+                SetFlying(flying);
             }
-            if (flying) UpdateBuzz(1f - Mathf.Clamp01(untilImpact / config.StrikeFlight));
-            else StopBuzz();
 
             // ---- Вибух ----
             float age = -untilImpact;
+            if (_blast != null)
+            {
+                // Рамка вибуху: z — назовні від стіни (назустріч ракеті), y — вгору.
+                var outward = from - target;
+                outward.y = 0f;
+                if (outward.sqrMagnitude < 1e-4f) outward = Vector3.left;
+                _blast.Drive(target, Quaternion.LookRotation(outward.normalized, Vector3.up), age);
+            }
             float life = config.StrikeBlastDuration;
             for (int i = 0; i < _puffs.Length; i++)
             {
@@ -116,29 +128,37 @@ namespace FireDemo.Mission
             }
         }
 
-        void UpdateBuzz(float k)
+        /// <summary>
+        /// Ракету видно лише в польоті; сліди стартують уже на місці (без шлейфу через півміста) і після влучання
+        /// догасають самі — тому ховаємо лише меші, а не весь об'єкт.
+        /// </summary>
+        void SetFlying(bool flying)
         {
-            var sounds = _context != null ? _context.Sounds : null;
-            if (_buzz == null && sounds != null && _drone != null) _buzz = sounds.StartLoop(SoundId.DroneBuzzLoop, _drone);
-            if (_buzz == null) return;
-            _buzz.Volume = Mathf.Lerp(0.25f, 1f, k);
-            _buzz.Pitch = Mathf.Lerp(0.95f, 1.15f, k);
-        }
-
-        void StopBuzz()
-        {
-            _buzz?.Release();
-            _buzz = null;
+            if (_flying == flying) return;
+            _flying = flying;
+            foreach (var r in _body)
+                if (r != null) r.enabled = flying;
+            foreach (var trail in _trails)
+            {
+                if (trail == null) continue;
+                if (flying) trail.Play(false);
+                else trail.Stop(false, ParticleSystemStopBehavior.StopEmitting);
+            }
         }
 
         void Show(bool shown)
         {
             if (_shown == shown) return;
             _shown = shown;
-            if (_drone != null) _drone.gameObject.SetActive(shown);
+            if (!shown && _missile != null)
+            {
+                _flying = true;
+                SetFlying(false);
+            }
             foreach (var p in _puffs)
                 if (p != null) p.enabled = false;
             if (_flash != null) _flash.enabled = false;
+            if (!shown && _blast != null) _blast.Drive(Vector3.zero, Quaternion.identity, -1f);
         }
 
         static Gradient DefaultGradient()

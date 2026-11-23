@@ -1,3 +1,4 @@
+using FireDemo.Fire;
 using UnityEngine;
 
 namespace FireDemo.Scenario
@@ -19,6 +20,8 @@ namespace FireDemo.Scenario
         [SerializeField] ParticleSystem _blast;
         [Tooltip("Дим з вікна після вибуху (зациклений).")]
         [SerializeField] ParticleSystem _smoke;
+        [Tooltip("Візуал вогню: у повторі катсцени ховається, поки шахед не влучив. Може бути порожнім.")]
+        [SerializeField] FireEmitters _fireVisuals;
 
         Pose[] _vehicleParks, _barrierPoses;
         Renderer[][] _vehicleRenderers, _barrierRenderers;
@@ -89,6 +92,7 @@ namespace FireDemo.Scenario
         {
             if (!frame.Exploded)
             {
+                if (_fireVisuals != null) _fireVisuals.Hidden = false;
                 _blastPlayed = _replayPlayed = _replayCleared = false;
                 if (_smokeOn) StopSmoke();
                 return;
@@ -102,6 +106,8 @@ namespace FireDemo.Scenario
             }
             bool inReplay = ScenarioBeats.IsReplay(frame, config);
             bool replayBlasted = inReplay && ScenarioBeats.BlastAge(frame, config, out _) >= 0f;
+            // Вогонь у будинку з'являється у повторі лише після влучання (до нього в будинку ще не горить).
+            if (_fireVisuals != null) _fireVisuals.Hidden = inReplay && !replayBlasted;
             // Поки шахед у повторі летить до вікна — прибираємо частинки й дим справжнього вибуху.
             if (inReplay && !replayBlasted)
             {

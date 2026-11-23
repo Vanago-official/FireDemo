@@ -47,6 +47,7 @@ namespace FireDemo.EditorTools
 
         /// <summary>Ключ префаба уламка в словнику <see cref="BuildAll"/>.</summary>
         public const string WoodFragmentKey = "WoodFragment";
+        public const string GlassFragmentKey = "GlassFragment";
 
         /// <summary>Будує всі префаби. Ключ — префікс імені точки в PropPoints.</summary>
         public static Dictionary<string, GameObject> BuildAll(InteractionConfig config, ElectricConfig electricConfig,
@@ -82,6 +83,7 @@ namespace FireDemo.EditorTools
                 ["Axe"] = BuildAxe(config, axeConfig),
                 // Без точок спавну: уламки спавнить DebrisSystem.
                 [WoodFragmentKey] = BuildWoodFragment(config, crateMat),
+                [GlassFragmentKey] = BuildGlassFragment(config),
             };
         }
 
@@ -158,6 +160,22 @@ namespace FireDemo.EditorTools
             root.AddComponent<BoxCollider>().size = Vector3.one;
             Visual(root.transform, PrimitiveType.Cube, Vector3.zero, Vector3.one, material);
             AddPickup(root, config, "plank");
+            return Save(root);
+        }
+
+        /// <summary>Великий шматок скла: тонка плитка 1×1×1 (розмір — масштаб), можна підняти й нести.</summary>
+        static GameObject BuildGlassFragment(InteractionConfig config)
+        {
+            var root = NewNetworkBody(GlassFragmentKey, mass: 1.2f, pickup: true, CollisionDetectionMode.ContinuousSpeculative);
+            var nt = root.GetComponent<NetworkTransform>();
+            nt.SyncScaleX = nt.SyncScaleY = nt.SyncScaleZ = true;
+            root.AddComponent<BoxCollider>().size = Vector3.one;
+            var material = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/Street_ShopGlass.mat")
+                ?? LitMaterial("Prop_Glass", new Color(0.7f, 0.85f, 0.95f));
+            Visual(root.transform, PrimitiveType.Cube, Vector3.zero, Vector3.one, material);
+            AddPickup(root, config, "glass shard");
+            // Трикутна форма (замість куба) — вибирається на спавні за NetworkObjectId.
+            root.AddComponent<FireDemo.Axe.GlassFragmentShape>();
             return Save(root);
         }
 
@@ -307,10 +325,9 @@ namespace FireDemo.EditorTools
             var sandMat = LitMaterial("Prop_BucketSand", new Color(0.86f, 0.74f, 0.45f));
 
             var root = NewNetworkBody("Bucket", mass: 1.5f, pickup: true, CollisionDetectionMode.ContinuousDynamic);
-            var capsule = root.AddComponent<CapsuleCollider>();
-            capsule.direction = 1;
-            capsule.radius = 0.15f;
-            capsule.height = 0.32f;
+            // Бокс за габаритами циліндра: пласке дно, відро стоїть і не котиться, як куля (капсула r=0.15 h=0.32 нею й була).
+            var box = root.AddComponent<BoxCollider>();
+            box.size = new Vector3(0.28f, 0.28f, 0.28f);
             Visual(root.transform, PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.3f, 0.14f, 0.3f), metal);
             Visual(root.transform, PrimitiveType.Cube, new Vector3(0f, 0.2f, 0f), new Vector3(0.32f, 0.02f, 0.02f), metal);
             Visual(root.transform, PrimitiveType.Cube, new Vector3(-0.155f, 0.17f, 0f), new Vector3(0.02f, 0.08f, 0.02f), metal);

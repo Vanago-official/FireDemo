@@ -114,6 +114,7 @@ namespace FireDemo.EditorTools
             var debris = gameState.gameObject.AddComponent<DebrisSystem>();
             SetRef(debris, "_config", debrisConfig);
             SetRef(debris, "_fragmentPrefab", propPrefabs[PropPrefabBuilder.WoodFragmentKey].GetComponent<NetworkObject>());
+            SetRef(debris, "_glassPrefab", propPrefabs[PropPrefabBuilder.GlassFragmentKey].GetComponent<NetworkObject>());
             BuildUi(bootstrap, context, fire);
             HudBuilder.Build();
             MainMenuBuilder.BuildMenu();
@@ -320,6 +321,10 @@ namespace FireDemo.EditorTools
                     var entry = entries.GetArrayElementAtIndex(i);
                     entry.FindPropertyRelative("Prefab").objectReferenceValue = prefab.GetComponent<NetworkObject>();
                     entry.FindPropertyRelative("Point").objectReferenceValue = point;
+                    bool coop = point.name.EndsWith(StreetLevelBuilder.CoopOnlySuffix);
+                    entry.FindPropertyRelative("MinPlayers").intValue = coop ? 2 : 1;
+                    string baseName = coop ? point.name.Substring(0, point.name.Length - StreetLevelBuilder.CoopOnlySuffix.Length) : point.name;
+                    entry.FindPropertyRelative("AfterVehicles").boolValue = StreetLevelBuilder.VehicleGearPoints.Contains(baseName);
                 }
             }
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -382,7 +387,8 @@ namespace FireDemo.EditorTools
             SetRefs(electric, "_computers", electricGroup.GetComponentsInChildren<PowerComputer>());
             SetRefs(electric, "_sockets", electricGroup.GetComponentsInChildren<PowerSocket>());
             SetRefs(electric, "_waterBodies", water);
-            SetRef(electric, "_wirePanel", level.Find(StreetLevelBuilder.PolePanelPath).GetComponent<ElectricPanel>());
+            var polePanel = level.Find(StreetLevelBuilder.PolePanelPath);
+            SetRef(electric, "_wirePanel", polePanel != null ? polePanel.GetComponent<ElectricPanel>() : null);
             SetRef(electric, "_wireAnchor", level.Find(StreetLevelBuilder.WireAnchorPath));
             SetRef(electric, "_building", electricGroup.GetComponent<BuildingWiring>());
 
@@ -527,7 +533,8 @@ namespace FireDemo.EditorTools
             SetRefs(system, "_sockets", electric.GetComponentsInChildren<PowerSocket>());
             var waterSources = level.Find(StreetLevelBuilder.WaterSourcesName);
             SetRefs(system, "_waterBodies", waterSources != null ? waterSources.GetComponentsInChildren<WaterSource>() : new WaterSource[0]);
-            SetRef(system, "_wirePanel", level.Find(StreetLevelBuilder.PolePanelPath).GetComponent<ElectricPanel>());
+            var polePanel = level.Find(StreetLevelBuilder.PolePanelPath);
+            SetRef(system, "_wirePanel", polePanel != null ? polePanel.GetComponent<ElectricPanel>() : null);
             SetRef(system, "_wireAnchor", level.Find(StreetLevelBuilder.WireAnchorPath));
             SetRef(system, "_building", electric.GetComponent<BuildingWiring>());
             SetRef(system, "_shockSparksPrefab", ElectricVfxBuilder.Sparks);

@@ -99,6 +99,32 @@ namespace FireDemo.Axe
         }
 
         /// <summary>
+        /// Опуклі багатокутники → трикутники (віяло з випадкової вершини): гострі уламки скла замість «квадратиків»
+        /// на краях шибки. Площа зберігається; вироджені трикутники (площа &lt; 1e-5) відкидаються.
+        /// </summary>
+        public static List<Vector2[]> Triangulate(List<Vector2[]> polygons, System.Random random, List<Vector2[]> result = null)
+        {
+            result ??= new List<Vector2[]>();
+            foreach (var poly in polygons)
+            {
+                if (poly == null || poly.Length < 3) continue;
+                if (poly.Length == 3)
+                {
+                    result.Add(poly);
+                    continue;
+                }
+                int n = poly.Length;
+                int apex = random.Next(n);
+                for (int i = 1; i < n - 1; i++)
+                {
+                    var tri = new[] { poly[apex], poly[(apex + i) % n], poly[(apex + i + 1) % n] };
+                    if (Mathf.Abs(Area(tri)) >= MinArea) result.Add(tri);
+                }
+            }
+            return result;
+        }
+
+        /// <summary>
         /// Прямокутник <paramref name="rect"/> ріжеться на <paramref name="pieces"/> шматків поперек довшої сторони;
         /// кожен розріз навскіс (зсув країв до <paramref name="slant"/> частки ширини шматка). Опуклі чотирикутники.
         /// </summary>

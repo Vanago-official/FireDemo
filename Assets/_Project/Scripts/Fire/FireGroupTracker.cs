@@ -22,12 +22,14 @@ namespace FireDemo.Fire
     {
         readonly int[] _nodes;
         int _lastBurning;
+        int _target;
         float _sinceLoss;
 
         /// <param name="nodes">Вузли групи (індекси в сітці вогню).</param>
         public FireGroupTracker(int[] nodes)
         {
             _nodes = nodes ?? Array.Empty<int>();
+            _target = _nodes.Length;
         }
 
         public int[] Nodes => _nodes;
@@ -45,14 +47,21 @@ namespace FireDemo.Fire
         /// <summary>Скільки секунд минуло від останнього погашеного вузла (поки група недогашена).</summary>
         public float SinceLoss => _sinceLoss;
 
-        /// <summary>Група запалена: усі вузли горять (викликати після підпалу).</summary>
-        public void MarkIgnited()
+        /// <summary>
+        /// Група запалена (викликати після підпалу): горить <paramref name="target"/> вузлів (−1 — усі). До стількох
+        /// група й відновлюється, якщо її недогасили.
+        /// </summary>
+        public void MarkIgnited(int target = -1)
         {
             if (Dead) return;
             Active = true;
-            _lastBurning = _nodes.Length;
+            _target = target < 0 || target > _nodes.Length ? _nodes.Length : target;
+            _lastBurning = _target;
             _sinceLoss = 0f;
         }
+
+        /// <summary>Групу щойно гасили: відлік до відновлення — з нуля (поки гасять, не відновлюється).</summary>
+        public void Touch() => _sinceLoss = 0f;
 
         /// <summary>Загасити назавжди (Ansul, пісок на всю групу).</summary>
         public void Kill()
@@ -69,6 +78,7 @@ namespace FireDemo.Fire
             Dead = false;
             _lastBurning = 0;
             _sinceLoss = 0f;
+            _target = _nodes.Length;
         }
 
         /// <summary>Крок на <paramref name="dt"/> с. <paramref name="isBurning"/> — чи горить вузол зараз.</summary>
@@ -90,7 +100,7 @@ namespace FireDemo.Fire
             if (burning < _lastBurning) _sinceLoss = 0f;
             _lastBurning = burning;
 
-            if (burning >= _nodes.Length)
+            if (burning >= _target)
             {
                 _sinceLoss = 0f;
                 return FireGroupAction.None;
@@ -99,7 +109,7 @@ namespace FireDemo.Fire
             _sinceLoss += dt;
             if (_sinceLoss < regrowDelay) return FireGroupAction.None;
             _sinceLoss = 0f;
-            _lastBurning = _nodes.Length;
+            _lastBurning = _target;
             return FireGroupAction.Regrow;
         }
 

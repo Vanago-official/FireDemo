@@ -18,7 +18,12 @@ MonoBehaviour:
   Iterations: 10
   Gravity: {x: 0, y: -9.81, z: 0}
   Damping: 0.97
-  Friction: 0.4
+  Friction: 0.2
   WrapMaxNormalY: 0.7
   SleepThreshold: 0.0015
+  GrabPickRadius: 0.35
+  GrabMinDistance: 0.9
+  GrabSlipStretch: 0.5
+  HandSurfaceOffset: 0.15
   TeleportDistance: 3
+  SelfCollision: 1

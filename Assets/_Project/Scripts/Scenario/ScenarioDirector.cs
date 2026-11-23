@@ -27,11 +27,17 @@ namespace FireDemo.Scenario
         readonly NetworkVariable<bool> _skipped = new(false);
 
         ScenarioTimeline _timeline;
+        bool _vehiclesArrived;
         bool _exploded; // [Server]
         // [Server] Гравці, яких хвиля ще має збити: (коли, с від вибуху; хто; поштовх).
         readonly List<(float at, PlayerHealth health, Vector3 impulse)> _pendingKnocks = new();
         // Локально: чи йшов вступ (тиша), щоб увімкнути музику при поверненні керування.
         bool _introMusicMuted, _actionMusicStarted;
+        // Локально: рація після влучання вже прозвучала в цьому раунді.
+        bool _radioSaid;
+
+        /// <summary>Що каже оператор після влучання (субтитр).</summary>
+        public const string RadioText = "Сталася біда: шахед влучив у житловий будинок! Усередині люди — треба врятувати всіх!";
 
         /// <summary>Поточний стан вступу (на кожній машині). Поза мережевою сесією — Done (меню: машини стоять).</summary>
         public ScenarioFrame Frame { get; private set; }
@@ -75,9 +81,17 @@ namespace FireDemo.Scenario
             double elapsed = start < 0 ? -1 : NetworkManager.ServerTime.Time - start;
             Frame = Timeline.Evaluate(elapsed, _skipped.Value);
             UpdateMusic();
+            UpdateRadio();
 
             if (!IsServer) return;
             if (Frame.Exploded && !_exploded) Explode();
+            // Машини доїхали (або вступ пропущено) — спорядження біля них з'являється.
+            if (!_vehiclesArrived && _introStart.Value >= 0 && Frame.VehicleProgress >= 1f)
+            {
+                _vehiclesArrived = true;
+                GameEvents.RaiseVehiclesArrived();
+                Debug.Log("[Scenario] Vehicles arrived");
+            }
             ProcessKnocks();
         }
 
@@ -105,6 +119,25 @@ namespace FireDemo.Scenario
             music.Play(MusicTrack.Action, 2f);
         }
 
+        // Рація: один раз, через RadioDelay с після того, як вступ скінчився і гравцям повернуто керування (не під час
+        // повтору). Після пропуску — одразу. Кожна машина сама, за серверним часом.
+        void UpdateRadio()
+        {
+            var frame = Frame;
+            if (frame.Phase == ScenarioPhase.Idle)
+            {
+                _radioSaid = false;
+                return;
+            }
+            float at = _skipped.Value ? _config.RadioDelay : Timeline.End - Timeline.ExplosionTime + _config.RadioDelay;
+            if (_radioSaid || !frame.Exploded || frame.Phase != ScenarioPhase.Done && !_skipped.Value || frame.SinceExplosion < at) return;
+            _radioSaid = true;
+            // Довго після вступу (під'єднався пізніше) — уже не актуально.
+            if (frame.SinceExplosion > at + 3f && !_skipped.Value) return;
+            _context?.Sounds?.Play2D(SoundId.VoiceRadioIntro);
+            _context?.Subtitles?.Show("Оператор", RadioText, 7f);
+        }
+
         // ---------- Сервер ----------
 
         void OnRoundStarted()
@@ -112,6 +145,7 @@ namespace FireDemo.Scenario
             _introStart.Value = NetworkManager.ServerTime.Time;
             _skipped.Value = false;
             _exploded = false;
+            _vehiclesArrived = false;
             _pendingKnocks.Clear();
             // Вступ не з'їдає час раунду.
             if (_context != null && _context.GameState != null) _context.GameState.ExtendRound(Timeline.End);

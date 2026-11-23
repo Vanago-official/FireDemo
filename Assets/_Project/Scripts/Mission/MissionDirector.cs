@@ -9,8 +9,9 @@ using UnityEngine;
 namespace FireDemo.Mission
 {
     /// <summary>
-    /// Сюжет будинку: вступ → поверхи → кіт на даху → спуск під шахедами з таймером на кожен поверх → фінал.
-    /// Не встигли — шахед влітає в поверх з гравцем, GAME OVER, перемотка плівки й повтор відрізка з чекпойнта.
+    /// Сюжет будинку: вступ → поверхи → кіт на даху → спуск під ракетами з таймером на кожен поверх → фінал.
+    /// Пройдений поверх — ракета зносить будинок від поверху вище й до даху (<see cref="RemovedFrom"/>).
+    /// Не встигли — ракета влучає в поверх з гравцем, GAME OVER, перемотка плівки й повтор відрізка з чекпойнта.
     /// Сервер змінює стан (NetworkVariable), кожна машина сама рахує вигляд: музику, таймер, камеру поразки, екрани.
     /// Раунд за таймером не закінчується — лише фіналом (або поразкою від Health, коли всі лежать).
     /// </summary>
@@ -19,8 +20,8 @@ namespace FireDemo.Mission
     {
         [SerializeField] MissionConfig _config;
         [SerializeField] GameContext _context;
-        [Tooltip("Система вогню — шахед підпалює знищений поверх. Може бути порожнім.")]
-        [SerializeField] FireSystem _fire;
+        [Tooltip("Групи вогню — знесені ракетою поверхи гаснуть. Може бути порожнім.")]
+        [SerializeField] FireGroupSystem _fireGroups;
         [SerializeField] CutscenePlayer _cutscenes;
         [Tooltip("Префаб кота (NetworkObject + PickupItem + MissionCat).")]
         [SerializeField] NetworkObject _catPrefab;
@@ -29,8 +30,6 @@ namespace FireDemo.Mission
         [SerializeField] Transform _ambulancePoint;
         [Tooltip("Обрис будинку в плані (x, z), з балконом. Поза ним — «вулиця» (поверх 0).")]
         [SerializeField] Rect _footprint = Rect.MinMaxRect(9f, -15.5f, 31.5f, 15.5f);
-        [Tooltip("Завали на дверях сходів униз знищених поверхів: індекс — поверх (0 не використовується).")]
-        [SerializeField] GameObject[] _rubble = new GameObject[0];
         [Tooltip("Скільки людей можна врятувати (для лічильника).")]
         [SerializeField] int _npcTotal;
         [Tooltip("Id фінальної катсцени (CutsceneDef у рівні).")]
@@ -49,6 +48,8 @@ namespace FireDemo.Mission
         readonly NetworkVariable<double> _strikeTime = new(-1);
         readonly NetworkVariable<double> _failTime = new(-1);
         readonly NetworkVariable<sbyte> _failFloor = new(-1);
+        // Поразка через те, що всі лежать (не ракета): без удару ракети й перемотки.
+        readonly NetworkVariable<bool> _knockout = new();
         readonly NetworkVariable<double> _endingTime = new(-1);
 
         // ---------- Сервер ----------
@@ -58,8 +59,10 @@ namespace FireDemo.Mission
         readonly Dictionary<ulong, (Vector3 position, float yaw)> _checkpoint = new();
         readonly List<ulong> _catHolders = new();
         readonly List<(double time, MissionLine line)> _voiceQueue = new();
-        int _pendingIgniteFloor = -1;
-        double _pendingIgniteTime;
+        int _pendingRemoveFloor = -1;
+        double _pendingRemoveTime;
+        // Поразка без чекпойнта (усі лягли до спуску з котом): після екрана — рестарт раунду, а не перемотка.
+        bool _restartAfterGameOver;
 
         // ---------- Кожна машина ----------
         GameOverPhase _localPhase = GameOverPhase.None;
@@ -67,6 +70,7 @@ namespace FireDemo.Mission
         readonly HashSet<double> _boomed = new();
 
         public MissionConfig Config => _config;
+        public GameContext Context => _context;
         public bool IsCoop => _coop.Value;
         public MissionStage Stage => _stage.Value;
         public int MaxFloor => _maxFloor.Value;
@@ -75,6 +79,28 @@ namespace FireDemo.Mission
         public bool PowerCut => _powerCut.Value;
         public bool SprinklersOn => _sprinklers.Value;
         public int RoofFloor => _config != null ? _config.RoofFloor : 6;
+        public Rect Footprint => _footprint;
+
+        /// <summary>
+        /// Найнижчий поверх, з якого будинок уже знесено ракетою (усе від нього до даху), або −1. Кожна машина рахує
+        /// сама з мережевого стану: поточний удар зараховується лише після влучання.
+        /// </summary>
+        public int RemovedFrom
+        {
+            get
+            {
+                int mask = _destroyedMask.Value;
+                if (mask == 0) return -1;
+                double now = Now;
+                for (int floor = 0; floor <= RoofFloor; floor++)
+                {
+                    if ((mask & (1 << floor)) == 0) continue;
+                    if (floor == _strikeFloor.Value && now < _strikeTime.Value) continue;
+                    return floor;
+                }
+                return -1;
+            }
+        }
 
         /// <summary>Поверх, на який треба встигнути (−1 — спуску немає; 0 — вийти з будинку).</summary>
         public int EscapeTarget => _stage.Value == MissionStage.Escape && _segment.Value >= 0 && _segment.Value < MissionRules.SegmentCount(RoofFloor)
@@ -99,13 +125,19 @@ namespace FireDemo.Mission
         /// <summary>Коли показати «Дякую за гру» (від початку фіналу), с.</summary>
         public float ThanksAt => (_cutscenes != null ? _cutscenes.DurationOf(_endingCutscene) : 0f) + (_config != null ? _config.ThanksDelay : 1f);
 
+        /// <summary>Поразка, бо всі гравці лежать (а не ракета): лише екран GAME OVER.</summary>
+        public bool IsKnockout => _stage.Value == MissionStage.GameOver && _knockout.Value;
+
         public GameOverPhase LocalGameOverPhase(out float progress)
         {
             progress = 0f;
             double elapsed = GameOverElapsed;
             if (elapsed < 0 || _config == null) return GameOverPhase.None;
+            if (_knockout.Value) return MissionRules.GameOverPhaseAt(elapsed, 0f, _config.KnockoutScreen, 0f, out progress);
             return MissionRules.GameOverPhaseAt(elapsed, _config.GameOverStrike, _config.GameOverScreen, _config.GameOverRewind, out progress);
         }
+
+        float ServerGameOverDuration => _knockout.Value ? _config.KnockoutScreen : MissionRules.GameOverDuration(_config);
 
         // =====================================================================
 
@@ -179,7 +211,8 @@ namespace FireDemo.Mission
             _checkpoint.Clear();
             _catHolders.Clear();
             _voiceQueue.Clear();
-            _pendingIgniteFloor = -1;
+            _pendingRemoveFloor = -1;
+            _restartAfterGameOver = false;
             _maxFloor.Value = 0;
             _rescued.Value = 0;
             _powerCut.Value = false;
@@ -191,6 +224,7 @@ namespace FireDemo.Mission
             _strikeTime.Value = -1;
             _failTime.Value = -1;
             _failFloor.Value = -1;
+            _knockout.Value = false;
             _endingTime.Value = -1;
         }
 
@@ -228,10 +262,10 @@ namespace FireDemo.Mission
             double now = Now;
             TrackFloors();
             DispatchVoices(now);
-            if (_pendingIgniteFloor >= 0 && now >= _pendingIgniteTime)
+            if (_pendingRemoveFloor >= 0 && now >= _pendingRemoveTime)
             {
-                IgniteFloor(_pendingIgniteFloor);
-                _pendingIgniteFloor = -1;
+                ExtinguishRemoved(_pendingRemoveFloor);
+                _pendingRemoveFloor = -1;
             }
 
             switch (_stage.Value)
@@ -261,7 +295,9 @@ namespace FireDemo.Mission
                     break;
 
                 case MissionStage.GameOver:
-                    if (now - _failTime.Value >= MissionRules.GameOverDuration(_config)) RestoreCheckpoint(now);
+                    if (now - _failTime.Value < ServerGameOverDuration) break;
+                    if (_restartAfterGameOver) _context.GameState.RestartRound();
+                    else RestoreCheckpoint(now);
                     break;
             }
         }
@@ -292,7 +328,8 @@ namespace FireDemo.Mission
             RecordCheckpoint();
             _deadline.Value = now + _config.FirstSegmentLead + MissionRules.SegmentTime(_config.SegmentTimes, 0);
             Say(MissionLine.CatFound, now);
-            Say(MissionLine.Shaheds, now + _config.ShahedWarningDelay);
+            // Про ракети оператор каже один раз — на кожному поверсі вже не повторює.
+            Say(MissionLine.Missiles, now + _config.MissileWarningDelay);
             Debug.Log("[Mission] Cat picked up — escape started");
         }
 
@@ -313,7 +350,7 @@ namespace FireDemo.Mission
                     SegmentReached(now, target);
                     break;
                 case SegmentResult.Failed:
-                    StartGameOver(now, Mathf.Clamp(highest, 1, RoofFloor));
+                    StartGameOver(now, Mathf.Clamp(highest, 1, RoofFloor), knockout: false);
                     break;
             }
         }
@@ -342,10 +379,10 @@ namespace FireDemo.Mission
         {
             int destroyed = target + 1;
             _strikeFloor.Value = (sbyte)destroyed;
-            _strikeTime.Value = now + _config.StrikeFlight;
+            _strikeTime.Value = now + _config.StrikeDelay;
             _destroyedMask.Value |= 1 << destroyed;
-            _pendingIgniteFloor = destroyed;
-            _pendingIgniteTime = _strikeTime.Value;
+            _pendingRemoveFloor = destroyed;
+            _pendingRemoveTime = _strikeTime.Value;
 
             int next = _segment.Value + 1;
             _segment.Value = (sbyte)next;
@@ -353,24 +390,47 @@ namespace FireDemo.Mission
             {
                 RecordCheckpoint();
                 _deadline.Value = now + MissionRules.SegmentTime(_config.SegmentTimes, next);
-                Say(MissionLine.Hurry, now + 0.5);
             }
             else
             {
                 _deadline.Value = double.PositiveInfinity;
             }
-            Debug.Log($"[Mission] Reached floor {target}, shahed hits floor {destroyed}");
+            Debug.Log($"[Mission] Reached floor {target}, missile removes floors {destroyed}..{RoofFloor}");
         }
 
-        void StartGameOver(double now, int floor)
+        /// <summary>
+        /// [Server] Усі гравці лежать (<see cref="HealthSystem"/>): той самий GAME OVER, що й від таймера.
+        /// Під час спуску — перемотка до чекпойнта відрізка; раніше чекпойнта немає — рестарт раунду.
+        /// </summary>
+        public bool HandleTeamDown()
         {
+            if (!IsServer) return false;
+            switch (_stage.Value)
+            {
+                case MissionStage.None:
+                    return false;
+                case MissionStage.GameOver:
+                case MissionStage.Ending:
+                    return true;
+            }
+            _restartAfterGameOver = _stage.Value != MissionStage.Escape || _checkpoint.Count == 0;
+            StartGameOver(Now, -1, knockout: true);
+            return true;
+        }
+
+        void StartGameOver(double now, int floor, bool knockout)
+        {
+            _knockout.Value = knockout;
             _stage.Value = MissionStage.GameOver;
             _failTime.Value = now;
             _failFloor.Value = (sbyte)floor;
             _deadline.Value = double.PositiveInfinity;
             _voiceQueue.Clear();
-            Say(MissionLine.GameOver, now + _config.GameOverStrike * 0.3);
-            Debug.Log($"[Mission] Too slow — shahed hits floor {floor}, game over");
+            // Голос оператора — про ракету; у нокауті його немає.
+            if (!knockout) Say(MissionLine.GameOver, now + _config.GameOverStrike * 0.3);
+            Debug.Log(knockout
+                ? $"[Mission] Game over — everyone is down{(_restartAfterGameOver ? ", restart round" : ", back to checkpoint")}"
+                : $"[Mission] Too slow — missile hits floor {floor}, game over");
         }
 
         /// <summary>[Server] Перемотка: гравці на свої місця на початку відрізка, коти — знову в руках, таймер заново.</summary>
@@ -391,6 +451,7 @@ namespace FireDemo.Mission
             }
             _failTime.Value = -1;
             _failFloor.Value = -1;
+            _knockout.Value = false;
             _stage.Value = MissionStage.Escape;
             _deadline.Value = now + MissionRules.SegmentTime(_config.SegmentTimes, Mathf.Max(0, _segment.Value));
             Debug.Log($"[Mission] Rewind — retry segment {_segment.Value}");
@@ -459,20 +520,11 @@ namespace FireDemo.Mission
             Debug.Log("[Mission] Cat delivered — ending");
         }
 
-        void IgniteFloor(int floor)
+        /// <summary>[Server] Знесені поверхи (від <paramref name="from"/> до даху) більше не горять.</summary>
+        void ExtinguishRemoved(int from)
         {
-            if (_fire == null || _config.StrikeIgniteCount <= 0) return;
-            float y = (floor - 1) * _config.FloorHeight + 0.2f;
-            var center = _footprint.center;
-            int lit = 0;
-            for (int i = 0; i < _config.StrikeIgniteCount; i++)
-            {
-                // Детерміновані точки біля фасаду і вглиб.
-                float u = (i % 3 - 1) * 0.3f, v = (i / 3 % 2 == 0 ? -0.25f : 0.2f);
-                var p = new Vector3(_footprint.xMin + 3f + (i / 3) * 4f, y, center.y + u * _footprint.height + v * 4f);
-                if (_fire.IgniteAt(p, 3f)) lit++;
-            }
-            Debug.Log($"[Mission] Shahed set floor {floor} on fire ({lit} nodes)");
+            if (_fireGroups == null) return;
+            for (int floor = Mathf.Max(1, from); floor <= RoofFloor; floor++) _fireGroups.ExtinguishFloor(floor);
         }
 
         // ---------- Голоси ----------
@@ -552,31 +604,29 @@ namespace FireDemo.Mission
                 _localPhase = phase;
             }
 
-            // Вибух шахеда — один раз на влучання.
+            // Вибух ракети — один раз на влучання.
             if (TryGetStrike(out var target, out _, out double impact) && Now >= impact && !_boomed.Contains(impact))
             {
                 _boomed.Add(impact);
                 sounds?.Play(SoundId.Explosion, target);
+                // Гучно всюди: той самий вибух ще й без загасання з відстанню.
+                sounds?.Play2D(SoundId.Explosion, 1f);
             }
             if (_stage.Value == MissionStage.None || _stage.Value == MissionStage.Intro) _boomed.Clear();
-
-            UpdateRubble();
         }
 
-        void UpdateRubble()
+        /// <summary>Скільки секунд тому влучила ракета (−1 — удару немає): для червоного екрана.</summary>
+        public float StrikeAge
         {
-            int mask = _destroyedMask.Value;
-            double now = Now;
-            for (int floor = 0; floor < _rubble.Length; floor++)
+            get
             {
-                var rubble = _rubble[floor];
-                if (rubble == null) continue;
-                bool shown = (mask & (1 << floor)) != 0 && (floor != _strikeFloor.Value || now >= _strikeTime.Value);
-                if (rubble.activeSelf != shown) rubble.SetActive(shown);
+                if (!TryGetStrike(out _, out _, out double impact)) return -1f;
+                double age = Now - impact;
+                return age >= 0 ? (float)age : -1f;
             }
         }
 
-        /// <summary>Точка влучання шахеда в поверх: фасад на вулицю посередині (дах — центр даху).</summary>
+        /// <summary>Точка влучання ракети в поверх: фасад на вулицю посередині (дах — центр даху).</summary>
         public Vector3 StrikePoint(int floor)
         {
             float h = _config != null ? _config.FloorHeight : 3.6f;
@@ -585,7 +635,8 @@ namespace FireDemo.Mission
         }
 
         /// <summary>
-        /// Активний удар шахеда (для візуалу): точка, звідки летить, і серверний час влучання.
+        /// Активний удар ракети (для візуалу й свисту): точка, звідки летить, і серверний час влучання.
+        /// Повертає true від початку свисту (<see cref="MissionConfig.StrikeDelay"/> до влучання) і поки видно вибух.
         /// Поразка має пріоритет над звичайним ударом після відрізка.
         /// </summary>
         public bool TryGetStrike(out Vector3 target, out Vector3 from, out double impactTime)
@@ -594,7 +645,7 @@ namespace FireDemo.Mission
             impactTime = -1;
             if (_config == null) return false;
             int floor = -1;
-            if (_stage.Value == MissionStage.GameOver && _failTime.Value >= 0)
+            if (_stage.Value == MissionStage.GameOver && _failTime.Value >= 0 && !_knockout.Value)
             {
                 floor = _failFloor.Value;
                 impactTime = _failTime.Value + _config.GameOverStrike * 0.75;
@@ -606,10 +657,11 @@ namespace FireDemo.Mission
             }
             if (floor < 0) return false;
             double now = Now;
-            if (now < impactTime - _config.StrikeFlight || now > impactTime + _config.StrikeBlastDuration + 1.5) return false;
+            float lead = Mathf.Max(_config.StrikeDelay, _config.StrikeFlight);
+            if (now < impactTime - lead || now > impactTime + _config.StrikeBlastDuration + 1.5) return false;
             target = StrikePoint(floor);
-            // З боку вулиці, згори, трохи навскоси.
-            from = target + new Vector3(-75f, 38f, floor % 2 == 0 ? 25f : -25f);
+            // Круто згори з боку вулиці (пологіше — летіла б крізь будинок навпроти; перевірено Raycast для всіх поверхів).
+            from = target + new Vector3(-25f, 80f, floor % 2 == 0 ? 15f : -15f);
             return true;
         }
 
@@ -630,19 +682,22 @@ namespace FireDemo.Mission
 
         // ---------- ICinematicState ----------
         public bool ControlsLocked => _stage.Value == MissionStage.GameOver;
-        public bool OwnsCamera => _stage.Value == MissionStage.GameOver && LocalGameOverPhase(out _) != GameOverPhase.None;
+        // Нокаут: камера лишається на гравці, що лежить (екран GAME OVER поверх неї).
+        public bool OwnsCamera => _stage.Value == MissionStage.GameOver && !_knockout.Value && LocalGameOverPhase(out _) != GameOverPhase.None;
 
         public float CameraShake
         {
             get
             {
-                if (!TryGetStrike(out var target, out _, out double impact)) return 0f;
+                if (_config == null || !TryGetStrike(out var target, out _, out double impact)) return 0f;
                 double age = Now - impact;
-                if (age < 0 || age > 2) return 0f;
+                if (age < 0 || age > _config.StrikeShakeSeconds) return 0f;
                 var camera = _context != null ? _context.MainCamera : null;
                 float distance = camera != null ? Vector3.Distance(camera.transform.position, target) : 10f;
-                float near = Mathf.Clamp01(1f - distance / 45f);
-                return near * Mathf.Exp(-(float)age * 2.2f);
+                // Ракета — ДУЖЕ відчутно: поруч — у рази сильніше за звичайний максимум, трусить і здалеку.
+                float near = Mathf.Clamp01(1.15f - distance / 90f);
+                float fade = 1f - (float)age / _config.StrikeShakeSeconds;
+                return _config.StrikeShake * near * fade * fade;
             }
         }
     }

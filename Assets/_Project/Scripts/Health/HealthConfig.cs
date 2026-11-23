@@ -65,5 +65,15 @@ namespace FireDemo.Health
         [Header("Швидка")]
         [Tooltip("Наскільки близько до точки швидкої треба піднести товариша, м.")]
         [Min(0.5f)] public float AmbulanceRadius = 3f;
+
+        [Header("Підйом після поразки")]
+        [Tooltip("Скільки секунд після підйому (чекпойнт, швидка, рестарт) гравця не можна поранити й підпалити.")]
+        [Min(0f)] public float ReviveGraceSeconds = 5f;
+        [Tooltip("Вогонь у цьому радіусі від точки підйому гасне, м.")]
+        [Min(0f)] public float ReviveClearRadius = 3.5f;
+        [Tooltip("Гравець ближче за це до точки швидкої лікується, м (вся машина — в радіусі).")]
+        [Min(0.5f)] public float AmbulanceHealRadius = 5.5f;
+        [Tooltip("Скільки здоров'я за секунду відновлює гравець біля швидкої.")]
+        [Min(0f)] public float AmbulanceHealPerSecond = 40f;
     }
 }

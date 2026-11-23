@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Синтез звуків вступу FireDemo: гомін натовпу (петля) і свист балістичної ракети.
+"""Синтез звуків вступу FireDemo: гомін натовпу (петля) і свист ракети (удари на спуску місії).
 
 Генерує OGG у Assets/_Project/Audio/Intro/. Детерміновано (фіксований seed). Потрібні numpy і ffmpeg (libvorbis).
 Запуск з кореня репозиторію:  python3 tools/audio/synth_intro.py
@@ -111,21 +111,25 @@ def crowd_murmur_loop(dur=10.0, speakers=26):
     return norm(out) + 0.12 * norm(air)
 
 
-def missile_whistle(dur=2.4):
-    """Свист падіння ракети: тон, що сповзає вниз (ефект наближення), з шипінням повітря; гучність наростає до удару."""
+def missile_whistle(dur=1.6):
+    """Свист ракети, що падає на будинок (спуск місії): «повітряний» свист — вузька смуга шуму навколо тону, що
+    сповзає вниз (наближення), трохи чистого тону, ревіння двигуна знизу; різко гучнішає до самого удару."""
     n = n_of(dur)
     t = tt(n)
     k = t / dur
-    freq = 2300.0 - 1450.0 * k ** 1.4
-    freq *= 1.0 + 0.012 * np.sin(2 * np.pi * 7.0 * t)
+    freq = 2900.0 - 1900.0 * k ** 1.25
+    freq *= 1.0 + 0.008 * np.sin(2 * np.pi * 9.0 * t)
     phase = 2 * np.pi * np.cumsum(freq) / SR
-    tone = np.sin(phase) + 0.25 * np.sin(2 * phase) + 0.08 * np.sin(3 * phase)
-    # Шипіння повітря — смуга навколо тону, що також сповзає (модуляція шуму тоном).
-    hiss = spectral(rng.standard_normal(n), lambda f: band(f, 600, 7000)) * (0.6 + 0.4 * np.sin(phase * 0.5))
-    rumble = spectral(rng.standard_normal(n), lambda f: band(f, 40, 300)) * k ** 2
-    loud = (0.08 + 0.92 * k ** 2.2)
-    x = (tone * 0.8 + norm(hiss) * 0.35 + norm(rumble) * 0.5) * loud
-    x[: n_of(0.05)] *= np.linspace(0, 1, n_of(0.05))
+    # Вузька смуга: шум у «базовій смузі» (до ~90 Гц), перенесений на несучу, — свист повітря, а не синусоїда.
+    i_noise = spectral(rng.standard_normal(n), lambda f: band(f, 1, 90, 2))
+    q_noise = spectral(rng.standard_normal(n), lambda f: band(f, 1, 90, 2))
+    airy = norm(i_noise * np.cos(phase) + q_noise * np.sin(phase))
+    tone = np.sin(phase) + 0.2 * np.sin(2 * phase)
+    hiss = spectral(rng.standard_normal(n), lambda f: band(f, 1500, 9000)) * k
+    roar = spectral(rng.standard_normal(n), lambda f: band(f, 35, 400)) * k ** 1.5
+    loud = 0.12 + 0.88 * k ** 1.6
+    x = (airy * 0.9 + tone * 0.45 + norm(hiss) * 0.25 + norm(roar) * 0.6) * loud
+    x[: n_of(0.08)] *= np.linspace(0, 1, n_of(0.08))
     # Кінець різкий (далі — вибух), лише клацання прибрати.
     x[-n_of(0.01):] *= np.linspace(1, 0, n_of(0.01))
     return x
@@ -133,4 +137,4 @@ def missile_whistle(dur=2.4):
 
 if __name__ == "__main__":
     write("crowd_murmur_loop", crowd_murmur_loop(), 0.8)
-    write("missile_whistle", missile_whistle(), 0.95)
+    write("missile_whistle", missile_whistle(), 1.0)

@@ -28,7 +28,11 @@ namespace FireDemo.Health
         // Жар від вогню поруч (0..1) — для екранних ефектів власника; пишеться лише при помітній зміні.
         readonly NetworkVariable<float> _heat = new();
 
+        /// <summary>[Server] Гравця підняли (повне здоров'я) у точці — HealthSystem гасить вогонь довкола.</summary>
+        public static event System.Action<PlayerHealth, Vector3> Revived;
+
         // Сервер
+        float _graceUntil = float.NegativeInfinity;
         ConditionMachine _machine;
         readonly SuitHeat _suit = new();
 
@@ -110,7 +114,7 @@ namespace FireDemo.Health
         /// <summary>[Server] Відняти здоров'я.</summary>
         public void ApplyDamage(float amount)
         {
-            if (!IsServer) return;
+            if (!IsServer || InGrace) return;
             if (_machine.Damage(amount)) OnDowned();
             Publish();
         }
@@ -151,7 +155,7 @@ namespace FireDemo.Health
         /// <summary>[Server] Гравець займається.</summary>
         public void Ignite()
         {
-            if (!IsServer || _burning.Value || IsDown) return;
+            if (!IsServer || _burning.Value || IsDown || InGrace) return;
             _burning.Value = true;
             Debug.Log($"[Health] Player {OwnerClientId} is on fire");
         }
@@ -187,22 +191,27 @@ namespace FireDemo.Health
             if (!IsServer) return;
             ReviveState();
             ReviveRpc(position, yaw);
+            Revived?.Invoke(this, position);
             Debug.Log($"[Health] Player {OwnerClientId} revived at ambulance");
         }
 
         void OnDowned()
         {
             Extinguish("down");
-            _interactor.ForceDropAll();
+            _interactor.ForceDropAll(evenKept: true);
             _carrier.DropCarried();
             Debug.Log($"[Health] Player {OwnerClientId} is down");
         }
 
         void HandleRoundReset() => ReviveState();
 
+        /// <summary>[Server] Щойно підняли — не ранять і не підпалюють (щоб не лягти знову посеред вогню).</summary>
+        public bool InGrace => Time.time < _graceUntil;
+
         void ReviveState()
         {
             _machine.Revive();
+            _graceUntil = Time.time + (_config != null ? _config.ReviveGraceSeconds : 0f);
             _suit.Reset();
             _protection.Value = 1f;
             _heat.Value = 0f;

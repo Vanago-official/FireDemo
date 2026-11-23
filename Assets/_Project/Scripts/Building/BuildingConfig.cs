@@ -7,12 +7,14 @@ namespace FireDemo.Building
     public sealed class BuildingConfig : ScriptableObject
     {
         [Header("Ansul / спринклери")]
+        [Tooltip("Катсцена на натиск важеля (вимкнено — гравець бачить усе сам).")]
+        public bool AnsulCutscene;
         [Tooltip("Від натиску важеля до старту спринклерів, с (час на катсцену).")]
         [Min(0f)] public float SprinklerDelay = 2f;
         [Tooltip("Скільки ллють спринклери, с.")]
         [Min(0.5f)] public float SprinklerDuration = 9f;
         [Tooltip("Рідини з однієї головки за секунду (струмінь шланга — 4).")]
-        [Min(0f)] public float SprinklerWaterPerSecond = 0.45f;
+        [Min(0f)] public float SprinklerWaterPerSecond = 1.1f;
         [Tooltip("Швидкість крапель униз, м/с.")]
         [Min(0f)] public float SprinklerDropSpeed = 3f;
         [Tooltip("Охолодження за секунду в точках сітки поверху.")]
@@ -22,11 +24,25 @@ namespace FireDemo.Building
         [Tooltip("Як часто сервер ллє воду й охолоджує, с.")]
         [Min(0.05f)] public float SprinklerTick = 0.25f;
 
+        [Header("Калюжі Ansul у вузьких місцях")]
+        [Tooltip("За скільки секунд калюжа розтікається до повного розміру.")]
+        [Min(0.1f)] public float PoolSpreadSeconds = 3.5f;
+        [Tooltip("Крок точок води всередині плями, м (менше — рівніша, дорожче).")]
+        [Min(0.1f)] public float PoolSplatStep = 0.3f;
+        [Tooltip("Об'єм води в кожній точці (товщина калюжі в шейдері).")]
+        [Min(0.001f)] public float PoolSplatVolume = 0.25f;
+        [Tooltip("Ноги не вище підлоги + цього — гравець у калюжі, м.")]
+        [Min(0f)] public float PoolShockHeight = 0.35f;
+        [Tooltip("Запас за краєм плями, у частках радіуса (б'є трохи раніше за край).")]
+        [Min(0f)] public float PoolShockMargin = 0.05f;
+
         [Header("Обвал стелі")]
+        [Tooltip("Катсцена обвалу (вимкнено — гравець бачить обвал сам).")]
+        public bool CollapseCutscene;
         [Tooltip("Скільки падають уламки зі стелі, с.")]
-        [Min(0.1f)] public float CollapseFallSeconds = 1.1f;
+        [Min(0.1f)] public float CollapseFallSeconds = 0.55f;
         [Tooltip("Ударів сокирою на одну дошку завалу.")]
-        [Min(1)] public int RubbleHits = 2;
+        [Min(1)] public int RubbleHits = 1;
         [Tooltip("Поштовх гравців, що стояли під обвалом, Н·с.")]
         [Min(0f)] public float CollapseKnockImpulse = 6f;
         [Min(0f)] public float CollapseKnockSeconds = 1.2f;

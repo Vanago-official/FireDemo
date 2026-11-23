@@ -61,6 +61,7 @@ namespace FireDemo.Water
             _renderer.shadowCastingMode = ShadowCastingMode.Off;
             _renderer.receiveShadows = false;
             _renderer.lightProbeUsage = LightProbeUsage.Off;
+            _renderer.sortingOrder = WaterSorting.Order;
             _renderer.reflectionProbeUsage = ReflectionProbeUsage.BlendProbes;
             var block = new MaterialPropertyBlock();
             block.SetFloat(ThresholdId, _config.SurfaceThreshold);
@@ -70,6 +71,7 @@ namespace FireDemo.Water
             {
                 _droplets = Instantiate(_dropletsPrefab, transform);
                 _droplets.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                WaterSorting.Apply(_droplets);
                 _droplets.Play();
             }
             if (_sparksPrefab != null)

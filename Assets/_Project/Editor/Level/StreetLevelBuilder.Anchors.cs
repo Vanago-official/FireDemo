@@ -16,8 +16,8 @@ namespace FireDemo.EditorTools
         // Провулок: опора з дротом, кінець дроту (у синьому вогні), купка піску й відро.
         static readonly Vector3 AlleyPolePosition = new(35.5f, 0f, -6.5f);
         static readonly Vector3 AlleyWireEndPosition = new(33f, 0f, -4.5f);
-        static readonly Vector3 AlleySandPosition = new(36f, 0f, -11f);
-        static readonly Vector3 AlleyBucketPosition = new(35f, 0f, -11.8f);
+        static readonly Vector3 AlleySandPosition = new(36.6f, 0f, -11.6f);
+        static readonly Vector3 AlleyBucketPosition = new(34.4f, 0f, -13.6f);
 
         Transform _anchors;
 
@@ -63,25 +63,28 @@ namespace FireDemo.EditorTools
 
             // ---------- Поверх 2: Ansul, спринклери, дроти з пролому ----------
             float y2 = Y(2);
-            A("F2/Ansul", new Vector3(StairMinX - It * 0.5f - 0.02f, y2 + 1.3f, 11.6f), Vector3.left);
+            // Ansul — на сходах: стіна клітки біля дверей, з боку майданчика (видно, щойно піднявся).
+            A("F2/Ansul", new Vector3(StairMinX + It * 0.5f + 0.02f, y2 + 1.3f, 12.2f), Vector3.right);
             A("F2/Sprinklers/Min", new Vector3(TowerMinX + 0.3f, y2, TowerMinZ + 0.3f), Vector3.forward);
             A("F2/Sprinklers/Max", new Vector3(TowerMaxX - 0.3f, y2 + wall, TowerMaxZ - 0.3f), Vector3.forward);
-            Wire("F2/Wire_0", new Vector3(11.6f, y2 + 0.05f, -3.5f), new Vector3(17.5f, y2 + 0.02f, -7.5f));
-            Wire("F2/Wire_1", new Vector3(11.6f, y2 + 0.05f, 0.5f), new Vector3(20f, y2 + 0.02f, 1.5f));
-            Wire("F2/Wire_2", new Vector3(11.6f, y2 + 0.05f, 4f), new Vector3(17f, y2 + 0.02f, 7.5f));
+            // Вузькі місця 2-го поверху: обірваний дріт від коробки на стіні клітки, після Ansul — калюжа під струмом.
+            // Pool_i — прямокутник калюжі (Min/Max; пляма — еліпс, вписаний з запасом), дріт i у ній.
+            float wallX = StairMinX - It * 0.5f - 0.02f;
+            Wire("F2/Wire_0", new Vector3(StairMinX - 0.3f, y2, 11.4f), new Vector3(OfficeChokeX - 0.05f, y2, OfficeChokeZ - 1.1f));
+            Pool("F2/Pool_0", new Vector3(21.2f, y2, OfficeChokeZ - 1.7f), new Vector3(wallX, y2, OfficeChokeZ + 1.7f));
+            Wire("F2/Wire_1", new Vector3(StairMinX - 0.3f, y2, -11.4f), new Vector3(OfficeChokeX - 0.05f, y2, -OfficeChokeZ + 1.1f));
+            Pool("F2/Pool_1", new Vector3(21.2f, y2, -OfficeChokeZ - 1.7f), new Vector3(wallX, y2, -OfficeChokeZ + 1.7f));
+            Wire("F2/Wire_2", new Vector3(27.5f, y2, StairSMaxZ + 0.3f), new Vector3(StairMinX - 0.4f, y2, OfficeChokeBackZ));
+            Pool("F2/Pool_2", new Vector3(22.3f, y2, OfficeChokeBackZ - 1.6f), new Vector3(26f, y2, OfficeChokeBackZ + 1.6f));
 
             // ---------- Провулок ----------
             float back = TowerMaxX + Et * 0.5f;
             A("Alley/Panel", new Vector3(back + 0.09f, 1.5f, AlleyPanelZ), Vector3.right);
-            A("Alley/BlueFire/Min", new Vector3(31.5f, 0f, -7f), Vector3.forward);
-            A("Alley/BlueFire/Max", new Vector3(34f, 0f, -1f), Vector3.forward);
+            A("Alley/BlueFire/Min", new Vector3(31.4f, 0f, -9.5f), Vector3.forward);
+            A("Alley/BlueFire/Max", new Vector3(37.5f, 0f, 1.5f), Vector3.forward);
             Wire("Alley/Wire", AlleyPolePosition + new Vector3(0f, 5.6f, 0f), AlleyWireEndPosition);
             A("Alley/Sand", AlleySandPosition, Vector3.left);
             A("Alley/Bucket", AlleyBucketPosition, Vector3.left);
-            // Знаки-стрілки: від вулиці проходом (z −19..−15) до провулку й піску; forward — куди вказує стрілка.
-            A("Alley/Sign_0", new Vector3(12f, 0f, -18.6f), Vector3.right);
-            A("Alley/Sign_1", new Vector3(24f, 0f, -18.6f), Vector3.right);
-            A("Alley/Sign_2", new Vector3(32.4f, 0f, -14.5f), Vector3.forward);
 
             // ---------- Поверх 3: завал, балка, обвал, вогонь на балконі ----------
             float y3 = Y(3);
@@ -184,10 +187,25 @@ namespace FireDemo.EditorTools
             // Поверх 5: північна фасадна кімната й північний кінець коридору.
             G("F5_G0", 5, 12f, 11f, 17f, 14f);
             G("F5_G1", 5, CorridorMinX + 0.5f, 6f, CorridorMaxX - 0.5f, 9f);
+            // Більше вогню на 3–5: кімнати й відрізки коридору (майданчики сходів і двері кліток — вільні,
+            // середина коридору 4-го — дірка над завалом).
+            G("F3_G2", 3, 12f, 3f, 18f, 9.5f);
+            G("F3_G3", 3, CorridorMinX + 0.5f, 5f, CorridorMaxX - 0.5f, 9f);
+            G("F3_G4", 3, 25f, 1f, 30f, 9f);
+            G("F3_G5", 3, 25f, -9f, 30f, -2f);
+            G("F4_G2", 4, 12f, 3f, 18f, 9.5f);
+            G("F4_G3", 4, 12f, -9.5f, 18f, -3f);
+            G("F4_G4", 4, CorridorMinX + 0.5f, 4f, CorridorMaxX - 0.5f, 8f);
+            G("F4_G5", 4, 25f, 2f, 30f, 9f);
+            G("F5_G2", 5, 12f, -9.5f, 18f, -3f);
+            G("F5_G3", 5, CorridorMinX + 0.5f, -9f, CorridorMaxX - 0.5f, -5f);
+            G("F5_G4", 5, 25f, -9f, 30f, -2f);
+            G("F5_G5", 5, 25f, 2f, 30f, 9f);
+            G("F5_G6", 5, 12f, -2f, 18f, 2f);
             // Дах: кільце навколо котів (прямокутник; самі коти в середині — модуль Mission лишає їх у центрі).
             G("Roof_G0", _config.FloorCount + 1, 12f, -13.8f, 16.8f, -7.8f);
-            // Провулок: синій електричний вогонь перед рубильником.
-            G("Alley_Blue", 1, 31.5f, -7f, 34f, -1f);
+            // Провулок: синій електричний вогонь на всю ширину перед рубильником.
+            G("Alley_Blue", 1, 31.4f, -9.5f, 37.5f, 1.5f);
         }
 
         Transform A(string path, Vector3 position, Vector3 forward)
@@ -216,6 +234,13 @@ namespace FireDemo.EditorTools
         }
 
         /// <summary>Дріт: якір з дітьми A (джерело / край пролому) і B (кінець на підлозі).</summary>
+        void Pool(string path, Vector3 min, Vector3 max)
+        {
+            var root = A(path, (min + max) * 0.5f, Vector3.forward);
+            Point(root, "Min", min, Vector3.forward);
+            Point(root, "Max", max, Vector3.forward);
+        }
+
         void Wire(string path, Vector3 a, Vector3 b)
         {
             var root = A(path, (a + b) * 0.5f, b - a);

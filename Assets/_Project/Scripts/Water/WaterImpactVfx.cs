@@ -67,10 +67,14 @@ namespace FireDemo.Water
                 quad.SetActive(false);
                 _quads[i] = quad.transform;
                 _renderers[i] = quad.GetComponentInChildren<Renderer>();
+                WaterSorting.Apply(quad.transform);
             }
             _splash = Spawn(_splashPrefab);
             _mist = Spawn(_mistPrefab);
             _ripples = Spawn(_ripplePrefab);
+            WaterSorting.Apply(_splash);
+            WaterSorting.Apply(_mist);
+            WaterSorting.Apply(_ripples);
         }
 
         void OnEnable()

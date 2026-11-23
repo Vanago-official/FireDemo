@@ -211,6 +211,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _displayName: chair modern cushion
   _canStow: 0
+  _keepInHands: 0
   _icon: {fileID: 0}
 --- !u!114 &2496941203715546156
 MonoBehaviour:

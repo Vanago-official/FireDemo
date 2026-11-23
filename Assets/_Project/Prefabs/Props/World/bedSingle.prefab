@@ -50,7 +50,7 @@ GameObject:
   - component: {fileID: 8999320462096995202}
   - component: {fileID: 1504524242715311502}
   - component: {fileID: 1059709041890376031}
-  - component: {fileID: 8728000023448572209}
+  - component: {fileID: 2039054475285853521}
   m_Layer: 0
   m_Name: bedSingle
   m_TagString: Untagged
@@ -86,7 +86,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3634289472
+  GlobalObjectIdHash: 948574451
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -270,7 +270,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
   ShowTopMostFoldoutHeaderGroup: 1
---- !u!114 &8728000023448572209
+--- !u!114 &2039054475285853521
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

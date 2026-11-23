@@ -10,7 +10,13 @@ namespace FireDemo.Hose
         [Tooltip("Довжина рукава від гідранта / машини, м (по горизонталі).")]
         [Min(1f)] public float HoseLength = 15f;
         [Tooltip("Жорсткість рукава на згин (0 — як шнурок, 1 — майже не гнеться).")]
-        [Range(0f, 1f)] public float HoseStiffness = 0.92f;
+        [Range(0f, 1f)] public float HoseStiffness = 0.5f;
+        [Tooltip("Рукав «коротшає», зачепившись за кут (повідець від зачепу). Вимкнено — довжина завжди по прямій від машини / гідранта.")]
+        public bool LeashWrapsCorners;
+        [Tooltip("Рукав не бачить предметів, менших за це (найбільша піврозмірність, м): лавки, урни, бордюри не тримають його.")]
+        [Min(0f)] public float IgnoreObstaclesBelow = 0.6f;
+        [Tooltip("Петлі рукава лягають одна на одну (дорожче і частіше заплутується).")]
+        public bool SelfCollision;
 
         [Header("Струмінь")]
         [Tooltip("Дальність струменя, м.")]
@@ -151,6 +157,8 @@ namespace FireDemo.Hose
 
         [Tooltip("Рукав тягне назад, коли тіло далі за довжину, м/с² на метр.")]
         [Min(0f)] public float LeashSpring = 30f;
+        [Tooltip("Запас рукава, коли він зачепився за кут, м: зачеп не смикає гравця одразу.")]
+        [Min(0f)] public float LeashSlack = 1.5f;
 
         [Header("Розрив гідранта")]
         [Tooltip("Шанс розриву за секунду, поки вентиль гідранта відкритий (0.005 = 0.5%/с).")]

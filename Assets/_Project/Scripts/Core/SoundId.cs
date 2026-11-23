@@ -85,6 +85,8 @@ namespace FireDemo.Core
         TimerTick = 302,
         GameOverStinger = 303,
         CatMeow = 304,
+        /// <summary>Свист ракети перед ударом на спуску (2D, гучно).</summary>
+        MissileWhistle = 305,
 
         // Вступ (220–249)
         /// <summary>Гомін натовпу на вулиці до тривоги (петля).</summary>

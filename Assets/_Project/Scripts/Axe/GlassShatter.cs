@@ -35,6 +35,7 @@ namespace FireDemo.Axe
         readonly List<Shard> _pool = new();
         readonly List<Shard> _active = new();
         readonly List<Vector2[]> _polygons = new();
+        readonly List<Vector2[]> _cells = new();
         readonly List<Vector3> _vertices = new();
         readonly List<Vector3> _normals = new();
         readonly List<int> _triangles = new();
@@ -88,7 +89,16 @@ namespace FireDemo.Axe
             int rings = area >= _config.ThreeRingsArea ? 3 : 2;
             var impact = new Vector2((Next() - 0.5f) * w * 0.4f, (Next() - 0.5f) * h * 0.4f);
             _polygons.Clear();
-            FractureMath.Radial(new Vector2(w, h), impact, rays, rings, _random, _polygons);
+            if (_config.Triangulate)
+            {
+                _cells.Clear();
+                FractureMath.Radial(new Vector2(w, h), impact, rays, rings, _random, _cells);
+                FractureMath.Triangulate(_cells, _random, _polygons);
+            }
+            else
+            {
+                FractureMath.Radial(new Vector2(w, h), impact, rays, rings, _random, _polygons);
+            }
 
             var center = t.position;
             // Локальні осі уламка: z — нормаль шибки, x/y — площина (x — як у повороту, щоб меш не віддзеркалився).

@@ -36,7 +36,7 @@ namespace FireDemo.EditorTools
 
         static BuildingConfig _config;
         static LevelBuildContext _ctx;
-        static Material _wood, _darkWood, _red, _metal, _rubber, _sand, _signYellow, _signDark, _white, _ghost, _brass, _door;
+        static Material _wood, _darkWood, _red, _metal, _rubber, _sand, _signYellow, _signDark, _signRed, _white, _ghost, _brass, _door;
 
         public static BuildingConfig LoadOrCreateConfig()
         {
@@ -109,12 +109,6 @@ namespace FireDemo.EditorTools
             BoxAt(root.transform, "Pipe", new Vector3(0.2f, (pipeTop - position.y) * 0.5f + 0.2f, 0.06f),
                 new Vector3(0.06f, pipeTop - position.y - 0.4f, 0.06f), _red, false);
 
-            var markerGo = new GameObject("AttentionMarker");
-            markerGo.transform.SetParent(root.transform, false);
-            markerGo.transform.position = new Vector3(position.x, floorY + 0.02f, position.z) + forward * 0.6f;
-            var marker = markerGo.AddComponent<AttentionMarker>();
-            marker.Color = new Color(1f, 0.3f, 0.08f);
-            marker.RingRadius = 1.1f;
 
             // Спринклери: сітка головок під стелею над зоною поверху.
             var min = Anchor("F2/Sprinklers/Min");
@@ -151,12 +145,12 @@ namespace FireDemo.EditorTools
                 so.FindProperty("_floor").intValue = 2;
                 so.FindProperty("_cutsceneId").stringValue = "ansul_f2";
                 so.FindProperty("_handle").objectReferenceValue = pivot;
-                so.FindProperty("_marker").objectReferenceValue = marker;
                 SetArray(so.FindProperty("_heads"), heads);
                 SetArray(so.FindProperty("_drops"), drops);
                 so.FindProperty("_areaMin").objectReferenceValue = min;
                 so.FindProperty("_areaMax").objectReferenceValue = max;
             });
+
 
             // Катсцена: важіль крупно → огляд залу, спринклери заливають вогонь.
             if (min != null && max != null)
@@ -277,16 +271,119 @@ namespace FireDemo.EditorTools
                     Debug.LogWarning($"[Building] Anchors/F2/Wire_{i} needs children A and B — skipped");
                     continue;
                 }
-                Wire(wires, $"Wire_{i}", a.position, b.position, panel, null, i);
+                var wire = Wire(wires, $"Wire_{i}", a.position, b.position, panel, null, i, fromWall: true);
+                Pool(wires, i, wire, group.GetComponentInChildren<AnsulLever>(true));
             }
         }
 
-        /// <summary>Дріт на підлозі: ламана з кількох відрізків, іскри на кінцях, <see cref="FallenWire"/>.</summary>
-        static FallenWire Wire(Transform parent, string name, Vector3 a, Vector3 b, ElectricPanel panel, Vector3[] extra, int seed)
+        /// <summary>Калюжа Ansul навколо дроту i (якір <c>F2/Pool_i</c>: Min/Max — прямокутник між стінами).</summary>
+        static void Pool(Transform parent, int index, FallenWire wire, AnsulLever lever)
+        {
+            var anchor = Anchor($"F2/Pool_{index}", warn: false);
+            var min = anchor != null ? anchor.Find("Min") : null;
+            var max = anchor != null ? anchor.Find("Max") : null;
+            if (min == null || max == null || lever == null) return;
+            var lo = Vector3.Min(min.position, max.position);
+            var hi = Vector3.Max(min.position, max.position);
+            var go = new GameObject($"AnsulPool_{index}");
+            go.transform.SetParent(parent, false);
+            go.transform.position = new Vector3((lo.x + hi.x) * 0.5f, FloorBaseAt(lo.y + 0.1f), (lo.z + hi.z) * 0.5f);
+            var pool = go.AddComponent<AnsulPool>();
+            Set(pool, so =>
+            {
+                so.FindProperty("_config").objectReferenceValue = _config;
+                so.FindProperty("_lever").objectReferenceValue = lever;
+                so.FindProperty("_wire").objectReferenceValue = wire;
+                // Еліпс трохи більший за прямокутник: заокруглені краї обрізають стіни.
+                so.FindProperty("_radius").vector2Value = new Vector2((hi.x - lo.x) * 0.62f, (hi.z - lo.z) * 0.62f);
+                so.FindProperty("_clipMin").vector2Value = new Vector2(lo.x, lo.z);
+                so.FindProperty("_clipMax").vector2Value = new Vector2(hi.x, hi.z);
+                so.FindProperty("_seed").intValue = index + 1;
+            });
+        }
+
+        /// <summary>
+        /// Розподільча коробка на найближчій стіні над кінцем дроту й кабель від неї вниз до підлоги —
+        /// видно, звідки дріт під струмом.
+        /// </summary>
+        static void JunctionBox(Transform parent, Vector3 floorEnd)
+        {
+            Physics.SyncTransforms();
+            // Простінок між вікнами фасаду (центри вікон — z −13.75 + 2.5·i, тож простінки — на −15 + 2.5·k):
+            // інакше коробка висіла б у прорізі вікна.
+            // Лише біля фасаду (x ≈ 11); у глибині поверху коробка — над кінцем дроту.
+            float pierZ = floorEnd.x < 13f ? Mathf.Round((floorEnd.z + 15f) / 2.5f) * 2.5f - 15f : floorEnd.z;
+            var origin = new Vector3(floorEnd.x, floorEnd.y + 1.25f, pierZ);
+            Vector3 wallPoint = origin + Vector3.left * 0.55f, normal = Vector3.right;
+            float best = float.MaxValue;
+            foreach (var dir in new[] { Vector3.left, Vector3.right, Vector3.forward, Vector3.back })
+            {
+                if (!Physics.Raycast(origin, dir, out var hit, 1.5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+                if (hit.distance >= best) continue;
+                best = hit.distance;
+                wallPoint = hit.point;
+                normal = hit.normal;
+            }
+            normal.y = 0f;
+            normal = normal.sqrMagnitude > 1e-4f ? normal.normalized : Vector3.right;
+            var rotation = Quaternion.LookRotation(normal, Vector3.up);
+            var box = BoxAt(parent, "JunctionBox", Vector3.zero, new Vector3(0.28f, 0.34f, 0.1f), _signDark, false);
+            box.transform.SetPositionAndRotation(new Vector3(wallPoint.x, floorEnd.y + 1.25f, wallPoint.z) + normal * 0.05f, rotation);
+            var cover = BoxAt(parent, "Cover", Vector3.zero, new Vector3(0.22f, 0.28f, 0.02f), _metal, false);
+            cover.transform.SetPositionAndRotation(box.transform.position + normal * 0.06f, rotation);
+            // Кабель по стіні від коробки вниз і по підлозі до кінця дроту.
+            var down = new Vector3(wallPoint.x, floorEnd.y + 0.03f, wallPoint.z) + normal * 0.04f;
+            var top = box.transform.position - Vector3.up * 0.17f + normal * -0.01f;
+            Cable(parent, "Riser", top, down);
+            Cable(parent, "Lead", down, floorEnd);
+        }
+
+        /// <summary>
+        /// Траверса на верхівці опори: ізолятори, лінія до стіни будинку й обірваний дріт, що звисає з траверси, —
+        /// видно, звідки струм.
+        /// </summary>
+        static void PoleCrossarm(Transform parent, Vector3 top)
+        {
+            var arm = BoxAt(parent, "Crossarm", Vector3.zero, new Vector3(1.6f, 0.1f, 0.1f), _darkWood, false);
+            arm.transform.position = top + Vector3.up * 0.12f;
+            foreach (float x in new[] { -0.65f, 0f, 0.65f })
+            {
+                var insulator = BoxAt(parent, "Insulator", Vector3.zero, new Vector3(0.07f, 0.16f, 0.07f), _white, false);
+                insulator.transform.position = top + new Vector3(x, 0.25f, 0f);
+            }
+            // Цілі лінії — від траверси до гака на стіні будинку (стіна — на x 31).
+            var hook = new Vector3(31.05f, top.y + 0.2f, top.z);
+            foreach (float x in new[] { -0.65f, 0.65f })
+            {
+                var from = top + new Vector3(x, 0.33f, 0f);
+                var sag = Vector3.Lerp(from, hook, 0.5f) + Vector3.down * 0.25f;
+                Cable(parent, "Span", from, sag);
+                Cable(parent, "Span", sag, hook + Vector3.forward * x * 0.3f);
+            }
+            var bracket = BoxAt(parent, "WallHook", Vector3.zero, new Vector3(0.12f, 0.12f, 0.5f), _metal, false);
+            bracket.transform.position = hook;
+            // Обірваний дріт: від ізолятора до кінця a (звідки починається звисла частина).
+            Cable(parent, "Drop", top + new Vector3(0f, 0.33f, 0f), top);
+        }
+
+        static void Cable(Transform parent, string name, Vector3 from, Vector3 to)
+        {
+            if ((to - from).sqrMagnitude < 1e-4f) return;
+            var seg = BoxAt(parent, name, Vector3.zero, new Vector3(0.035f, 0.035f, Vector3.Distance(from, to) + 0.03f), _rubber, false);
+            seg.transform.SetPositionAndRotation((from + to) * 0.5f, Quaternion.LookRotation(to - from, Mathf.Abs((to - from).normalized.y) > 0.9f ? Vector3.forward : Vector3.up));
+        }
+
+        /// <summary>
+        /// Дріт на підлозі: ламана з кількох відрізків, іскри на кінцях, <see cref="FallenWire"/>.
+        /// <paramref name="fromWall"/> — кінець a підключено до розподільчої коробки на стіні (іскрить лише обірваний b).
+        /// </summary>
+        static FallenWire Wire(Transform parent, string name, Vector3 a, Vector3 b, ElectricPanel panel, Vector3[] extra, int seed,
+            bool fromWall = false, bool fromPole = false)
         {
             var random = new System.Random(1000 + seed);
             float floorA = FloorBaseAt(a.y), floorB = FloorBaseAt(b.y);
-            a.y = floorA + 0.03f;
+            // З опори дріт звисає з траверси (кінець a — нагорі), інакше лежить на підлозі.
+            if (!fromPole) a.y = floorA + 0.03f;
             b.y = floorB + 0.03f;
             var root = new GameObject(name);
             root.transform.SetParent(parent, false);
@@ -309,9 +406,11 @@ namespace FireDemo.EditorTools
                 var seg = BoxAt(root.transform, $"Segment_{s}", Vector3.zero, new Vector3(0.035f, 0.035f, Vector3.Distance(p0, p1) + 0.03f), _rubber, false);
                 seg.transform.SetPositionAndRotation((p0 + p1) * 0.5f, Quaternion.LookRotation(p1 - p0, Vector3.up));
             }
-            // Мідні оголені кінці.
+            // Мідні оголені кінці (підключений до коробки — без іскор).
             var sparks = new List<ParticleSystem>();
-            foreach (var end in new[] { points[0], points[segments] })
+            if (fromWall) JunctionBox(root.transform, points[0]);
+            if (fromPole) PoleCrossarm(root.transform, points[0]);
+            foreach (var end in fromWall || fromPole ? new[] { points[segments] } : new[] { points[0], points[segments] })
             {
                 var tip = BoxAt(root.transform, "Tip", Vector3.zero, new Vector3(0.05f, 0.05f, 0.12f), _brass, false);
                 tip.transform.position = end;
@@ -343,7 +442,7 @@ namespace FireDemo.EditorTools
             return sparks;
         }
 
-        // ---------- Провулок: синій вогонь, пісок, відро, знаки ----------
+        // ---------- Провулок: синій вогонь, пісок, відро в колі зі стрілками ----------
 
         static void BuildAlley(Transform group)
         {
@@ -365,11 +464,11 @@ namespace FireDemo.EditorTools
             {
                 var a = wireAnchor.Find("A");
                 var b = wireAnchor.Find("B");
-                if (a != null && b != null) Wire(alley, "AlleyWire", a.position, b.position, null, extra, 77);
+                if (a != null && b != null) Wire(alley, "AlleyWire", a.position, b.position, null, extra, 77, fromPole: true);
                 else Debug.LogWarning("[Building] Anchors/Alley/Wire needs children A and B — skipped");
             }
 
-            // Купка піску.
+            // Купка піску — гостра піраміда (обводиться під прицілом, набирається одним кліком).
             var sand = Anchor("Alley/Sand");
             if (sand != null)
             {
@@ -377,66 +476,213 @@ namespace FireDemo.EditorTools
                 heap.transform.SetParent(alley, false);
                 heap.transform.position = new Vector3(sand.position.x, FloorBaseAt(sand.position.y), sand.position.z);
                 heap.AddComponent<SandSource>();
-                Primitive(heap.transform, PrimitiveType.Sphere, "Heap", new Vector3(0f, 0.05f, 0f), new Vector3(1.3f, 0.55f, 1.1f), _sand, true);
-                Primitive(heap.transform, PrimitiveType.Sphere, "Heap2", new Vector3(0.35f, 0.02f, 0.3f), new Vector3(0.7f, 0.35f, 0.6f), _sand, true);
-                Label(heap.transform, "ПІСОК", new Vector3(0f, 0.9f, 0f), 0.07f, new Color(0.15f, 0.1f, 0.05f), _signYellow, new Vector2(0.6f, 0.22f));
-                Marker(heap.transform, heap.transform.position + Vector3.up * 0.02f, new Color(1f, 0.85f, 0.15f), 1.1f);
+                var pile = new GameObject("Pile");
+                pile.transform.SetParent(heap.transform, false);
+                var mesh = SandPileMesh();
+                pile.AddComponent<MeshFilter>().sharedMesh = mesh;
+                pile.AddComponent<MeshRenderer>().sharedMaterial = _sand;
+                var collider = pile.AddComponent<MeshCollider>();
+                collider.sharedMesh = mesh;
+                collider.convex = true;
             }
 
-            // Відро біля піску: точка спавну + яскраве виділення.
+            // Відро в червоному колі на землі, і купа червоних стрілок, що на нього тицяють (насмішка над підказками).
             var bucket = Anchor("Alley/Bucket");
             if (bucket != null)
             {
                 var floor = new Vector3(bucket.position.x, FloorBaseAt(bucket.position.y), bucket.position.z);
                 PropPoint("Bucket", 5, floor + Vector3.up * 0.3f, bucket.eulerAngles.y);
-                var spot = new GameObject("BucketMarker").transform;
+                var spot = new GameObject("BucketSpot").transform;
                 spot.SetParent(alley, false);
-                Marker(spot, floor + Vector3.up * 0.02f, new Color(1f, 0.85f, 0.15f), 0.8f);
+                spot.position = floor;
+                GroundRing(spot, 0.75f, 0.12f, _signRed);
+                BucketSigns(spot, floor);
             }
+        }
 
-            // Знаки-стрілки «ПІСОК →» від проходу.
-            for (int i = 0; i < 6; i++)
+        // Купка-піраміда: 9 граней з нерівним краєм, гострий верх (зберігається в Art/Level/SandPile.asset).
+        static Mesh SandPileMesh()
+        {
+            const string path = Root + "/Art/Level/SandPile.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh == null)
             {
-                var sign = Anchor($"Alley/Sign_{i}", warn: i == 0);
-                if (sign == null) break;
-                Sign(alley, sign, i);
+                mesh = new Mesh { name = "SandPile" };
+                AssetDatabase.CreateAsset(mesh, path);
+            }
+            const int sides = 9;
+            const float radius = 0.8f, height = 0.85f;
+            var random = new System.Random(5);
+            var rim = new Vector3[sides];
+            for (int i = 0; i < sides; i++)
+            {
+                float angle = i * Mathf.PI * 2f / sides;
+                float r = radius * (0.82f + 0.3f * (float)random.NextDouble());
+                rim[i] = new Vector3(Mathf.Cos(angle) * r, 0.02f + 0.04f * (float)random.NextDouble(), Mathf.Sin(angle) * r);
+            }
+            var top = new Vector3(0.06f, height, -0.04f);
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            // Грані плоскі (окремі вершини) — low-poly. Обхід за годинниковою (з боку грані), щоб нормалі дивились назовні.
+            for (int i = 0; i < sides; i++)
+            {
+                int k = vertices.Count;
+                vertices.Add(rim[i]);
+                vertices.Add(top);
+                vertices.Add(rim[(i + 1) % sides]);
+                triangles.Add(k);
+                triangles.Add(k + 1);
+                triangles.Add(k + 2);
+            }
+            mesh.Clear();
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        // Пласке кільце на землі (без світіння й анімації) — просто «обвели фарбою».
+        static void GroundRing(Transform parent, float radius, float width, Material material)
+        {
+            const string path = Root + "/Art/Level/GroundRing.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh == null)
+            {
+                mesh = new Mesh { name = "GroundRing" };
+                AssetDatabase.CreateAsset(mesh, path);
+            }
+            const int segments = 40;
+            var vertices = new Vector3[segments * 2];
+            var triangles = new int[segments * 6];
+            for (int i = 0; i < segments; i++)
+            {
+                float angle = i * Mathf.PI * 2f / segments;
+                var dir = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                vertices[i * 2] = dir * (1f - width);
+                vertices[i * 2 + 1] = dir;
+                int n = (i + 1) % segments;
+                int t = i * 6;
+                triangles[t] = i * 2;
+                triangles[t + 1] = n * 2;
+                triangles[t + 2] = i * 2 + 1;
+                triangles[t + 3] = i * 2 + 1;
+                triangles[t + 4] = n * 2;
+                triangles[t + 5] = n * 2 + 1;
+            }
+            mesh.Clear();
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+            var go = new GameObject("RedRing");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = Vector3.up * 0.015f;
+            go.transform.localScale = new Vector3(radius, 1f, radius);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = material;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        // Червоні таблички у формі стрілки навколо відра (без написів): усі тицяють у нього, кожна по-своєму (різна висота, нахил, розмір).
+        static void BucketSigns(Transform parent, Vector3 bucket)
+        {
+            // (кут навколо відра, градусів; відстань, м; висота таблички, м; нахил, градусів; масштаб).
+            var layout = new (float angle, float distance, float height, float tilt, float scale)[]
+            {
+                (-160f, 1.4f, 1.1f, 6f, 1f), (-125f, 2.1f, 1.6f, -8f, 1.1f), (-95f, 1.5f, 0.6f, 12f, 0.8f), (-60f, 2.6f, 1.9f, -4f, 1.3f),
+                (-30f, 1.7f, 1.2f, 9f, 0.9f), (5f, 2.2f, 0.4f, -14f, 0.7f), (35f, 1.6f, 1.4f, 5f, 1f), (70f, 2.4f, 2.1f, -10f, 1.2f),
+                (110f, 1.8f, 0.9f, 15f, 0.9f), (150f, 2.8f, 1.5f, -6f, 1.4f), (175f, 3.4f, 2.4f, 3f, 1.6f), (90f, 3.6f, 1.2f, -3f, 1f),
+            };
+            for (int i = 0; i < layout.Length; i++)
+            {
+                var (angle, distance, height, tilt, scale) = layout[i];
+                var dir = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
+                var position = bucket + dir * distance;
+                // Не в стіні будинку й не за межами провулку.
+                position.x = Mathf.Clamp(position.x, 31.6f, 37.6f);
+                var root = new GameObject($"BucketSign_{i}").transform;
+                root.SetParent(parent, false);
+                root.position = position;
+                var toBucket = Flat(bucket - position);
+                // Площина таблички містить напрям на відро: її локальна +x — у бік відра.
+                root.rotation = Quaternion.LookRotation(Vector3.Cross(toBucket, Vector3.up), Vector3.up);
+                float s = scale;
+                float boardY = Mathf.Max(0.25f, height);
+                if (height > 0.7f)
+                    BoxAt(root, "Post", new Vector3(0f, height * 0.5f, 0f), new Vector3(0.06f, height, 0.06f), _metal, true);
+                var board = new GameObject("Board").transform;
+                board.SetParent(root, false);
+                board.localPosition = new Vector3(0f, boardY + 0.15f * s, 0f);
+                // Висока табличка нахилена стрілкою вниз — «тицяє» просто у відро.
+                float down = Mathf.Clamp(Mathf.Atan2(boardY, Vector3.Distance(position, bucket)) * Mathf.Rad2Deg, 0f, 60f);
+                board.localRotation = Quaternion.Euler(0f, 0f, -down + tilt);
+                var arrow = new GameObject("Arrow");
+                arrow.transform.SetParent(board, false);
+                arrow.transform.localScale = new Vector3(0.95f * s, 0.95f * s, 1f);
+                arrow.AddComponent<MeshFilter>().sharedMesh = SignArrowMesh();
+                var arrowRenderer = arrow.AddComponent<MeshRenderer>();
+                arrowRenderer.sharedMaterial = _signRed;
+                arrowRenderer.shadowCastingMode = ShadowCastingMode.Off;
             }
         }
 
-        /// <summary>Стовпчик з табличкою «ПІСОК» і стрілкою вздовж forward якоря (видно з обох боків).</summary>
-        static void Sign(Transform parent, Transform anchor, int index)
+        /// <summary>
+        /// Пласка стрілка завтовшки 5 см, вістря — +x, довжина 1 м, ширина голови 0.5 м (Art/Level/SignArrow.asset).
+        /// Кожна грань — окремі вершини (чіткі мультяшні ребра).
+        /// </summary>
+        static Mesh SignArrowMesh()
         {
-            var forward = Flat(anchor.forward);
-            var right = Vector3.Cross(Vector3.up, forward);
-            var root = new GameObject($"SandSign_{index}").transform;
-            root.SetParent(parent, false);
-            root.position = new Vector3(anchor.position.x, FloorBaseAt(anchor.position.y), anchor.position.z);
-            // Площина таблички містить напрям стрілки: нормаль таблички — right якоря.
-            root.rotation = Quaternion.LookRotation(right, Vector3.up);
-            BoxAt(root, "Post", new Vector3(0f, 0.75f, 0f), new Vector3(0.08f, 1.5f, 0.08f), _metal, true);
-            // Куди дивиться стрілка в локальних осях таблички (±x).
-            var arrowLocal = root.InverseTransformDirection(forward);
-            float sign = arrowLocal.x >= 0f ? 1f : -1f;
-            BoxAt(root, "Board", new Vector3(0f, 1.45f, 0f), new Vector3(0.9f, 0.5f, 0.04f), _signYellow, false);
-            // Стрілка: древко + два «вуса».
-            BoxAt(root, "ArrowShaft", new Vector3(-0.08f * sign, 1.33f, 0f), new Vector3(0.45f, 0.07f, 0.05f), _signDark, false);
-            var w1 = BoxAt(root, "ArrowWing1", new Vector3(0.18f * sign, 1.37f, 0f), new Vector3(0.2f, 0.06f, 0.05f), _signDark, false);
-            w1.transform.localRotation = Quaternion.Euler(0f, 0f, -40f * sign);
-            var w2 = BoxAt(root, "ArrowWing2", new Vector3(0.18f * sign, 1.29f, 0f), new Vector3(0.2f, 0.06f, 0.05f), _signDark, false);
-            w2.transform.localRotation = Quaternion.Euler(0f, 0f, 40f * sign);
-            // Текст з обох боків.
-            Text(root, "ПІСОК", new Vector3(0f, 1.57f, 0.03f), Quaternion.Euler(0f, 180f, 0f), 0.055f, _signDark.color);
-            Text(root, "ПІСОК", new Vector3(0f, 1.57f, -0.03f), Quaternion.identity, 0.055f, _signDark.color);
-        }
-
-        static void Marker(Transform parent, Vector3 position, Color color, float radius)
-        {
-            var go = new GameObject("AttentionMarker");
-            go.transform.SetParent(parent, false);
-            go.transform.position = position;
-            var marker = go.AddComponent<AttentionMarker>();
-            marker.Color = color;
-            marker.RingRadius = radius;
+            const string path = Root + "/Art/Level/SignArrow.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh == null)
+            {
+                mesh = new Mesh { name = "SignArrow" };
+                AssetDatabase.CreateAsset(mesh, path);
+            }
+            // Контур проти годинникової стрілки (дивлячись з −z).
+            var outline = new[]
+            {
+                new Vector2(-0.5f, -0.1f), new Vector2(0.08f, -0.1f), new Vector2(0.08f, -0.25f), new Vector2(0.5f, 0f),
+                new Vector2(0.08f, 0.25f), new Vector2(0.08f, 0.1f), new Vector2(-0.5f, 0.1f),
+            };
+            // Опуклі частини: стрижень (0,1,5,6) і голова (2,3,4).
+            int[][] faces = { new[] { 0, 1, 5, 6 }, new[] { 2, 3, 4 } };
+            const float half = 0.025f;
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            foreach (var face in faces)
+            {
+                // Передня (−z) і задня (+z) сторони.
+                int front = vertices.Count;
+                foreach (int i in face) vertices.Add(new Vector3(outline[i].x, outline[i].y, -half));
+                for (int i = 1; i + 1 < face.Length; i++) { triangles.Add(front); triangles.Add(front + i + 1); triangles.Add(front + i); }
+                int back = vertices.Count;
+                foreach (int i in face) vertices.Add(new Vector3(outline[i].x, outline[i].y, half));
+                for (int i = 1; i + 1 < face.Length; i++) { triangles.Add(back); triangles.Add(back + i); triangles.Add(back + i + 1); }
+            }
+            for (int i = 0; i < outline.Length; i++)
+            {
+                var a = outline[i];
+                var b = outline[(i + 1) % outline.Length];
+                int k = vertices.Count;
+                vertices.Add(new Vector3(a.x, a.y, -half));
+                vertices.Add(new Vector3(b.x, b.y, -half));
+                vertices.Add(new Vector3(b.x, b.y, half));
+                vertices.Add(new Vector3(a.x, a.y, half));
+                triangles.Add(k); triangles.Add(k + 1); triangles.Add(k + 2);
+                triangles.Add(k); triangles.Add(k + 2); triangles.Add(k + 3);
+            }
+            mesh.Clear();
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+            return mesh;
         }
 
         // ---------- Поверх 3: обвал стелі ----------
@@ -529,9 +775,46 @@ namespace FireDemo.EditorTools
                     so.FindProperty("_debrisCount").intValue = 20;
                     so.FindProperty("_fragmentCount").intValue = 2;
                 });
-                board.AddComponent<RubbleBoard>().Setup(collapse, ceilPos, ceilRot, restCenter, restRot, i * 0.07f);
+                board.AddComponent<RubbleBoard>().Setup(collapse, ceilPos, ceilRot, restCenter, restRot, i * 0.035f);
                 boards.Add(breakable);
             }
+
+            // Ще уламки — дрібніші дошки й рейки вздовж стін: лише візуал (без колайдерів), падають разом з усіма.
+            for (int i = 0; i < 8; i++)
+            {
+                float t = (i + 0.5f) / 8f - 0.5f;
+                float sideSign = i % 2 == 0 ? 1f : -1f;
+                var size = new Vector3(0.9f + (float)random.NextDouble() * 1.1f, 0.06f + (float)random.NextDouble() * 0.06f,
+                    0.12f + (float)random.NextDouble() * 0.12f);
+                var restCenter = center + along * (t * length * 0.95f) + across * sideSign * width * (0.25f + (float)random.NextDouble() * 0.15f);
+                restCenter.y = floorY + 0.05f + (float)random.NextDouble() * 0.35f;
+                var restRot = Quaternion.Euler(((float)random.NextDouble() - 0.5f) * 50f, (float)random.NextDouble() * 360f,
+                    ((float)random.NextDouble() - 0.5f) * 40f);
+                var ceilPos = new Vector3(restCenter.x, ceilingY, restCenter.z);
+                var ceilRot = Quaternion.Euler(0f, restRot.eulerAngles.y, 0f);
+                var chip = new GameObject($"RubbleChip_{i}");
+                chip.transform.SetParent(rubbleGroup, false);
+                chip.transform.SetPositionAndRotation(ceilPos, ceilRot);
+                BoxAt(chip.transform, "Mesh", Vector3.zero, size, i % 3 == 1 ? _darkWood : _wood, false);
+                chip.AddComponent<RubbleBoard>().Setup(collapse, ceilPos, ceilRot, restCenter, restRot, 0.02f + i * 0.03f);
+            }
+
+            // Пил і марево обвалу.
+            var smoke = AssetDatabase.LoadAssetAtPath<Material>(Root + "/VFX/FireSmoke.mat");
+            var dust = ScenarioBuilder.System(controllerGo.transform, "Dust", smoke, loop: false);
+            ScenarioBuilder.Configure(dust, lifetime: (2f, 4f), speed: (0.4f, 2.2f), size: (1.2f, 2.6f), max: 120,
+                color: (new Color(0.62f, 0.58f, 0.52f, 0.85f), new Color(0.48f, 0.45f, 0.42f, 0.8f)), gravity: 0.02f);
+            ScenarioBuilder.Grow(dust, 0.6f, 2f);
+            var dustShape = dust.shape;
+            dustShape.shapeType = ParticleSystemShapeType.Box;
+            dustShape.scale = corridorAlongZ ? new Vector3(width, 0.6f, length) : new Vector3(length, 0.6f, width);
+            var haze = ScenarioBuilder.System(controllerGo.transform, "Haze", smoke, loop: false);
+            ScenarioBuilder.Configure(haze, lifetime: (8f, 12f), speed: (0.05f, 0.3f), size: (2.5f, 4f), max: 40,
+                color: (new Color(0.75f, 0.72f, 0.66f, 0.3f), new Color(0.68f, 0.65f, 0.6f, 0.25f)), gravity: -0.005f);
+            ScenarioBuilder.Grow(haze, 0.8f, 1.5f);
+            var hazeShape = haze.shape;
+            hazeShape.shapeType = ParticleSystemShapeType.Box;
+            hazeShape.scale = corridorAlongZ ? new Vector3(width, 1.6f, length * 1.4f) : new Vector3(length * 1.4f, 1.6f, width);
 
             Set(collapse, so =>
             {
@@ -545,6 +828,8 @@ namespace FireDemo.EditorTools
                 SetArray(so.FindProperty("_boards"), boards);
                 so.FindProperty("_blocker").objectReferenceValue = blocker;
                 so.FindProperty("_beam").objectReferenceValue = beam;
+                so.FindProperty("_dust").objectReferenceValue = dust;
+                so.FindProperty("_haze").objectReferenceValue = haze;
             });
             if (tMin == null || tMax == null) Debug.LogWarning("[Building] No F3 collapse trigger — ceiling will never collapse");
 
@@ -766,6 +1051,29 @@ namespace FireDemo.EditorTools
 
         // ================= Сцена: системи =================
 
+        // Калюжам Ansul — електрика, вигляд води (як у FluidSurfaceVfx) і список для важеля.
+        static void SetupAnsulPools(GameSetupContext ctx)
+        {
+            var electric = ctx.Game.GetComponent<ElectricSystem>();
+            var surface = ctx.Game.GetComponentInChildren<FluidSurfaceVfx>(true);
+            var surfaceSo = surface != null ? new SerializedObject(surface) : null;
+            var pools = ctx.Level.GetComponentsInChildren<AnsulPool>(true);
+            foreach (var pool in pools)
+            {
+                Set(pool, so =>
+                {
+                    so.FindProperty("_electric").objectReferenceValue = electric;
+                    if (surfaceSo == null) return;
+                    so.FindProperty("_vfx").objectReferenceValue = surfaceSo.FindProperty("_config").objectReferenceValue;
+                    so.FindProperty("_wetMaterial").objectReferenceValue = surfaceSo.FindProperty("_wetMaterial").objectReferenceValue;
+                    so.FindProperty("_waterMaterial").objectReferenceValue = surfaceSo.FindProperty("_waterMaterial").objectReferenceValue;
+                });
+            }
+            foreach (var lever in ctx.Level.GetComponentsInChildren<AnsulLever>(true))
+                Set(lever, so => SetArray(so.FindProperty("_pools"), pools));
+            if (surface == null) Debug.LogWarning("[Building] No FluidSurfaceVfx — Ansul pools will be invisible");
+        }
+
         [GameSetupStep(300)]
         static void SetupGame(GameSetupContext ctx)
         {
@@ -790,8 +1098,6 @@ namespace FireDemo.EditorTools
                 so.FindProperty("_config").objectReferenceValue = config;
                 so.FindProperty("_alleyPanel").objectReferenceValue = alleyPanel;
                 SetArray(so.FindProperty("_connectors"), connectors);
-                so.FindProperty("_floor2Min").objectReferenceValue = ctx.Level.Find("Anchors/Floor2/Bounds/Min");
-                so.FindProperty("_floor2Max").objectReferenceValue = ctx.Level.Find("Anchors/Floor2/Bounds/Max");
                 so.FindProperty("_soloPlanks").objectReferenceValue = ctx.Level.Find("Anchors/F4/Planks");
             });
 
@@ -803,6 +1109,7 @@ namespace FireDemo.EditorTools
                     so.FindProperty("_puddles").objectReferenceValue = puddles;
                 });
             }
+            SetupAnsulPools(ctx);
             if (alleyPanel == null) Debug.LogWarning("[Building] No alley panel — power cut will not be detected");
             if (puddles == null) Debug.LogWarning("[Building] No water PuddleSystem — sprinklers will not pour water");
             Debug.Log($"[Building] Setup: {connectors.Length} hose connectors, Ansul {(ctx.Level.GetComponentInChildren<AnsulLever>(true) != null ? "yes" : "no")}");
@@ -820,6 +1127,7 @@ namespace FireDemo.EditorTools
             _sand = Mat("Building_Sand", new Color(0.86f, 0.72f, 0.45f));
             _signYellow = Mat("Building_SignYellow", new Color(1f, 0.82f, 0.1f), 0.3f);
             _signDark = Mat("Building_SignDark", new Color(0.12f, 0.12f, 0.13f));
+            _signRed = Mat("Building_SignRed", new Color(0.85f, 0.08f, 0.06f), 0.3f);
             _white = Mat("Building_White", new Color(0.95f, 0.95f, 0.93f), 0.3f);
             _brass = Mat("Building_Brass", new Color(0.8f, 0.62f, 0.25f), 0.6f);
             _door = Mat("Building_LockedDoor", new Color(0.5f, 0.38f, 0.3f));

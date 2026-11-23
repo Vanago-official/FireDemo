@@ -1,5 +1,6 @@
 using FireDemo.Axe;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace FireDemo.Tests.Axe
 {
@@ -56,7 +57,29 @@ namespace FireDemo.Tests.Axe
             Assert.AreEqual(0f, AxeRules.SwingAngle(0f));
             Assert.AreEqual(0f, AxeRules.SwingAngle(1f));
             Assert.Less(AxeRules.SwingAngle(0.3f), 0f);
-            Assert.Greater(AxeRules.SwingAngle(0.55f), 60f);
+            Assert.Greater(AxeRules.SwingAngle(AxeRules.StrikeMoment - 0.001f), 60f);
+        }
+
+        [Test]
+        public void SwingPose_IsContinuous()
+        {
+            var previous = AxeRules.SwingPose(0.0001f);
+            for (int i = 1; i < 1000; i++)
+            {
+                var pose = AxeRules.SwingPose(i / 1000f);
+                Assert.Less((pose.Euler - previous.Euler).magnitude, 15f, $"стрибок кута на t={i / 1000f}");
+                Assert.Less((pose.Offset - previous.Offset).magnitude, 0.05f, $"стрибок зсуву на t={i / 1000f}");
+                previous = pose;
+            }
+            Assert.Less(previous.Euler.magnitude, 1f, "у кінці змаху — у спокої");
+        }
+
+        [Test]
+        public void RecoilPose_FadesToZero()
+        {
+            Assert.AreEqual(Vector3.zero, AxeRules.RecoilPose(0.3f, 0.3f).Euler);
+            Assert.Less(AxeRules.RecoilPose(0f, 0.3f).Euler.x, -10f, "відскок назад");
+            Assert.AreEqual(Vector3.zero, AxeRules.RecoilPose(-0.1f, 0.3f).Euler);
         }
     }
 }

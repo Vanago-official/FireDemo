@@ -14,6 +14,7 @@ namespace FireDemo.Player
         float _trauma;
         float _holdTrauma;
         float _holdUntil;
+        float _holdBoost = 1f;
         float _frequency = 10f;
         float _time;
         float _phase;
@@ -41,13 +42,17 @@ namespace FireDemo.Player
             _trauma = Mathf.Clamp01(_trauma + trauma);
         }
 
-        /// <summary>Тремтіння, що тримається <paramref name="seconds"/> с не слабше за <paramref name="trauma"/> (удар струмом, напір).</summary>
+        /// <summary>
+        /// Тремтіння, що тримається <paramref name="seconds"/> с не слабше за <paramref name="trauma"/> (удар струмом, напір).
+        /// <paramref name="trauma"/> більше 1 — підсилення понад звичайний максимум (кут і зсув × trauma²).
+        /// </summary>
         public void Hold(float trauma, float frequency, float seconds)
         {
             if (trauma <= 0f || seconds <= 0f) return;
-            if (_time >= _holdUntil || trauma >= _holdTrauma)
+            if (_time >= _holdUntil || trauma >= _holdTrauma * _holdBoost)
             {
                 _holdTrauma = Mathf.Clamp01(trauma);
+                _holdBoost = Mathf.Max(1f, trauma);
                 _frequency = frequency;
             }
             _holdUntil = Mathf.Max(_holdUntil, _time + seconds);
@@ -62,7 +67,8 @@ namespace FireDemo.Player
             _phase += _frequency * deltaTime;
 
             float t = Trauma;
-            float power = t * t;
+            float boost = _time < _holdUntil && _holdTrauma >= _trauma ? _holdBoost : 1f;
+            float power = t * t * boost * boost;
             if (power <= 1e-5f)
             {
                 Angles = Vector3.zero;
@@ -79,6 +85,7 @@ namespace FireDemo.Player
         {
             _trauma = _holdTrauma = 0f;
             _holdUntil = 0f;
+            _holdBoost = 1f;
             Angles = Vector3.zero;
             Offset = Vector3.zero;
         }

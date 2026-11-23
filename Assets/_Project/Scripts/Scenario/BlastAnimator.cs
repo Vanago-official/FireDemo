@@ -18,6 +18,12 @@ namespace FireDemo.Scenario
         const int LumpVariants = 4, SpikeVariants = 3, RingSegments = 48;
 
         [SerializeField] ScenarioDirector _director;
+        [Tooltip("Вибух ведуть ззовні через Drive (напр. ракети спуску) — без режисера вступу, без кільця й вторинних вибухів.")]
+        [SerializeField] bool _external;
+        [Tooltip("Налаштування вибуху для зовнішнього режиму (у вступі — з режисера).")]
+        [SerializeField] ScenarioConfig _config;
+        [Tooltip("Масштаб вибуху в зовнішньому режимі.")]
+        [SerializeField, Min(0.05f)] float _scale = 1f;
         [Tooltip("Непрозорий unlit-матеріал клубів (колір задається з коду).")]
         [SerializeField] Material _puffMaterial;
         [Tooltip("Матеріал контуру (unlit, рендер задніх граней).")]
@@ -54,8 +60,8 @@ namespace FireDemo.Scenario
         {
             _block = new MaterialPropertyBlock();
             BuildMeshes();
-            var config = _director != null ? _director.Config : null;
-            int secondary = config != null && config.SecondaryBlasts != null ? config.SecondaryBlasts.Length : 0;
+            var config = _external ? _config : _director != null ? _director.Config : null;
+            int secondary = !_external && config != null && config.SecondaryBlasts != null ? config.SecondaryBlasts.Length : 0;
             for (int i = 0; i < BlastSequence.PuffCount; i++) _views.Add(Create(Kind.Puff, i, -1));
             for (int s = 0; s < secondary; s++)
                 for (int i = 0; i < BlastSequence.SecondaryPuffCount; i++) _views.Add(Create(Kind.Puff, i, s));
@@ -200,13 +206,33 @@ namespace FireDemo.Scenario
             _ringMesh.vertices = _ringVertices;
         }
 
+        /// <summary>Тривалість, після якої вибух уже не видно, с.</summary>
+        public static float MaxAge(ScenarioConfig config) =>
+            Mathf.Max(config.FireballLifetime * 1.5f + 1f, config.CapDelay + config.CapLifetime + 1.5f);
+
+        /// <summary>
+        /// Зовнішній режим: вибух у точці <paramref name="position"/> (z рамки — назовні від стіни) віком
+        /// <paramref name="age"/> с (від'ємний чи завеликий — сховати).
+        /// </summary>
+        public void Drive(Vector3 position, Quaternion rotation, float age)
+        {
+            if (!_external || _config == null) return;
+            bool show = age >= 0f && age < MaxAge(_config);
+            SetVisible(show);
+            if (!show) return;
+            transform.SetPositionAndRotation(position, rotation);
+            transform.localScale = Vector3.one * _scale;
+            foreach (var view in _views) UpdateView(view, age, _config);
+            if (_ringRenderer.enabled) _ringRenderer.enabled = false;
+        }
+
         void Update()
         {
+            if (_external) return;
             if (_director == null || _director.Config == null || _director.ExplosionPoint == null) return;
             var config = _director.Config;
             float age = ScenarioBeats.BlastAge(_director.Frame, config, out _);
-            float maxAge = Mathf.Max(config.FireballLifetime * 1.5f + 1f, config.CapDelay + config.CapLifetime + 1.5f);
-            bool show = age >= 0f && age < maxAge;
+            bool show = age >= 0f && age < MaxAge(config);
             SetVisible(show);
             if (!show) return;
 

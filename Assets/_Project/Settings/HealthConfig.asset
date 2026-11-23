@@ -35,3 +35,7 @@ MonoBehaviour:
   CarrySpeedMultiplier: 0.7
   CarryOffset: {x: 0, y: 1.55, z: 0.1}
   AmbulanceRadius: 3
+  AmbulanceHealRadius: 5.5
+  AmbulanceHealPerSecond: 40
+  ReviveGraceSeconds: 5
+  ReviveClearRadius: 3.5

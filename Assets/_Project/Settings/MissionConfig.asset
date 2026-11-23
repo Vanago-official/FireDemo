@@ -17,22 +17,27 @@ MonoBehaviour:
   FloorMargin: 2.2
   IntroFallback: 60
   SegmentTimes:
-  - 40
-  - 35
-  - 35
-  - 30
-  - 30
-  - 30
-  FirstSegmentLead: 5
-  ShahedWarningDelay: 3
-  TickFrom: 10
-  StrikeFlight: 2.5
-  StrikeIgniteCount: 5
-  StrikeBlastSize: 4
+  - 11
+  - 11
+  - 11
+  - 22
+  - 11
+  - 11
+  FirstSegmentLead: 8
+  MissileWarningDelay: 3
+  TickFrom: 5
+  StrikeDelay: 1.6
+  StrikeFlight: 0.7
+  StrikeBlastSize: 12
+  StrikeShake: 3.5
+  StrikeShakeSeconds: 2
+  StrikeRedAlpha: 0.8
+  StrikeRedSeconds: 2.5
   StrikeBlastDuration: 2.2
   GameOverStrike: 3
   GameOverScreen: 2.5
   GameOverRewind: 3
+  KnockoutScreen: 4
   AmbulanceRadius: 3
   AllClearVoiceDelay: 2.5
   ThanksDelay: 1

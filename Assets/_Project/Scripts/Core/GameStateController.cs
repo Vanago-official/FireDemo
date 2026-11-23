@@ -36,7 +36,13 @@ namespace FireDemo.Core
         void Update()
         {
             if (!IsSpawned || !IsServer) return;
-            if (_machine.Tick(NetworkManager.ServerTime.Time)) OnStateChanged();
+            var outcome = _machine.Outcome;
+            if (!_machine.Tick(NetworkManager.ServerTime.Time)) return;
+            OnStateChanged();
+            // Поразка: після результатів — не зависати в лобі з напівзруйнованим світом, а грати знову.
+            if (_machine.State == GameState.Lobby && outcome != RoundOutcome.Victory && outcome != RoundOutcome.None
+                && _config.RestartAfterDefeat)
+                StartRound();
         }
 
         /// <summary>[Server] Почати раунд (лише з лобі).</summary>
@@ -55,6 +61,20 @@ namespace FireDemo.Core
             if (!_machine.TryEndRound(outcome, NetworkManager.ServerTime.Time)) return false;
             OnStateChanged();
             return true;
+        }
+
+        /// <summary>
+        /// [Server] Почати раунд заново одразу: світ — у початковий стан (<see cref="GameEvents.RoundReset"/>),
+        /// далі звичайний старт (<see cref="GameEvents.RoundStarted"/>). Для поразки без чекпойнта.
+        /// </summary>
+        public void RestartRound()
+        {
+            if (!IsServer) return;
+            Debug.Log("[Game] Restart round");
+            GameEvents.RaiseRoundReset();
+            _machine.Restart(NetworkManager.ServerTime.Time);
+            Publish();
+            GameEvents.RaiseRoundStarted();
         }
 
         /// <summary>[Server] Посунути кінець раунду (вступна катсцена).</summary>

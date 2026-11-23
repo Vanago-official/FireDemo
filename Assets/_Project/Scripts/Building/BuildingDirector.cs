@@ -12,7 +12,7 @@ namespace FireDemo.Building
     /// <summary>
     /// [Server] Загальні правила механік поверхів на <c>[Game]</c>:
     /// вимкнення струму щитком у провулку (подія <see cref="MissionEvents.PowerCut"/> + рація);
-    /// репліка рації при першому вході на 2-й поверх; кооп — гідранти вибухають, щойно до них підключили рукав,
+    /// кооп — гідранти вибухають, щойно до них підключили рукав,
     /// і «соло»-дошки 4-го поверху прибираються (у коопі дошки лише за замкненими дверима).
     /// </summary>
     public sealed class BuildingDirector : NetworkBehaviour
@@ -22,17 +22,13 @@ namespace FireDemo.Building
         [SerializeField] ElectricPanel _alleyPanel;
         [Tooltip("Гідранти (і патрубок машини — він не вибухає, TryBurst його пропустить).")]
         [SerializeField] HoseConnector[] _connectors = new HoseConnector[0];
-        [Tooltip("Кути 2-го поверху (репліка рації при першому вході).")]
-        [SerializeField] Transform _floor2Min, _floor2Max;
         [Tooltip("Де лежать «соло»-дошки 4-го поверху; у коопі їх прибираємо.")]
         [SerializeField] Transform _soloPlanks;
         [SerializeField, Min(0.5f)] float _soloPlankRadius = 3f;
 
         readonly Dictionary<HoseConnector, float> _connectedSince = new();
-        readonly List<PlayerHealth> _players = new();
         bool _wasPowered = true;
         bool _powerCutRaised;
-        bool _floor2Announced;
         float _pruneAt = -1f;
 
         public override void OnNetworkSpawn()
@@ -55,7 +51,6 @@ namespace FireDemo.Building
             _connectedSince.Clear();
             _wasPowered = true;
             _powerCutRaised = false;
-            _floor2Announced = false;
             _pruneAt = -1f;
         }
 
@@ -69,7 +64,6 @@ namespace FireDemo.Building
         {
             if (!IsSpawned || !IsServer || _config == null) return;
             WatchPower();
-            WatchFloor2();
             if (BuildingNet.IsCoop(this)) BurstConnectedHydrants();
             if (_pruneAt >= 0f && Time.time >= _pruneAt)
             {
@@ -90,22 +84,6 @@ namespace FireDemo.Building
                 RadioRpc(SoundId.VoiceRadioPowerCut, "Струм вимкнено. Можна заходити.", _config.PowerCutRadioDelay);
             }
             _wasPowered = powered;
-        }
-
-        void WatchFloor2()
-        {
-            if (_floor2Announced || _floor2Min == null || _floor2Max == null) return;
-            BuildingNet.Players(NetworkManager, _players);
-            foreach (var p in _players)
-            {
-                if (!BuildingRules.InBox(_floor2Min.position, _floor2Max.position, p.transform.position + Vector3.up * 0.5f)) continue;
-                _floor2Announced = true;
-                // Якщо струм уже вимкнули — попереджати нема про що.
-                if (_alleyPanel == null || _alleyPanel.IsPowered)
-                    RadioRpc(SoundId.VoiceRadioFloor2,
-                        "Другий поверх: дроти обірвані, підлога під струмом. Вимкніть щиток у провулку.", 0f);
-                return;
-            }
         }
 
         // Кооп: гідрант, до якого підключили рукав, гарантовано вибухає — працюють одним рукавом від машини.

@@ -18,6 +18,7 @@ MonoBehaviour:
   MaxRays: 12
   ThreeRingsArea: 2.5
   Thickness: 0.016
+  Triangulate: 1
   PushSpeed: {x: 1.2, y: 4.5}
   RadialSpeed: 1.4
   RandomSpeed: 0.5

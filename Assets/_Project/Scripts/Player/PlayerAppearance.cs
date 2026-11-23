@@ -1,13 +1,14 @@
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Rendering;
+using FireDemo.Core;
 
 namespace FireDemo.Player
 {
     /// <summary>
     /// Проста модель гравця: колір тіла за <c>OwnerClientId</c> (рахується локально на кожній
     /// машині однаково, тому не синхронізується). Власник свою модель не бачить —
-    /// лише тінь, щоб капсула й козирок не заважали камері.
+    /// лише тінь, щоб капсула й козирок не заважали камері; у катсценах (камера не в голові) — бачить.
     /// </summary>
     public sealed class PlayerAppearance : NetworkBehaviour
     {
@@ -26,8 +27,12 @@ namespace FireDemo.Player
             new Color(0.3f, 0.8f, 0.35f),
         };
 
+        GameContext _context;
+        bool _shownToOwner;
+
         public override void OnNetworkSpawn()
         {
+            _context = NetworkManager != null ? NetworkManager.GetComponent<GameContext>() : null;
             if (_colors.Length > 0)
             {
                 var block = new MaterialPropertyBlock();
@@ -37,8 +42,24 @@ namespace FireDemo.Player
 
             if (IsOwner)
             {
-                foreach (var r in _hiddenForOwner) r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                SetShownToOwner(false);
             }
+        }
+
+        // Локально: камеру веде катсцена — власник бачить себе в кадрі.
+        void LateUpdate()
+        {
+            if (!IsSpawned || !IsOwner) return;
+            var cinematic = _context != null ? _context.Cinematic : null;
+            bool show = cinematic != null && cinematic.OwnsCamera;
+            if (show != _shownToOwner) SetShownToOwner(show);
+        }
+
+        void SetShownToOwner(bool show)
+        {
+            _shownToOwner = show;
+            foreach (var r in _hiddenForOwner)
+                if (r != null) r.shadowCastingMode = show ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly;
         }
     }
 }

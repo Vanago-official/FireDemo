@@ -33,6 +33,13 @@ namespace FireDemo.EditorTools
 
         // Шляхи від кореня Level — їх читає M1SceneBuilder (як у GreyboxLevelBuilder).
         public const string PropPointsName = "PropPoints";
+        /// <summary>Суфікс імені точки спавну: предмет лише в коопі (PropSpawner.Entry.MinPlayers = 2).</summary>
+        public const string CoopOnlySuffix = "_coop";
+        /// <summary>Точки спорядження з машин (без суфікса _coop): з'являються, лише коли машини доїхали у вступі.</summary>
+        public static readonly HashSet<string> VehicleGearPoints = new()
+        {
+            "Hose_0", "Hose_1", "Axe_0", "Axe_1", "WaterExtinguisher_0", "PowderExtinguisher_0", "Sprayer_0", "Bucket_0", "Medkit_9",
+        };
         public const string FireAreasName = "FireAreas";
         public const string AmbulancePointPath = "Vehicles/AmbulancePoint";
         public const string ElectricGroupName = "Electric";
@@ -192,7 +199,6 @@ namespace FireDemo.EditorTools
             BuildElectric();
             BuildWaterSources();
             BuildHoseConnectors();
-            BuildBoards();
             BuildBarriers();
             BuildCutscenePoints();
             BuildPropPoints();
@@ -866,7 +872,8 @@ namespace FireDemo.EditorTools
             var roofSide = ArrivalSide(_config.FloorCount + 1);
             Area("Roof", roofY, TowerMinX + inset, TowerMaxX - inset, TowerMinZ + inset, TowerMaxZ - inset, FireMaterialPresets.Linoleum, 1f);
             Area("NoRoofHut", roofY, StairMinX - 0.2f, TowerMaxX, BandMinZ(roofSide) - 0.2f, BandMaxZ(roofSide) + 0.2f, null, 1f);
-            Area("Alley", 0f, AlleyMinX + 0.3f, AlleyMinX + 5f, -10f, 0f, FireMaterialPresets.Linoleum, 2.5f);
+            // Провулок: синій вогонь на всю ширину перед рубильником (обійти не вийде — лише піском).
+            Area("Alley", 0f, AlleyMinX + 0.3f, AlleyMaxX - 0.4f, -10f, 2f, FireMaterialPresets.Linoleum, 2.5f);
         }
 
         static FireMaterial FloorFireMaterial(FloorPlan plan) => plan switch
@@ -881,7 +888,7 @@ namespace FireDemo.EditorTools
         /// <summary>
         /// Головний рубильник будинку — на задній стіні в провулку (<c>Anchors/Alley/Panel</c>): вимикає весь будинок.
         /// На кожному поверсі з вогнем: щиток біля N-клітки, розетки біля фасаду й ззаду; на 2-му — комп'ютер на столі.
-        /// Опора зі щитком і дротом — у провулку: дріт лежить у зоні синього вогню перед рубильником.
+        /// Опора з дротом (без щитка) — у провулку: дріт лежить у зоні синього вогню перед рубильником.
         /// </summary>
         void BuildElectric()
         {
@@ -902,10 +909,9 @@ namespace FireDemo.EditorTools
                 Computer(group, new Vector3(27f, y + 0.77f, -5.85f), panel);
             }
 
-            // Опора в провулку: щиток біля землі, дріт звисає згори в зону синього вогню перед рубильником.
+            // Опора в провулку без щитка: дріт звисає згори в зону синього вогню перед рубильником і завжди під струмом.
             var pole = AlleyPolePosition;
             Box(group, "Pole", pole + new Vector3(0f, 3f, 0f), new Vector3(0.25f, 6f, 0.25f), _leaf);
-            Panel(group, "PolePanel", pole + new Vector3(-0.14f, 1.3f, 0f), Vector3.left);
             var anchor = new GameObject("WireAnchor").transform;
             anchor.SetParent(group, false);
             anchor.position = pole + new Vector3(0f, 5.6f, 0f);
@@ -1184,17 +1190,6 @@ namespace FireDemo.EditorTools
 
         // ---------- Дошки ----------
 
-        /// <summary>Задні двері будинку забиті дошками з боку провулку — сокирою.</summary>
-        void BuildBoards()
-        {
-            var group = Group("Boards");
-            var wood = Mat("Greybox_Boards", new Color(0.5f, 0.36f, 0.22f));
-            float outside = _config.ExteriorWallThickness * 0.5f + 0.03f;
-            var door = new Vector3(TowerMaxX + outside, 0f, -8f);
-            foreach (float y in new[] { 0.45f, 1.0f, 1.6f })
-                Board(group, "BackDoorBoard", door + Vector3.up * y, Quaternion.Euler(0f, 90f, 0f), 1.6f, wood);
-        }
-
         void Board(Transform parent, string name, Vector3 center, Quaternion rotation, float length, Material material)
         {
             int index = _boardIndex++;
@@ -1266,22 +1261,25 @@ namespace FireDemo.EditorTools
         void BuildPropPoints()
         {
             var group = PropPoints;
-            void Point(string prefab, int index, Vector3 position, float yaw = 0f)
+            void Point(string prefab, int index, Vector3 position, float yaw = 0f, bool coopOnly = false)
             {
-                var p = new GameObject($"{prefab}_{index}").transform;
+                var p = new GameObject($"{prefab}_{index}{(coopOnly ? CoopOnlySuffix : string.Empty)}").transform;
                 p.SetParent(group, false);
                 p.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             }
 
             // Спорядження — на східному тротуарі біля пожежної машини, південніше кратера (x 6..10, z −3..3).
+            // Соло: рукав, водяний і порошковий вогнегасники, сокира. Кооп додає ще рукав, сокиру, пульверизатор і відро.
             Point("Hose", 0, new Vector3(7.8f, 0.3f, -6.5f), 180f);
-            Point("Hose", 1, new Vector3(7.8f, 0.3f, -8f), 180f);
+            Point("Hose", 1, new Vector3(7.8f, 0.3f, -8f), 180f, coopOnly: true);
             Point("Axe", 0, new Vector3(8.6f, 0.3f, -9.5f), 90f);
-            Point("Axe", 1, new Vector3(8.6f, 0.3f, -10.5f), 90f);
+            Point("Axe", 1, new Vector3(8.6f, 0.3f, -10.5f), 90f, coopOnly: true);
             Point("WaterExtinguisher", 0, new Vector3(8.4f, 0.4f, -12f));
             Point("PowderExtinguisher", 0, new Vector3(9.1f, 0.4f, -12f));
-            Point("Sprayer", 0, new Vector3(9.8f, 0.3f, -12f));
-            Point("Bucket", 0, new Vector3(8.4f, 0.3f, -13.5f));
+            Point("Sprayer", 0, new Vector3(9.8f, 0.3f, -12f), coopOnly: true);
+            Point("Bucket", 0, new Vector3(8.4f, 0.3f, -13.5f), coopOnly: true);
+            // Біля швидкої — одна аптечка (сама швидка ще й лікує тих, хто підійшов, — HealthSystem).
+            Point("Medkit", 9, new Vector3(7.6f, 0.3f, 12.5f), 90f);
             // Провулок: відро біля купки піску, ящики, каміння; кінець дроту — у зоні синього вогню перед рубильником.
             // Відро в провулку (біля піску) ставить BuildingBuilder (Bucket_5) разом з виділенням.
             Point("Crate", 0, new Vector3(34f, 0.45f, 12f));

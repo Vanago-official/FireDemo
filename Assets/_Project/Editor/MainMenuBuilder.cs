@@ -256,8 +256,11 @@ namespace FireDemo.EditorTools
             frame.type = UnityEngine.UI.Image.Type.Sliced;
             Stretch(frame.rectTransform, Vector2.zero, Vector2.one);
 
-            var window = new GameObject("Photo", typeof(RectTransform), typeof(RectMask2D)).GetComponent<RectTransform>();
+            // Маска — стенсильна (Mask + Image): RectMask2D ріже по осях екрана й не повертається разом із нахиленою рамкою.
+            var window = new GameObject("Photo", typeof(RectTransform)).GetComponent<RectTransform>();
             window.SetParent(root, false);
+            window.gameObject.AddComponent<UnityEngine.UI.Image>().color = Color.white;
+            window.gameObject.AddComponent<UnityEngine.UI.Mask>().showMaskGraphic = false;
             window.anchorMin = window.anchorMax = window.pivot = new Vector2(0.5f, 1f);
             window.anchoredPosition = new Vector2(0f, -border);
             window.sizeDelta = new Vector2(photoW, photoH);

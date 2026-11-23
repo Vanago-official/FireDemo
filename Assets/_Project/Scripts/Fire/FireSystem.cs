@@ -441,12 +441,16 @@ namespace FireDemo.Fire
             return true;
         }
 
+        /// <summary>[Server] Сюди щойно гасили (точка, радіус) — групи вогню не відновлюються, поки їх гасять.</summary>
+        public event System.Action<Vector3, float> Cooled;
+
         /// <summary>[Server] Охолодити вузли в радіусі (вода, пісок, порошок); вони ще й намокають.</summary>
         public CoolingResult ApplyCooling(Vector3 point, float radius, float amount, CoolingAgent agent = CoolingAgent.Water)
         {
             if (!IsServer || _grid == null) return default;
             var result = _grid.ApplyCooling(point, radius, amount, agent);
             if (result.NodesHit > 0) _dirty = true;
+            Cooled?.Invoke(point, radius);
             return result;
         }
 

@@ -48,7 +48,7 @@ GameObject:
   - component: {fileID: 8193922655621786725}
   - component: {fileID: 2239522691595778670}
   - component: {fileID: 4259127021943075183}
-  - component: {fileID: 4135379515804984519}
+  - component: {fileID: 6998313452317760858}
   m_Layer: 0
   m_Name: dumpster
   m_TagString: Untagged
@@ -84,7 +84,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 312989236
+  GlobalObjectIdHash: 571194291
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -240,7 +240,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 5728235b5908a5d1aa1ada22b2f8df28, type: 2}
   _displayName: dumpster
---- !u!114 &4135379515804984519
+--- !u!114 &6998313452317760858
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

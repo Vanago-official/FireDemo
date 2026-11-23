@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: FireDemo::FireDemo.Axe.AxeConfig
   Reach: 2.2
   SwingCooldown: 0.8
-  SwingDuration: 0.35
+  SwingDuration: 0.55
+  RecoilDuration: 0.3
+  HitShake: 0.22
   HitImpulse: 45
   LeaveHealthFraction: 0.3
   KillAtOrBelowFraction: 0.4

@@ -90,7 +90,9 @@ namespace FireDemo.EditorTools
                 SetArray(so.FindProperty("_defs"), cutsceneRoot != null ? cutsceneRoot.GetComponentsInChildren<CutsceneDef>(true) : new CutsceneDef[0]);
             });
 
-            var rubble = BuildRubble(level, config.RoofFloor);
+            // Завали на сходах (старий спуск) — поверхи тепер зносить ракета цілком.
+            var oldRubble = level.Find("MissionRubble");
+            if (oldRubble != null) Object.DestroyImmediate(oldRubble.gameObject);
             var catAnchors = new[] { level.Find("Anchors/Roof/Cat_0"), level.Find("Anchors/Roof/Cat_1") };
             if (catAnchors[0] == null) Debug.LogWarning("[Mission] Anchors/Roof/Cat_0 not found — no cat");
             var npcRoot = level.Find("Anchors/Npc");
@@ -105,13 +107,12 @@ namespace FireDemo.EditorTools
             {
                 so.FindProperty("_config").objectReferenceValue = config;
                 so.FindProperty("_context").objectReferenceValue = ctx.Context;
-                so.FindProperty("_fire").objectReferenceValue = game.GetComponent<FireSystem>();
+                so.FindProperty("_fireGroups").objectReferenceValue = game.GetComponent<FireGroupSystem>();
                 so.FindProperty("_cutscenes").objectReferenceValue = player;
                 so.FindProperty("_catPrefab").objectReferenceValue = catPrefab.GetComponent<NetworkObject>();
                 SetArray(so.FindProperty("_catAnchors"), catAnchors);
                 so.FindProperty("_ambulancePoint").objectReferenceValue = level.Find(StreetLevelBuilder.AmbulancePointPath);
                 so.FindProperty("_footprint").rectValue = Footprint(level, config.RoofFloor);
-                SetArray(so.FindProperty("_rubble"), rubble);
                 so.FindProperty("_npcTotal").intValue = npcTotal;
                 so.FindProperty("_endingCutscene").stringValue = EndingCutscene;
             });
@@ -164,6 +165,11 @@ namespace FireDemo.EditorTools
             }
 
             PropPrefabBuilder.AddPickup(root, interaction, "injured cat", canStow: false);
+            // Кота беруть лише на E: без «нести на ЛКМ» (і кидка з ним), тримається міцно.
+            Object.DestroyImmediate(root.GetComponent<CarryableBody>());
+            var pickupSo = new SerializedObject(root.GetComponent<PickupItem>());
+            pickupSo.FindProperty("_keepInHands").boolValue = true;
+            pickupSo.ApplyModifiedPropertiesWithoutUndo();
             var cat = root.AddComponent<MissionCat>();
             Set(cat, so =>
             {
@@ -180,64 +186,7 @@ namespace FireDemo.EditorTools
             }
         }
 
-        // ---------- Завали знищених поверхів ----------
-
-        /// <summary>
-        /// Купи уламків на дверях сходів униз (<c>Anchors/Floor{n}/Leave</c>) поверхів 2..дах: після удару шахеда
-        /// назад нагору не піти. Спершу вимкнені — вмикає <see cref="MissionDirector"/> локально.
-        /// </summary>
-        static GameObject[] BuildRubble(Transform level, int roofFloor)
-        {
-            var old = level.Find("MissionRubble");
-            if (old != null) Object.DestroyImmediate(old.gameObject);
-            var group = new GameObject("MissionRubble").transform;
-            group.SetParent(level, false);
-
-            var concrete = HumanModelBuilder.Lit("Mission_Rubble", new Color(0.36f, 0.34f, 0.32f));
-            var charred = HumanModelBuilder.Lit("Mission_RubbleCharred", new Color(0.12f, 0.1f, 0.09f));
-            var result = new GameObject[roofFloor + 1];
-            var random = new System.Random(5);
-            for (int floor = 2; floor <= roofFloor; floor++)
-            {
-                var anchor = level.Find($"Anchors/Floor{floor}/Leave");
-                if (anchor == null) continue;
-                var pile = new GameObject($"Rubble_F{floor}").transform;
-                pile.SetParent(group, false);
-                pile.SetPositionAndRotation(anchor.position, Quaternion.LookRotation(Flat(anchor.forward), Vector3.up));
-                // Брила, що закриває прохід, і кілька уламків довкола.
-                Block(pile, "Main", new Vector3(0f, 0.9f, 0f), new Vector3(2.6f, 1.8f, 1.4f), new Vector3(0f, 8f, 4f), concrete, true);
-                for (int i = 0; i < 6; i++)
-                {
-                    var p = new Vector3((float)random.NextDouble() * 3f - 1.5f, 0.2f + (float)random.NextDouble() * 1.6f, (float)random.NextDouble() * 1.6f - 0.8f);
-                    var s = new Vector3(0.4f + (float)random.NextDouble() * 0.8f, 0.3f + (float)random.NextDouble() * 0.5f, 0.4f + (float)random.NextDouble() * 0.7f);
-                    var e = new Vector3((float)random.NextDouble() * 60f, (float)random.NextDouble() * 180f, (float)random.NextDouble() * 60f);
-                    Block(pile, $"Chunk_{i}", p, s, e, i % 2 == 0 ? charred : concrete, false);
-                }
-                pile.gameObject.SetActive(false);
-                result[floor] = pile.gameObject;
-            }
-            return result;
-        }
-
-        static Vector3 Flat(Vector3 v)
-        {
-            v.y = 0f;
-            return v.sqrMagnitude > 1e-4f ? v.normalized : Vector3.forward;
-        }
-
-        static void Block(Transform parent, string name, Vector3 local, Vector3 size, Vector3 euler, Material material, bool collider)
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = name;
-            if (!collider) Object.DestroyImmediate(go.GetComponent<Collider>());
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = local;
-            go.transform.localRotation = Quaternion.Euler(euler);
-            go.transform.localScale = size;
-            go.GetComponent<MeshRenderer>().sharedMaterial = material;
-        }
-
-        // ---------- Удар шахеда ----------
+        // ---------- Удар ракети й знесення поверхів ----------
 
         static void BuildStrikeVisual(MissionDirector director, GameContext context)
         {
@@ -245,38 +194,27 @@ namespace FireDemo.EditorTools
             if (old != null) Object.DestroyImmediate(old);
             var root = new GameObject("MissionStrike");
 
-            // Шахед: тіло, дельта-крило, кілі (ніс — +z).
-            var hull = HumanModelBuilder.Lit("Mission_ShahedHull", new Color(0.28f, 0.29f, 0.27f), 0.3f);
-            var dark = HumanModelBuilder.Lit("Mission_ShahedDark", new Color(0.1f, 0.1f, 0.11f));
-            var drone = new GameObject("Shahed").transform;
-            drone.SetParent(root.transform, false);
-            Part(drone, PrimitiveType.Cylinder, new Vector3(0f, 0f, 0f), new Vector3(0.45f, 1.6f, 0.45f), new Vector3(90f, 0f, 0f), hull);
-            Part(drone, PrimitiveType.Sphere, new Vector3(0f, 0f, 1.55f), new Vector3(0.45f, 0.45f, 0.7f), Vector3.zero, hull);
-            Part(drone, PrimitiveType.Cube, new Vector3(0f, 0f, -0.4f), new Vector3(2.5f, 0.06f, 1.2f), new Vector3(0f, 45f, 0f), hull);
-            Part(drone, PrimitiveType.Cube, new Vector3(1.05f, 0.25f, -0.95f), new Vector3(0.05f, 0.5f, 0.45f), Vector3.zero, dark);
-            Part(drone, PrimitiveType.Cube, new Vector3(-1.05f, 0.25f, -0.95f), new Vector3(0.05f, 0.5f, 0.45f), Vector3.zero, dark);
-            Part(drone, PrimitiveType.Cylinder, new Vector3(0f, 0f, -1.65f), new Vector3(0.5f, 0.03f, 0.5f), new Vector3(90f, 0f, 0f), dark);
+            // Ракета (ніс — +z) зі слідом вогню й диму; спільна модель зі ScenarioBuilder.
+            var drone = ScenarioBuilder.BuildMissileModel(root.transform, "Missile");
+            drone.localScale = Vector3.one * 0.6f;
+            // Видно лише в польоті (вмикає StrikeVisual) — у сцені не лежить посеред вулиці.
+            foreach (var r in drone.GetComponentsInChildren<MeshRenderer>(true)) r.enabled = false;
 
-            // Пухирі вибуху: unlit-сфери, колір — через MaterialPropertyBlock.
-            var puffMaterial = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/Mission_Blast.mat");
-            if (puffMaterial == null)
+            // Вибух — той самий мультяшний гриб, що й у шахеда (BlastAnimator у зовнішньому режимі), менший.
+            var blastGo = new GameObject("BlastAnimation");
+            blastGo.transform.SetParent(root.transform, false);
+            var blast = blastGo.AddComponent<FireDemo.Scenario.BlastAnimator>();
+            Set(blast, so =>
             {
-                puffMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = new Color(1f, 0.6f, 0.15f) };
-                AssetDatabase.CreateAsset(puffMaterial, Root + "/Materials/Mission_Blast.mat");
-            }
-            var puffs = new List<MeshRenderer>();
-            for (int i = 0; i < 14; i++)
-            {
-                var puff = new GameObject($"Puff_{i}", typeof(MeshFilter), typeof(MeshRenderer));
-                puff.transform.SetParent(root.transform, false);
-                puff.GetComponent<MeshFilter>().sharedMesh = HumanModelBuilder.Sphere;
-                var r = puff.GetComponent<MeshRenderer>();
-                r.sharedMaterial = puffMaterial;
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                r.receiveShadows = false;
-                r.enabled = false;
-                puffs.Add(r);
-            }
+                so.FindProperty("_external").boolValue = true;
+                so.FindProperty("_config").objectReferenceValue =
+                    AssetDatabase.LoadAssetAtPath<FireDemo.Scenario.ScenarioConfig>(Root + "/Settings/ScenarioConfig.asset");
+                so.FindProperty("_scale").floatValue = 1.6f; // ракети спуску — у рази більші за вибух шахеда
+                so.FindProperty("_smokeMaterial").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(Root + "/VFX/FireSmoke.mat");
+                so.FindProperty("_puffMaterial").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(Root + "/VFX/BlastPuff.mat");
+                so.FindProperty("_outlineMaterial").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(Root + "/VFX/BlastOutline.mat");
+                so.FindProperty("_ringMaterial").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(Root + "/VFX/BlastRing.mat");
+            });
 
             var lightGo = new GameObject("Flash");
             lightGo.transform.SetParent(root.transform, false);
@@ -292,23 +230,43 @@ namespace FireDemo.EditorTools
             {
                 so.FindProperty("_director").objectReferenceValue = director;
                 so.FindProperty("_context").objectReferenceValue = context;
-                so.FindProperty("_drone").objectReferenceValue = drone;
-                SetArray(so.FindProperty("_puffs"), puffs.ToArray());
+                so.FindProperty("_missile").objectReferenceValue = drone;
+                SetArray(so.FindProperty("_puffs"), new MeshRenderer[0]);
+                so.FindProperty("_blast").objectReferenceValue = blast;
                 so.FindProperty("_flash").objectReferenceValue = flash;
             });
+            BuildFloorRemoval(root.transform, director);
         }
 
-        static void Part(Transform parent, PrimitiveType type, Vector3 local, Vector3 scale, Vector3 euler, Material material)
+        /// <summary>Знесення поверхів після ракети: пил (щільний, сірий) і марево (довгий світлий серпанок).</summary>
+        static void BuildFloorRemoval(Transform root, MissionDirector director)
         {
-            var go = GameObject.CreatePrimitive(type);
-            Object.DestroyImmediate(go.GetComponent<Collider>());
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = local;
-            go.transform.localRotation = Quaternion.Euler(euler);
-            go.transform.localScale = scale;
-            var r = go.GetComponent<MeshRenderer>();
-            r.sharedMaterial = material;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var go = new GameObject("FloorRemoval");
+            go.transform.SetParent(root, false);
+            var smoke = AssetDatabase.LoadAssetAtPath<Material>(Root + "/VFX/FireSmoke.mat");
+
+            var dust = ScenarioBuilder.System(go.transform, "Dust", smoke, loop: false);
+            ScenarioBuilder.Configure(dust, lifetime: (4f, 7f), speed: (0.5f, 3f), size: (4f, 8f), max: 160,
+                color: (new Color(0.55f, 0.52f, 0.48f, 0.9f), new Color(0.38f, 0.36f, 0.34f, 0.85f)), gravity: -0.03f);
+            ScenarioBuilder.Grow(dust, 0.7f, 2.2f);
+            var dustShape = dust.shape;
+            dustShape.shapeType = ParticleSystemShapeType.Box;
+
+            var haze = ScenarioBuilder.System(go.transform, "Haze", smoke, loop: false);
+            ScenarioBuilder.Configure(haze, lifetime: (10f, 15f), speed: (0.1f, 0.5f), size: (7f, 12f), max: 60,
+                color: (new Color(0.78f, 0.74f, 0.68f, 0.35f), new Color(0.65f, 0.62f, 0.58f, 0.3f)), gravity: -0.01f);
+            ScenarioBuilder.Grow(haze, 0.8f, 1.6f);
+            var hazeShape = haze.shape;
+            hazeShape.shapeType = ParticleSystemShapeType.Box;
+
+            var removal = go.AddComponent<FloorRemoval>();
+            Set(removal, so =>
+            {
+                so.FindProperty("_director").objectReferenceValue = director;
+                so.FindProperty("_dust").objectReferenceValue = dust;
+                so.FindProperty("_haze").objectReferenceValue = haze;
+                SetArray(so.FindProperty("_keep"), new[] { root });
+            });
         }
 
         // ---------- UI ----------
@@ -338,15 +296,17 @@ namespace FireDemo.EditorTools
             var objectiveRoot = Rect(root, "Objective");
             objectiveRoot.anchorMin = objectiveRoot.anchorMax = objectiveRoot.pivot = new Vector2(0f, 1f);
             objectiveRoot.anchoredPosition = new Vector2(24f, -60f);
-            objectiveRoot.sizeDelta = new Vector2(720f, 110f);
+            // Лише лічильник урятованих (текст цілі прибрано) — компактна плашка.
+            objectiveRoot.sizeDelta = new Vector2(330f, 46f);
             var objectiveBack = objectiveRoot.gameObject.AddComponent<Image>();
             objectiveBack.color = new Color(0f, 0f, 0f, 0.35f);
             objectiveBack.raycastTarget = false;
             var objective = Label(objectiveRoot, "Text", 30, TextAnchor.UpperLeft, new Color(1f, 0.92f, 0.6f));
             Stretch(objective.rectTransform, 14f, 10f);
             objective.rectTransform.offsetMin = new Vector2(16f, 40f);
-            var rescued = Label(objectiveRoot, "Rescued", 24, TextAnchor.LowerLeft, Color.white);
-            Stretch(rescued.rectTransform, 16f, 10f);
+            objective.gameObject.SetActive(false);
+            var rescued = Label(objectiveRoot, "Rescued", 24, TextAnchor.MiddleLeft, Color.white);
+            Stretch(rescued.rectTransform, 16f, 6f);
 
             // ---- Таймер (вгорі по центру) ----
             var timerRoot = Rect(root, "Timer");

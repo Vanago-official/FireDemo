@@ -3,27 +3,29 @@ using UnityEngine;
 namespace FireDemo.Scenario
 {
     /// <summary>
-    /// Налаштування вступу раунду: натовп, балістична ракета, вибух-«гриб», ударна хвиля, реакція гравців,
+    /// Налаштування вступу раунду: натовп, шахед, вибух-«гриб», ударна хвиля, реакція гравців, рація,
     /// катсцена (повтор, приїзд машин, люди вибігають з будинку), повернення керування.
     /// </summary>
     [CreateAssetMenu(fileName = "ScenarioConfig", menuName = "FireDemo/Scenario Config")]
     public sealed class ScenarioConfig : ScriptableObject
     {
         /// <summary>Версія значень за замовчуванням. Ассет зі старішою версією білдер скидає до нових типових значень.</summary>
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
         [HideInInspector] public int Version = CurrentVersion;
 
         [Header("Вибух")]
-        [Tooltip("Через скільки секунд після старту раунду ракета влучає в будинок.")]
+        [Tooltip("Через скільки секунд після старту раунду шахед влучає в будинок.")]
         [Min(0f)] public float ExplosionDelay = 11.5f;
         [Tooltip("Сила тремтіння камери гравця одразу після вибуху (0..1).")]
         [Range(0f, 1f)] public float ExplosionShake = 1f;
         [Tooltip("Швидкість згасання тремтіння, 1/с.")]
         [Min(0.1f)] public float ShakeFade = 1.2f;
 
-        [Header("Балістична ракета")]
-        [Tooltip("За скільки секунд до вибуху лунає свист і ракета починає видимий політ.")]
-        [Min(0f)] public float ApproachDuration = 1.5f;
+        [Header("Підліт")]
+        [Tooltip("За скільки секунд до вибуху чути гудіння і шахед починає видимий підліт.")]
+        [Min(0f)] public float ApproachDuration = 6f;
+
+        [Header("Балістична ракета (BallisticMissile; у вступі не використовується)")]
         [Tooltip("Старт ракети відносно точки влучання, м: (уздовж фасаду, угору, назовні від стіни).")]
         public Vector3 MissileStart = new(70f, 420f, 60f);
         [Tooltip("Контрольна точка кривої (робить траєкторію трохи дугою), м — у тій самій рамці.")]
@@ -36,8 +38,8 @@ namespace FireDemo.Scenario
         public Vector2 WhistleVolume = new(0.25f, 1f);
 
         [Header("Натовп")]
-        [Tooltip("За скільки секунд до вибуху натовп помічає ракету: розвертається, кричить і тікає.")]
-        [Min(0f)] public float CrowdAlertLead = 3.5f;
+        [Tooltip("Через скільки секунд після вибуху натовп завмирає, кричить і тікає (підльоту не помічає).")]
+        [Min(0f)] public float CrowdAlertLead = 0.15f;
         [Tooltip("Скільки людина стоїть, задерши голову, перед тим як тікати, с (мін, макс).")]
         public Vector2 CrowdFreeze = new(0.5f, 1.1f);
         [Tooltip("Швидкість прогулянки, м/с (мін, макс).")]
@@ -65,12 +67,13 @@ namespace FireDemo.Scenario
         [Tooltip("Швидкість хвилі по землі, м/с (дальніх збиває пізніше).")]
         [Min(1f)] public float KnockWaveSpeed = 70f;
 
-        [Header("Шахед (для атак на дах; у вступі — ракета)")]
+        [Header("Шахед вступу")]
         [Tooltip("Траєкторія — крива Безьє в площині «назовні від вікна / вгору» відносно точки вибуху, м. " +
             "Старт далеко за спинами гравців, дві контрольні точки, фініш — у вікні.")]
-        public Vector2 FlightStart = new(430f, 48f);
-        public Vector2 FlightControlA = new(170f, 50f);
-        public Vector2 FlightControlB = new(55f, 34f);
+        // Крутий кінець: будинки навпроти — до 33 м, шахед пікірує з-над їхніх дахів.
+        public Vector2 FlightStart = new(430f, 95f);
+        public Vector2 FlightControlA = new(150f, 95f);
+        public Vector2 FlightControlB = new(20f, 62f);
         [Tooltip("Наскільки вглиб за точку вибуху (у квартиру) влітає шахед, м.")]
         [Min(0f)] public float FlightEndDepth = 1.5f;
         [Tooltip("Розгін у пікіруванні: 1 — рівна швидкість, більше — повільніше на початку, швидше в кінці.")]
@@ -164,8 +167,10 @@ namespace FireDemo.Scenario
         [Min(0.05f)] public float ShockwaveDuration = 0.7f;
 
         [Header("Вибиті вікна")]
-        [Tooltip("Вікна фасаду поверхів 1–2 ближче за цю відстань уздовж фасаду від влучання вибиває хвилею, м.")]
-        [Min(0f)] public float WindowBreakRadius = 15f;
+        [Tooltip("Вікна фасаду ближче за цю відстань уздовж фасаду від влучання вибиває хвилею, м.")]
+        [Min(0f)] public float WindowBreakRadius = 20f;
+        [Tooltip("Вибиває вікна поверхів від 1-го до цього включно.")]
+        [Min(1)] public int WindowBreakMaxFloor = 4;
         [Tooltip("Кожне N-те вікно в зоні вціліє (0 — вибити всі). «Більшість», а не всі.")]
         [Min(0)] public int WindowSurviveEvery = 5;
         [Tooltip("Швидкість хвилі, що б'є вікна, м/с (дальші б'ються пізніше).")]
@@ -197,6 +202,10 @@ namespace FireDemo.Scenario
         [Tooltip("Гучність писку у вухах.")]
         [Range(0f, 1f)] public float EarRingVolume = 0.35f;
 
+        [Header("Рація")]
+        [Tooltip("Через скільки секунд після кінця вступу (повернення керування) оператор каже, що сталося.")]
+        [Min(0f)] public float RadioDelay = 1.5f;
+
         [Header("Реакція")]
         [Tooltip("Скільки після вибуху гравці лежать/стоять без керування до катсцени, с.")]
         [Min(0f)] public float ReactionDuration = 2f;
@@ -212,10 +221,10 @@ namespace FireDemo.Scenario
         public int ReplayShot = 0;
         [Tooltip("Швидкість частинок під час повтору вибуху (1 — звичайна).")]
         [Range(0.05f, 1f)] public float ReplaySpeed = 0.3f;
-        [Tooltip("Частка кадру-повтору, за яку ракета сповільнено долітає до будинку (далі — вибух).")]
-        [Range(0f, 0.9f)] public float ReplayLead = 0.25f;
+        [Tooltip("Частка кадру-повтору, за яку шахед сповільнено долітає до будинку (далі — вибух).")]
+        [Range(0f, 0.9f)] public float ReplayLead = 0.4f;
         [Tooltip("Яку частку траєкторії (останню) показує повтор.")]
-        [Range(0.01f, 0.5f)] public float ReplayFlightSpan = 0.08f;
+        [Range(0.01f, 0.5f)] public float ReplayFlightSpan = 0.06f;
         [Tooltip("Камера повертається з останнього кадру в голову гравця, с.")]
         [Min(0.1f)] public float ReturnDuration = 1.2f;
 

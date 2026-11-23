@@ -33,12 +33,12 @@ namespace FireDemo.Tests.Scenario
         }
 
         [Test]
-        public void Timeline_WhistleAt10s_ImpactAfter_WithDefaults()
+        public void Timeline_ShahedApproachAt5_5s_CrowdReactsAfterBlast_WithDefaults()
         {
             var c = ScriptableObject.CreateInstance<ScenarioConfig>();
             var t = ScenarioTimeline.FromConfig(c);
-            Assert.AreEqual(10f, t.ApproachStart, 1e-4f, "Свист і ракета — на 10-й секунді");
-            Assert.AreEqual(8f, t.ExplosionTime - c.CrowdAlertLead, 1e-4f, "Натовп помічає — на 8-й секунді");
+            Assert.AreEqual(5.5f, t.ApproachStart, 1e-4f, "Гудіння й підліт шахеда — на 5.5-й секунді (за 6 с до вибуху)");
+            Assert.Greater(t.ExplosionTime + c.CrowdAlertLead, t.ExplosionTime, "Натовп реагує лише після вибуху");
             Assert.Greater(t.CutsceneEnd, t.ExplosionTime + c.RunOutDelay, "Люди вибігають ще в катсцені");
             Object.DestroyImmediate(c);
         }

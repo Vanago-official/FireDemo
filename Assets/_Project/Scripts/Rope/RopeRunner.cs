@@ -12,6 +12,9 @@ namespace FireDemo.Rope
     /// </summary>
     public sealed class RopeRunner : IRopeCollision, IDisposable
     {
+        /// <summary>Колайдери, менші за це (півгабарит, м), мотузка не помічає.</summary>
+        const float SmallColliderExtent = 0.15f;
+
         // Проба для Physics.ComputePenetration: увімкнений тригер далеко за межами рівня
         // (вимкнений колайдер ComputePenetration не рахує). Не рухається — статичний тригер нічого не коштує.
         static readonly Vector3 ProbeParking = new(0f, -10000f, 0f);
@@ -44,6 +47,25 @@ namespace FireDemo.Rope
 
         public RopeSimulation Simulation => _simulation;
 
+        /// <summary>
+        /// Колайдери, менші за це (найбільша піврозмірність, м), мотузка не бачить. За замовчуванням — лише дрібнота;
+        /// рукаву більше: лавки, урни, бордюри не тримають його.
+        /// </summary>
+        public float IgnoreExtentBelow
+        {
+            get => _ignoreExtentBelow;
+            set
+            {
+                if (Mathf.Approximately(_ignoreExtentBelow, value)) return;
+                _ignoreExtentBelow = value;
+                _ignoredCache.Clear();
+            }
+        }
+        float _ignoreExtentBelow = SmallColliderExtent;
+
+        /// <summary>Перекриває <see cref="RopeConfig.SelfCollision"/> (null — як у конфігу).</summary>
+        public bool? SelfCollisionOverride { get; set; }
+
         /// <summary>Якщо задано — гравець може тримати мотузку в будь-якій точці (<see cref="RopeHandle"/>).</summary>
         public RopeHandle Handle { get; set; }
 
@@ -63,6 +85,7 @@ namespace FireDemo.Rope
             var settings = _config.ToSettings();
             settings.Radius = _radius;
             settings.Stiffness = _stiffness;
+            if (SelfCollisionOverride.HasValue) settings.SelfCollision = SelfCollisionOverride.Value;
             if (Handle != null && Handle.TryGetPin(out int pin, out var hand)) _simulation.SetPin(pin, hand);
             else _simulation.ClearPin();
             _simulation.Step(a, b, length, count, dt, settings, this);
@@ -168,6 +191,15 @@ namespace FireDemo.Rope
         {
             if (_ignoredCache.TryGetValue(c, out bool ignored)) return ignored;
             ignored = c is CharacterController || c.GetComponentInParent<Player.PlayerPhysicsBody>() != null;
+            // Вільні фізичні предмети (стільці, уламки, пляшки) і дрібнота мотузку не тримають — інакше рукав
+            // чіпляється за все підряд. Тримають лише стіни, кути, меблі, стовпи (статичне й кінематичне).
+            if (!ignored)
+            {
+                var body = c.attachedRigidbody;
+                var extents = c.bounds.extents;
+                ignored = (body != null && !body.isKinematic) ||
+                          Mathf.Max(extents.x, Mathf.Max(extents.y, extents.z)) < _ignoreExtentBelow;
+            }
             if (!ignored)
             {
                 foreach (var root in _ignoreRoots)

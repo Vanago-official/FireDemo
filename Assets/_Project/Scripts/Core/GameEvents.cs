@@ -17,7 +17,11 @@ namespace FireDemo.Core
         /// <summary>[Server] Раунд почався (Lobby → Playing): фічі ставлять стартові умови (вогонь тощо).</summary>
         public static event Action RoundStarted;
 
+        /// <summary>[Server] Пожежна й швидка доїхали у вступі (або вступ пропущено): спорядження біля них з'являється.</summary>
+        public static event Action VehiclesArrived;
+
         public static void RaiseRoundReset() => RoundReset?.Invoke();
+        public static void RaiseVehiclesArrived() => VehiclesArrived?.Invoke();
         public static void RaiseRoundStarted() => RoundStarted?.Invoke();
     }
 }

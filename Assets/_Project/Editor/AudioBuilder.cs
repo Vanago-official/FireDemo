@@ -122,6 +122,9 @@ namespace FireDemo.EditorTools
             [SoundId.TimerTick] = new Spec("timer_tick", 0.5f, 0.02f, spatial: 0f, cooldown: 0.3f, priority: 20),
             [SoundId.GameOverStinger] = new Spec("game_over_stinger", 0.9f, 0f, spatial: 0f, cooldown: 1f, priority: 5),
             [SoundId.CatMeow] = new Spec("cat_meow", 0.8f, 0.1f, maxDistance: 25f, cooldown: 1.5f, priority: 60),
+            // Вибух ракети спуску: гучно й далеко (вступний вибух шахеда — окреме джерело ExplosionFlash).
+            [SoundId.Explosion] = new Spec("explosion", 1f, 0.08f, spatial: 0.35f, maxDistance: 400f, cooldown: 0.3f, priority: 2),
+            [SoundId.MissileWhistle] = new Spec("missile_whistle", 1f, 0.04f, spatial: 0f, cooldown: 0.5f, priority: 3),
 
             // Голоси (tools/audio/voices.py, Piper). Рація — 2D, без розкиду тону.
             [SoundId.VoiceCrowdOmg] = new Spec("voice_crowd_omg", 1f, 0.06f, maxDistance: 70f, cooldown: 0.2f, priority: 15),

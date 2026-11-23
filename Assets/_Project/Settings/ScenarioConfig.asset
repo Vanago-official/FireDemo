@@ -12,15 +12,32 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0680330dffae202b0bd5ff02cb780155, type: 3}
   m_Name: ScenarioConfig
   m_EditorClassIdentifier: FireDemo::FireDemo.Scenario.ScenarioConfig
+  Version: 3
   ExplosionDelay: 10
-  IgniteCount: 5
-  IgniteRadius: 2.5
   ExplosionShake: 1
   ShakeFade: 1.5
   ApproachDuration: 4.5
-  FlightStart: {x: 430, y: 48}
-  FlightControlA: {x: 170, y: 50}
-  FlightControlB: {x: 55, y: 34}
+  MissileStart: {x: 70, y: 420, z: 60}
+  MissileControl: {x: 25, y: 160, z: 30}
+  MissileEndDepth: 2
+  MissileAcceleration: 1.35
+  WhistleVolume: {x: 0.25, y: 1}
+  CrowdAlertLead: 0.15
+  CrowdFreeze: {x: 0.5, y: 1.1}
+  CrowdWalkSpeed: {x: 1.1, y: 1.6}
+  CrowdRunSpeed: {x: 5.5, y: 7.5}
+  CrowdFleeDistance: 48
+  CrowdMurmurVolume: 0.55
+  RunOutDelay: 11
+  RunOutInterval: 0.55
+  RunOutDistance: 9
+  KnockRadius: 34
+  KnockImpulse: {x: 16, y: 6}
+  KnockSeconds: 2.2
+  KnockWaveSpeed: 70
+  FlightStart: {x: 430, y: 95}
+  FlightControlA: {x: 150, y: 95}
+  FlightControlB: {x: 20, y: 62}
   FlightEndDepth: 1.5
   FlightAcceleration: 1.7
   DiveLead: 0.75
@@ -66,6 +83,10 @@ MonoBehaviour:
   StreetTintDuration: 5
   ScreenFlashColor: {r: 1, g: 0.85, b: 0.55, a: 0.9}
   ScreenGlowColor: {r: 1, g: 0.3, b: 0.05, a: 0.3}
+  MushroomHeight: 13
+  MushroomRiseTime: 2.2
+  MushroomCapRadius: 5
+  MushroomOutset: 3
   FireballSize: 5
   FireballSpread: 3.5
   FireballRise: 5
@@ -121,7 +142,9 @@ MonoBehaviour:
   CapColor: {r: 0.17, g: 0.15, b: 0.15, a: 1}
   ShockwaveRadius: 16
   ShockwaveDuration: 0.5
-  WindowBreakRadius: 4.6
+  WindowBreakRadius: 16
+  WindowBreakMaxFloor: 4
+  WindowSurviveEvery: 5
   WindowBreakWaveSpeed: 40
   WindowBreakPush: 6
   ChunkOutwardSpeed: {x: 5, y: 10}
@@ -134,6 +157,7 @@ MonoBehaviour:
   DeafCutoff: 450
   DeafDuration: 4.5
   EarRingVolume: 0.35
+  RadioDelay: 1.5
   ReactionDuration: 1.6
   ShotDurations:
   - 6
@@ -143,8 +167,8 @@ MonoBehaviour:
   BarrierShot: 2
   ReplayShot: 0
   ReplaySpeed: 0.3
-  ReplayLead: 0.3
-  ReplayFlightSpan: 0.12
+  ReplayLead: 0.4
+  ReplayFlightSpan: 0.06
   ReturnDuration: 1.2
   VehicleTravel: 90
   ArrivalLags:

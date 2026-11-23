@@ -91,5 +91,24 @@ namespace FireDemo.Tests.Axe
                 Assert.Greater(Vector3.Dot((a + b + c) / 3f, normals[triangles[t]]), 0f);
             }
         }
+
+        [Test]
+        public void Triangulate_OnlyTriangles_AreaKept()
+        {
+            var random = new System.Random(7);
+            var cells = FractureMath.Radial(new Vector2(1.2f, 1.6f), new Vector2(0.1f, -0.2f), 7, 3, random);
+            float before = 0f;
+            foreach (var c in cells) before += Mathf.Abs(FractureMath.Area(c));
+            var tris = FractureMath.Triangulate(cells, random);
+            float after = 0f;
+            foreach (var t in tris)
+            {
+                Assert.AreEqual(3, t.Length);
+                Assert.Greater(FractureMath.Area(t), 0f, "трикутник проти годинникової стрілки");
+                after += FractureMath.Area(t);
+            }
+            Assert.Greater(tris.Count, cells.Count);
+            Assert.AreEqual(before, after, 1e-3f);
+        }
     }
 }

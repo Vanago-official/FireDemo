@@ -49,7 +49,7 @@ GameObject:
   - component: {fileID: 764754179488002214}
   - component: {fileID: 855068990387777941}
   - component: {fileID: 1639787728860988409}
-  - component: {fileID: 6934510445038282305}
+  - component: {fileID: 3397893961391996837}
   m_Layer: 0
   m_Name: kitchenFridgeLarge
   m_TagString: Untagged
@@ -85,7 +85,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 868806199
+  GlobalObjectIdHash: 3386775877
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -253,7 +253,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _config: {fileID: 11400000, guid: 5728235b5908a5d1aa1ada22b2f8df28, type: 2}
   _displayName: kitchen fridge large
---- !u!114 &6934510445038282305
+--- !u!114 &3397893961391996837
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

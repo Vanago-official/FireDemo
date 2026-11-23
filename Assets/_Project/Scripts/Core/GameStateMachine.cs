@@ -58,6 +58,16 @@ namespace FireDemo.Core
         }
 
         /// <summary>
+        /// Почати раунд заново з будь-якого стану (поразка в місії): стан — гра, підсумку немає, час — новий.
+        /// </summary>
+        public void Restart(double now)
+        {
+            State = GameState.Playing;
+            Outcome = RoundOutcome.None;
+            StateEndTime = now + _roundDuration;
+        }
+
+        /// <summary>
         /// Посунути кінець раунду на <paramref name="seconds"/> (від'ємне — раніше). Лише під час гри.
         /// Напр., вступна катсцена не з'їдає час раунду.
         /// </summary>

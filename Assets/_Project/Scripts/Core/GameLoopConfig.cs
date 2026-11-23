@@ -11,5 +11,8 @@ namespace FireDemo.Core
 
         [Tooltip("Скільки показувати результати перед поверненням у лобі, с.")]
         [Min(1f)] public float ResultsDuration = 10f;
+
+        [Tooltip("Після поразки (не перемоги) раунд починається знову сам, а не зависає в лобі.")]
+        public bool RestartAfterDefeat = true;
     }
 }

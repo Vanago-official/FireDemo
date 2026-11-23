@@ -18,6 +18,7 @@ namespace FireDemo.Building
     {
         [SerializeField] BuildingConfig _config;
         [SerializeField, Min(1)] int _floor = 3;
+        [Tooltip("Катсцена обвалу (CutsceneDef id). Вимкнено (BuildingConfig.CollapseCutscene) — гравець бачить обвал сам.")]
         [SerializeField] string _cutsceneId = "collapse_f3";
         [Tooltip("Кути тригера (де гравець викликає обвал).")]
         [SerializeField] Transform _triggerMin, _triggerMax;
@@ -28,10 +29,17 @@ namespace FireDemo.Building
         [SerializeField] Collider _blocker;
         [Tooltip("Кооп: балку треба тримати, щоб рубати завал.")]
         [SerializeField] SaggingBeam _beam;
+        [Tooltip("Пил від обвалу (Box shape, World space) — сплеск на початку й коли уламки лягають.")]
+        [SerializeField] ParticleSystem _dust;
+        [Tooltip("Марево — повільний серпанок, що довго висить у коридорі.")]
+        [SerializeField] ParticleSystem _haze;
+        [SerializeField, Min(1)] int _dustBurst = 45;
+        [SerializeField, Min(1)] int _hazeBurst = 18;
 
         readonly NetworkVariable<double> _collapsedAt = new(-1.0);
         readonly List<PlayerHealth> _players = new();
         bool _knocked;
+        bool _landed;
         float _nextDeniedHint;
 
         public bool Collapsed => _collapsedAt.Value >= 0.0;
@@ -63,7 +71,32 @@ namespace FireDemo.Building
 
         void HandleCollapsedChanged(double previous, double current)
         {
-            if (current >= 0.0 && previous < 0.0) this.PlaySound(SoundId.CeilingCollapse, Center);
+            _landed = false;
+            if (current < 0.0 || previous >= 0.0) return;
+            // Тріск балок і перший пил зі стелі — одразу; удар об підлогу — коли уламки ляжуть (LocalLanding).
+            this.PlaySound(SoundId.BeamCreak, Center + Vector3.up * 2f);
+            this.PlaySound(SoundId.CeilingCollapse, Center);
+            Emit(_dust, Center + Vector3.up * 2.2f, _dustBurst / 2);
+        }
+
+        // [Усі машини] Уламки лягли: гуркіт, пил по підлозі й марево, що лишається висіти.
+        void LocalLanding()
+        {
+            if (_landed || !Collapsed || SinceCollapse < FallSeconds) return;
+            _landed = true;
+            // Підключився пізніше — обвал давно відгримів.
+            if (SinceCollapse > FallSeconds + 2f) return;
+            this.PlaySound(SoundId.RubbleImpact, Center);
+            this.PlaySound(SoundId.WoodBreak, Center + Vector3.up * 0.5f);
+            Emit(_dust, Center + Vector3.up * 0.6f, _dustBurst);
+            Emit(_haze, Center + Vector3.up * 1.2f, _hazeBurst);
+        }
+
+        void Emit(ParticleSystem ps, Vector3 position, int count)
+        {
+            if (ps == null) return;
+            ps.transform.position = position;
+            ps.Emit(count);
         }
 
         Vector3 Center => _rubbleMin != null && _rubbleMax != null
@@ -74,6 +107,7 @@ namespace FireDemo.Building
         {
             if (!IsSpawned) return;
             UpdateBlocker();
+            LocalLanding();
             if (!IsServer) return;
             if (!Collapsed) WatchTrigger();
             else if (!_knocked && SinceCollapse >= FallSeconds * 0.6f) KnockPlayersUnder();
@@ -115,7 +149,8 @@ namespace FireDemo.Building
             Debug.Log($"[Building] Ceiling collapsed on floor {_floor} (player {byClient})");
             MissionEvents.RaiseCeilingCollapsed(_floor);
             var ctx = BuildingNet.Context(this);
-            if (ctx != null && ctx.Cutscenes != null && !string.IsNullOrEmpty(_cutsceneId)) ctx.Cutscenes.PlayServer(_cutsceneId);
+            if (_config.CollapseCutscene && ctx != null && ctx.Cutscenes != null && !string.IsNullOrEmpty(_cutsceneId))
+                ctx.Cutscenes.PlayServer(_cutsceneId);
         }
 
         // [Server] Хто стояв під обвалом — відлітає вздовж коридору від центру завалу.
@@ -139,7 +174,8 @@ namespace FireDemo.Building
         public bool AllowRubbleHit(Vector3 point)
         {
             if (!IsServer) return false;
-            if (!Collapsed || SinceCollapse < FallSeconds) return false;
+            // Дошки ще в стелі — до них не дістати; щойно впали, рубати можна (без очікування).
+            if (!Collapsed) return false;
             bool coop = BuildingNet.IsCoop(this);
             if (BuildingRules.RubbleHittable(coop, _beam != null && _beam.IsHeld)) return true;
             if (Time.time >= _nextDeniedHint)

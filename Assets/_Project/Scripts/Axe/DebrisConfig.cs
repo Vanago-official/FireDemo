@@ -23,5 +23,16 @@ namespace FireDemo.Axe
 
         [Tooltip("Випадкове обертання, рад/с.")]
         [Min(0f)] public float RandomSpin = 3f;
+
+        [Header("Скло")]
+        [Tooltip("Скільки великих шматків скла (мережевих, їх можна підняти) лишає розбита шибка.")]
+        [Range(0, 6)] public int GlassShardCount = 3;
+        [Tooltip("Товщина шматка скла, м (тонше — фізика провалює крізь підлогу).")]
+        [Min(0.01f)] public float GlassThickness = 0.03f;
+        [Tooltip("Частка смуги шибки, яку займає шматок (решта — дрібні локальні осколки).")]
+        [Range(0.3f, 1f)] public float GlassShardFill = 0.75f;
+        [Min(0.05f)] public float GlassShardMass = 1.2f;
+        [Tooltip("Не більше стількох шматків скла за раунд: старіші зникають.")]
+        [Min(0)] public int MaxGlassShards = 36;
     }
 }

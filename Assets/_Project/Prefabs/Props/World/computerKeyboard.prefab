@@ -243,6 +243,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _displayName: computer keyboard
   _canStow: 0
+  _keepInHands: 0
   _icon: {fileID: 0}
 --- !u!114 &4703548744047466723
 MonoBehaviour:

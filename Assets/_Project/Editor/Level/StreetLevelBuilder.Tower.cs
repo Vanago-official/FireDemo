@@ -98,6 +98,7 @@ namespace FireDemo.EditorTools
             BuildRoof(tower);
             BuildBalcony(tower);
             BuildFacadeDetails(tower);
+            BuildBreachCover(tower);
 
             // Вивіски над вітринами 1-го поверху (обабіч пролому).
             var sign = Mat("Street_SignGreen", new Color(0.15f, 0.42f, 0.3f));
@@ -276,8 +277,8 @@ namespace FireDemo.EditorTools
                 // Підйомне вікно в центрі пролому — його вибиває вибух (BlastWindowPathFor).
                 SlidingWindowIn(group, $"Window_Front_{floor}_{BlastWindowIndex}", front, frontEnd, y,
                     Window(FrontWindowZ(BlastWindowIndex) - TowerMinZ).Rect, -1f);
-                // Ззаду: двері в провулок (забиті дошками, z −8), біля щитка (z −4) — без вікон.
-                var backOpenings = new List<Opening> { Door(7f, 1.2f, 2.2f) };
+                // Ззаду (провулок): суцільна стіна без дверей, лише вікна; біля щитка (z −4) — без вікон.
+                var backOpenings = new List<Opening>();
                 foreach (int i in BackWindows(floor)) backOpenings.Add(Window(FrontWindowZ(i) - TowerMinZ));
                 ExteriorWall(group, "Back", back, backEnd, y, floor, openable, 1f, backOpenings.ToArray());
                 // З проходу: бічний вхід.
@@ -615,7 +616,62 @@ namespace FireDemo.EditorTools
             F("desk", 28.5f, 2f, 0f); F("chairDesk", 28.5f, 1.25f, 0f);
             F("bookcaseClosed", 30.4f, -9f, -90f); F("bookcaseClosedWide", 30.4f, 6f, -90f);
             F("loungeSofa", 21f, -13.5f, 0f); F("tableCoffee", 21f, -12.2f, 0f);
-            F("pottedPlant", 23f, 10.3f, 0f); F("pottedPlant", 19f, -5f, 0f); F("pottedPlant", 19f, 5f, 0f);
+            F("pottedPlant", 18.6f, -6.5f, 0f); F("pottedPlant", 18.6f, 6.5f, 0f);
+
+            // Скляні перегородки: поверх закритий, але проглядається. Коридор x 20..24 від N-клітки до S-клітки,
+            // ліворуч — open space (2 проходи), праворуч — кабінети. Вузькі місця (дроти + калюжі Ansul, Anchors F2/Pool_*):
+            // поперечні перегородки біля обох кліток і прохід до кабінету з комп'ютером.
+            float wallMinZ = TowerMinZ + Et * 0.5f, wallMaxZ = TowerMaxZ - Et * 0.5f;
+            GlassPartition("OfficeWest", new Vector2(OfficeCorridorMinX, wallMinZ), new Vector2(OfficeCorridorMinX, wallMaxZ),
+                (-5f - wallMinZ, 1.4f), (5f - wallMinZ, 1.4f));
+            GlassPartition("OfficeEast", new Vector2(StairMinX, StairSMaxZ), new Vector2(StairMinX, StairNMinZ),
+                (OfficeChokeBackZ - StairSMaxZ, OfficeChokeWidth), (5f - StairSMaxZ, 1.4f));
+            foreach (float z in new[] { OfficeChokeZ, -OfficeChokeZ })
+            {
+                GlassPartition(z > 0f ? "OfficeChokeN" : "OfficeChokeS", new Vector2(OfficeCorridorMinX + It * 0.5f, z), new Vector2(StairMinX - It * 0.5f, z),
+                    (OfficeChokeX - OfficeCorridorMinX - It * 0.5f, OfficeChokeWidth));
+            }
+        }
+
+        // Розмітка 2-го поверху (скляні перегородки, вузькі місця — див. OfficePlan і Anchors F2/Wire_*, F2/Pool_*).
+        const float OfficeCorridorMinX = 20f, OfficeChokeZ = 9.5f, OfficeChokeX = 23.35f, OfficeChokeWidth = 1.1f, OfficeChokeBackZ = -4f;
+
+        /// <summary>
+        /// Офісна скляна перегородка на всю висоту: суцільний цоколь 0.9 м і фриз над 2.5 м, між ними скло (з колайдером)
+        /// панелями до 1.6 м з імпостами. <paramref name="gaps"/> — проходи без стулок: (центр від початку, ширина).
+        /// </summary>
+        void GlassPartition(string name, Vector2 from, Vector2 to, params (float center, float width)[] gaps)
+        {
+            const float sill = 0.9f, head = 2.5f, mullion = 0.1f, maxPane = 1.6f;
+            float length = Vector2.Distance(from, to);
+            var sorted = new List<(float center, float width)>(gaps);
+            sorted.Sort((a, b) => a.center.CompareTo(b.center));
+            var rects = new List<WallOpening>();
+            var panes = new List<WallOpening>();
+            float start = 0f;
+            for (int i = 0; i <= sorted.Count; i++)
+            {
+                float end = i < sorted.Count ? sorted[i].center - sorted[i].width * 0.5f : length;
+                float span = end - start - mullion;
+                if (span > 0.3f)
+                {
+                    int n = Mathf.CeilToInt(span / (maxPane + mullion));
+                    float pane = span / n - mullion;
+                    for (int k = 0; k < n; k++)
+                    {
+                        var o = new WallOpening(start + mullion + k * (pane + mullion), pane, sill, head);
+                        rects.Add(o);
+                        panes.Add(o);
+                    }
+                }
+                if (i < sorted.Count)
+                {
+                    rects.Add(new WallOpening(sorted[i].center - sorted[i].width * 0.5f, sorted[i].width, 0f, _config.DoorHeight));
+                    start = sorted[i].center + sorted[i].width * 0.5f;
+                }
+            }
+            Wall(_floorGroup, name, from, to, _floorY, WallHeight, It, _roomWall != null ? _roomWall : _wall, false, rects.ToArray());
+            for (int i = 0; i < panes.Count; i++) PaneInOpening(_floorGroup, $"{name}_Glass_{i}", from, to, _floorY, panes[i], _glass);
         }
 
         /// <summary>

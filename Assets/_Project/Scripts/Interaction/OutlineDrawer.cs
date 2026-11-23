@@ -14,6 +14,10 @@ namespace FireDemo.Interaction
         /// <summary>Матеріал з Resources (створює editor-крок Fire/UX).</summary>
         public const string OutlineMaterialResource = "FireDemoOutline";
         public const string MarkerMaterialResource = "FireDemoMarker";
+        /// <summary>Меш більший за це по горизонталі (м) не обводиться.</summary>
+        public const float MaxOutlinedSize = 6f;
+        /// <summary>Меші, далі за стільки метрів від кореня об'єкта, не обводимо (ефекти, що тягнуться від нього).</summary>
+        const float MaxOutlinedReach = 4f;
 
         static readonly int ColorId = Shader.PropertyToID("_Color");
         static readonly int WidthId = Shader.PropertyToID("_Width");
@@ -58,6 +62,16 @@ namespace FireDemo.Interaction
                 if (f.sharedMesh == null) continue;
                 if (skip != null && f.transform.IsChildOf(skip)) continue;
                 if (!f.TryGetComponent<MeshRenderer>(out var r) || !r.enabled) continue;
+                // Меші розміром із підлогу чи землю (злиті статичні, калюжі, поверхні) не обводимо:
+                // контур через задні грані заливає ними пів екрана.
+                var bounds = r.bounds;
+                var size = bounds.size;
+                if (Mathf.Max(size.x, size.z) > MaxOutlinedSize) continue;
+                // Прозоре (струмені води, піна, скло) не обводимо: це ефекти, а не сам предмет.
+                var material = r.sharedMaterial;
+                if (material != null && material.renderQueue > (int)RenderQueue.GeometryLast) continue;
+                // Що далеко від самого об'єкта (струмінь із патрубка через пів вулиці) — теж ні.
+                if (bounds.SqrDistance(root.transform.position) > MaxOutlinedReach * MaxOutlinedReach) continue;
                 into.Add(f);
             }
         }
@@ -80,6 +94,17 @@ namespace FireDemo.Interaction
             foreach (var f in filters)
             {
                 if (f == null || f.sharedMesh == null) continue;
+                // Статично злитий (static batching): sharedMesh — спільний меш усієї статики сцени у світових координатах.
+                // Малюємо лише власні submesh-і цього рендерера, інакше контур ляже на весь рівень.
+                if (f.TryGetComponent<MeshRenderer>(out var r) && r.isPartOfStaticBatch)
+                {
+                    var batch = f.sharedMesh;
+                    int start = r.subMeshStartIndex;
+                    int count = Mathf.Max(1, r.sharedMaterials.Length);
+                    for (int s = start; s < start + count && s < batch.subMeshCount; s++)
+                        Graphics.RenderMesh(rp, batch, s, Matrix4x4.identity);
+                    continue;
+                }
                 var mesh = SmoothedMesh(f.sharedMesh);
                 var matrix = f.transform.localToWorldMatrix;
                 for (int s = 0; s < mesh.subMeshCount; s++) Graphics.RenderMesh(rp, mesh, s, matrix);

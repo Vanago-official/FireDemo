@@ -14,13 +14,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: FireDemo::FireDemo.Building.BuildingConfig
   SprinklerDelay: 2
   SprinklerDuration: 9
-  SprinklerWaterPerSecond: 0.45
+  SprinklerWaterPerSecond: 1.1
   SprinklerDropSpeed: 3
   SprinklerCoolingPerSecond: 2.5
   SprinklerCoolingStep: 2
   SprinklerTick: 0.25
-  CollapseFallSeconds: 1.1
-  RubbleHits: 2
+  PoolSpreadSeconds: 3.5
+  PoolSplatStep: 0.3
+  PoolSplatVolume: 0.25
+  PoolShockHeight: 0.35
+  PoolShockMargin: 0.05
+  CollapseFallSeconds: 0.55
+  RubbleHits: 1
   CollapseKnockImpulse: 6
   CollapseKnockSeconds: 1.2
   BeamHoldReach: 3.2

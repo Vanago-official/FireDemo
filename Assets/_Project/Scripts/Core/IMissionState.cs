@@ -25,5 +25,11 @@ namespace FireDemo.Core
         /// <summary>Кооп-варіант поверхів (зафіксовано на старті раунду: гравців більше одного).</summary>
         bool IsCoop { get; }
         MissionStage Stage { get; }
+
+        /// <summary>
+        /// [Server] Усі гравці лежать. Місія показує поразку сама (GAME OVER, далі перемотка до чекпойнта
+        /// або рестарт раунду) — true. false — місія не активна, поразку оформлює ігровий цикл.
+        /// </summary>
+        bool HandleTeamDown();
     }
 }

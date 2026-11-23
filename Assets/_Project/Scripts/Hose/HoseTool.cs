@@ -90,9 +90,15 @@ namespace FireDemo.Hose
 
         public override void OnNetworkSpawn()
         {
+            // Струмінь малюється поверх вогню (див. WaterSorting).
+            if (_particles != null) FireDemo.Water.WaterSorting.Apply(_particles);
             var context = NetworkManager.GetComponent<GameContext>();
             _camera = context != null ? context.MainCamera : null;
-            _hose = new RopeRunner(_rope, _line != null ? _line.widthMultiplier * 0.5f : 0.1f, _config.HoseStiffness);
+            _hose = new RopeRunner(_rope, _line != null ? _line.widthMultiplier * 0.5f : 0.1f, _config.HoseStiffness)
+            {
+                IgnoreExtentBelow = _config.IgnoreObstaclesBelow,
+                SelfCollisionOverride = _config.SelfCollision,
+            };
             if (_handle != null) _handle.Bind(_hose);
 
             if (IsServer)
@@ -130,10 +136,11 @@ namespace FireDemo.Hose
             pivot = connector != null ? connector.Anchor : transform.position;
             remaining = _config.HoseLength;
             if (connector == null) return false;
-            if (_hose != null && _hose.GetLeash(connector.Anchor, _config.HoseLength, out var wrapPivot, out float left))
+            if (_config.LeashWrapsCorners && _hose != null && _hose.GetLeash(connector.Anchor, _config.HoseLength, out var wrapPivot, out float left))
             {
                 pivot = wrapPivot;
-                remaining = left;
+                // Запас: зачеп за кут не смикає одразу — рукав ще трохи «підтягується» з-за кута.
+                remaining = left + _config.LeashSlack;
             }
             return true;
         }

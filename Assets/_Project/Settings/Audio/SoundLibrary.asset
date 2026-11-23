@@ -542,6 +542,24 @@ MonoBehaviour:
     MaxDistance: 25
     Cooldown: 1.5
     Priority: 60
+  - Id: 71
+    Clips:
+    - {fileID: 8300000, guid: 63e1158b93df0933c8c596d0da4e8d89, type: 3}
+    Volume: 1
+    Pitch: {x: 0.92, y: 1.08}
+    Spatial: 0.35
+    MaxDistance: 400
+    Cooldown: 0.3
+    Priority: 2
+  - Id: 305
+    Clips:
+    - {fileID: 8300000, guid: 2608543333a152bf4913e8805ef2dd6a, type: 3}
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Spatial: 0
+    MaxDistance: 30
+    Cooldown: 0.5
+    Priority: 3
   - Id: 340
     Clips:
     - {fileID: 8300000, guid: 0d14eb6fc464967d39002a00e527025a, type: 3}

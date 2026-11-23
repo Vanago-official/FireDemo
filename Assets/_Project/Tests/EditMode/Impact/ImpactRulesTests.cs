@@ -71,5 +71,29 @@ namespace FireDemo.Tests.Impact
             Assert.IsFalse(ImpactRules.BumpKnocks(_config.BumpKnockSpeed - 0.5f, 100f, _config));
             Assert.IsFalse(ImpactRules.BumpKnocks(_config.BumpKnockSpeed, 0.1f, _config));
         }
+
+        [Test]
+        public void RestingItem_PlayerRunsIntoIt_NoApproach()
+        {
+            Assert.AreEqual(0f, ImpactRules.ApproachSpeed(Vector3.zero, Vector3.forward), 1e-5f);
+        }
+
+        [Test]
+        public void ItemFlyingAway_NoApproach()
+        {
+            Assert.AreEqual(0f, ImpactRules.ApproachSpeed(new Vector3(0f, 0f, -6f), Vector3.forward), 1e-5f);
+        }
+
+        [Test]
+        public void ThrownItem_ApproachIsSpeedTowardPlayer()
+        {
+            Assert.AreEqual(6f, ImpactRules.ApproachSpeed(new Vector3(0f, 0f, 6f), new Vector3(0f, 0.5f, 2f)), 1e-4f);
+        }
+
+        [Test]
+        public void FallingItem_CountsDownwardSpeed()
+        {
+            Assert.AreEqual(5f, ImpactRules.ApproachSpeed(new Vector3(0f, -5f, 0f), Vector3.zero), 1e-4f);
+        }
     }
 }

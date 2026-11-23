@@ -48,6 +48,10 @@ namespace FireDemo.Fire
         public Vector2 MarkerSizeRange = new(0.6f, 1.3f);
         [Tooltip("Наскільки повільно «дихає» розмір кожного вогнища (частка розміру).")]
         [Range(0f, 0.5f)] public float MarkerBreath = 0.15f;
+        [Tooltip("Зсув піктограми від центру клітинки, частка розміру клітинки (сітка не читається як сітка).")]
+        [Range(0f, 1f)] public float MarkerJitter = 0.75f;
+        [Tooltip("Частка клітинок, де поруч горить ще один, менший язик (купки замість рівних рядів).")]
+        [Range(0f, 1f)] public float MarkerExtraChance = 0.35f;
         [Tooltip("Непрозорість піктограми.")]
         [Range(0f, 1f)] public float MarkerAlpha = 0.95f;
 

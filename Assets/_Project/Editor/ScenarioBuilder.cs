@@ -13,7 +13,7 @@ namespace FireDemo.EditorTools
     /// <summary>
     /// Підключає вступ раунду до сцени: <see cref="ScenarioDirector"/> на [Game], локальні
     /// <see cref="ScenarioStage"/> (машини, огородження, вибух), <see cref="CutsceneCamera"/>,
-    /// балістична ракета (<see cref="BallisticMissile"/>), світло вибуху (<see cref="ExplosionFlash"/>),
+    /// шахед (<see cref="ShahedDrone"/>), світло вибуху (<see cref="ExplosionFlash"/>),
     /// частинки вибуху, пилу й диму біля точки влучання, натовп (<see cref="IntroCrowd"/>) і кратер
     /// (<see cref="IntroCrater"/>; самі об'єкти кладе <see cref="IntroLevelBuilder"/>), кіношні смуги,
     /// спалах і підказку пропуску в UI.
@@ -85,6 +85,7 @@ namespace FireDemo.EditorTools
                 SetArray(so.FindProperty("_barriers"), barriers);
                 so.FindProperty("_blast").objectReferenceValue = blast;
                 so.FindProperty("_smoke").objectReferenceValue = smoke;
+                so.FindProperty("_fireVisuals").objectReferenceValue = game.GetComponentInChildren<FireEmitters>(true);
             });
 
             // Після катсцени огородження й конуси стають фізичними (префаби WorldPropBuilder).
@@ -107,10 +108,10 @@ namespace FireDemo.EditorTools
 
             var (top, bottom, hint, screenFlash) = BuildOverlay();
 
-            // Шахед у вступі більше не летить (його модель і код перевикористовує місія для даху).
-            var oldShahed = level.Find(ShahedName);
-            if (oldShahed != null) Object.DestroyImmediate(oldShahed.gameObject);
-            BuildMissile(level, director);
+            // У вступі влучає шахед; балістичні ракети — під час спуску з котом (MissionBuilder).
+            var oldMissile = level.Find(MissileName);
+            if (oldMissile != null) Object.DestroyImmediate(oldMissile.gameObject);
+            BuildShahed(level, director);
             var (blastLight, boom) = BuildBlastLightAndSound(explosion);
             var flash = game.AddComponent<ExplosionFlash>();
             Set(flash, so =>
@@ -306,7 +307,7 @@ namespace FireDemo.EditorTools
             return (blast, smoke);
         }
 
-        static ParticleSystem System(Transform parent, string name, Material material, bool loop)
+        internal static ParticleSystem System(Transform parent, string name, Material material, bool loop)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -326,7 +327,7 @@ namespace FireDemo.EditorTools
             return ps;
         }
 
-        static void Configure(ParticleSystem ps, (float, float) lifetime, (float, float) speed, (float, float) size, int max,
+        internal static void Configure(ParticleSystem ps, (float, float) lifetime, (float, float) speed, (float, float) size, int max,
             (Color, Color) color, float gravity)
         {
             var main = ps.main;
@@ -361,37 +362,109 @@ namespace FireDemo.EditorTools
             shape.radius = radius;
         }
 
-        static void Grow(ParticleSystem ps, float from, float to)
+        internal static void Grow(ParticleSystem ps, float from, float to)
         {
             var size = ps.sizeOverLifetime;
             size.enabled = true;
             size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, from, 1f, to));
         }
 
-        // ---------- Ракета і світло вибуху ----------
+        // ---------- Шахед, ракета і світло вибуху ----------
 
         /// <summary>
-        /// Low-poly балістична ракета (forward — ніс): довгий корпус, конічна головна частина, стабілізатори-хрестом,
-        /// сопло з полум'ям; вогняний слід і білий інверсійний хвіст (частинки у світових координатах); свист падіння —
-        /// AudioSource з кліпом <c>missile_whistle</c>. Без колайдерів.
+        /// Low-poly шахед з примітивів (forward — ніс): фюзеляж, трикутне крило з двох частин на бік,
+        /// кілі на кінцях крил, штовхальний гвинт ззаду. Без колайдерів. Гудіння — AudioSource; кліп ставить AudioBuilder.
         /// </summary>
-        static void BuildMissile(Transform level, ScenarioDirector director)
+        static void BuildShahed(Transform level, ScenarioDirector director)
         {
-            var old = level.Find(MissileName);
+            var old = level.Find(ShahedName);
             if (old != null) Object.DestroyImmediate(old.gameObject);
+            var body = LitMaterial("Shahed_Hull", new Color(0.3f, 0.31f, 0.3f));
+
+            var root = new GameObject(ShahedName).transform;
+            root.SetParent(level, false);
+            root.position = new Vector3(0f, -50f, 0f);
+
+            Transform Part(string name, PrimitiveType type, Vector3 position, Vector3 scale, Vector3 euler, Transform parent = null)
+            {
+                var go = GameObject.CreatePrimitive(type);
+                go.name = name;
+                Object.DestroyImmediate(go.GetComponent<Collider>());
+                go.transform.SetParent(parent != null ? parent : root, false);
+                go.transform.localPosition = position;
+                go.transform.localEulerAngles = euler;
+                go.transform.localScale = scale;
+                var renderer = go.GetComponent<MeshRenderer>();
+                renderer.sharedMaterial = body;
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                return go.transform;
+            }
+
+            Part("Fuselage", PrimitiveType.Cylinder, new Vector3(0f, 0f, -0.1f), new Vector3(0.34f, 1.45f, 0.34f), new Vector3(90f, 0f, 0f));
+            Part("Nose", PrimitiveType.Sphere, new Vector3(0f, 0f, 1.35f), new Vector3(0.34f, 0.34f, 0.6f), Vector3.zero);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                string s = side < 0f ? "L" : "R";
+                Part($"WingInner{s}", PrimitiveType.Cube, new Vector3(side * 0.6f, 0f, -0.55f), new Vector3(0.95f, 0.05f, 1.9f), new Vector3(0f, side * 18f, 0f));
+                Part($"WingOuter{s}", PrimitiveType.Cube, new Vector3(side * 1.2f, 0f, -1.05f), new Vector3(0.7f, 0.05f, 0.95f), new Vector3(0f, side * 30f, 0f));
+                Part($"Fin{s}", PrimitiveType.Cube, new Vector3(side * 1.5f, 0.2f, -1.3f), new Vector3(0.05f, 0.55f, 0.7f), new Vector3(-15f, 0f, 0f));
+            }
+            var hub = Part("PropellerHub", PrimitiveType.Sphere, new Vector3(0f, 0f, -1.6f), new Vector3(0.14f, 0.14f, 0.14f), Vector3.zero);
+            var propeller = new GameObject("Propeller").transform;
+            propeller.SetParent(root, false);
+            propeller.localPosition = new Vector3(0f, 0f, -1.62f);
+            Part("Blade", PrimitiveType.Cube, Vector3.zero, new Vector3(0.07f, 0.9f, 0.03f), new Vector3(0f, 0f, 0f), propeller);
+            hub.SetParent(propeller, true);
+
+            var buzz = root.gameObject.AddComponent<AudioSource>();
+            buzz.playOnAwake = false;
+            buzz.loop = true;
+            buzz.spatialBlend = 0.5f;
+            buzz.rolloffMode = AudioRolloffMode.Linear;
+            buzz.minDistance = 20f;
+            buzz.maxDistance = 400f;
+            buzz.dopplerLevel = 0f;
+            buzz.priority = 32;
+
+            var dive = root.gameObject.AddComponent<AudioSource>();
+            dive.playOnAwake = false;
+            dive.loop = false;
+            dive.spatialBlend = 0.3f;
+            dive.rolloffMode = AudioRolloffMode.Linear;
+            dive.minDistance = 40f;
+            dive.maxDistance = 500f;
+            dive.dopplerLevel = 0f;
+            dive.priority = 24;
+
+            var drone = root.gameObject.AddComponent<ShahedDrone>();
+            Set(drone, so =>
+            {
+                so.FindProperty("_director").objectReferenceValue = director;
+                so.FindProperty("_propeller").objectReferenceValue = propeller;
+                so.FindProperty("_buzz").objectReferenceValue = buzz;
+                so.FindProperty("_dive").objectReferenceValue = dive;
+            });
+        }
+
+        /// <summary>
+        /// Low-poly балістична ракета (forward — ніс, корпус ~9 м): конічна головна частина, стабілізатори-хрестом,
+        /// сопло з полум'ям; вогняний слід і білий інверсійний хвіст (частинки у світових координатах, за відстанню).
+        /// Лише вигляд, без колайдерів і звуку. Використовує місія для ударів під час спуску.
+        /// </summary>
+        internal static Transform BuildMissileModel(Transform parent, string name)
+        {
             var body = LitMaterial("Missile_Body", new Color(0.42f, 0.45f, 0.38f));
             var nose = LitMaterial("Missile_Nose", new Color(0.16f, 0.17f, 0.18f));
             var band = LitMaterial("Missile_Band", new Color(0.75f, 0.12f, 0.1f));
             var glow = UnlitMaterial("Missile_Glow", new Color(1f, 0.75f, 0.3f), cullFront: false);
 
-            var root = new GameObject(MissileName).transform;
-            root.SetParent(level, false);
-            root.position = new Vector3(0f, -60f, 0f);
+            var root = new GameObject(name).transform;
+            root.SetParent(parent, false);
 
-            Transform Part(string name, PrimitiveType type, Vector3 position, Vector3 scale, Vector3 euler, Material material)
+            Transform Part(string partName, PrimitiveType type, Vector3 position, Vector3 scale, Vector3 euler, Material material)
             {
                 var go = GameObject.CreatePrimitive(type);
-                go.name = name;
+                go.name = partName;
                 Object.DestroyImmediate(go.GetComponent<Collider>());
                 go.transform.SetParent(root, false);
                 go.transform.localPosition = position;
@@ -403,10 +476,9 @@ namespace FireDemo.EditorTools
                 return go.transform;
             }
 
-            // Корпус ~9 м (вісь циліндра — y, тож поворот 90° по x кладе його вздовж z).
+            // Корпус (вісь циліндра — y, тож поворот 90° по x кладе його вздовж z).
             Part("Body", PrimitiveType.Cylinder, new Vector3(0f, 0f, -0.5f), new Vector3(0.9f, 3.6f, 0.9f), new Vector3(90f, 0f, 0f), body);
             Part("Band", PrimitiveType.Cylinder, new Vector3(0f, 0f, 1.6f), new Vector3(0.93f, 0.18f, 0.93f), new Vector3(90f, 0f, 0f), band);
-            // Конічна головна частина: дві «сходинки» звуження і загострений кінчик.
             Part("NoseBase", PrimitiveType.Sphere, new Vector3(0f, 0f, 3.1f), new Vector3(0.9f, 0.9f, 1.6f), Vector3.zero, nose);
             Part("NoseMid", PrimitiveType.Sphere, new Vector3(0f, 0f, 3.9f), new Vector3(0.6f, 0.6f, 1.5f), Vector3.zero, nose);
             Part("NoseTip", PrimitiveType.Sphere, new Vector3(0f, 0f, 4.5f), new Vector3(0.28f, 0.28f, 0.9f), Vector3.zero, nose);
@@ -416,7 +488,7 @@ namespace FireDemo.EditorTools
             Part("Nozzle", PrimitiveType.Cylinder, new Vector3(0f, 0f, -4.2f), new Vector3(0.6f, 0.15f, 0.6f), new Vector3(90f, 0f, 0f), nose);
             Part("Exhaust", PrimitiveType.Sphere, new Vector3(0f, 0f, -4.8f), new Vector3(0.55f, 0.55f, 1.6f), Vector3.zero, glow);
 
-            // Сліди: вогонь із сопла (коротко) і білий інверсійний хвіст (довго висить у небі).
+            // Сліди: вогонь із сопла (коротко) і білий інверсійний хвіст.
             var flameMat = AssetDatabase.LoadAssetAtPath<Material>(Root + "/VFX/FireFlame.mat");
             var smokeMat = AssetDatabase.LoadAssetAtPath<Material>(Root + "/VFX/FireSmoke.mat");
             var flame = System(root, "FlameTrail", flameMat, loop: true);
@@ -424,40 +496,21 @@ namespace FireDemo.EditorTools
             Configure(flame, lifetime: (0.12f, 0.25f), speed: (0f, 1f), size: (1.2f, 2.2f), max: 80,
                 color: (new Color(1f, 0.9f, 0.5f), new Color(1f, 0.45f, 0.1f)), gravity: 0f);
             var flameEmission = flame.emission;
+            flameEmission.rateOverTime = 0f;
             flameEmission.rateOverDistance = 0.25f;
             var flameShape = flame.shape;
             flameShape.enabled = false;
             var smoke = System(root, "SmokeTrail", smokeMat, loop: true);
             smoke.transform.localPosition = new Vector3(0f, 0f, -5.5f);
-            Configure(smoke, lifetime: (2.5f, 4f), speed: (0f, 0.5f), size: (2.5f, 4f), max: 300,
+            Configure(smoke, lifetime: (1.5f, 2.5f), speed: (0f, 0.5f), size: (2f, 3.5f), max: 200,
                 color: (new Color(0.92f, 0.92f, 0.9f, 0.85f), new Color(0.8f, 0.8f, 0.78f, 0.7f)), gravity: -0.02f);
             var smokeEmission = smoke.emission;
-            smokeEmission.rateOverDistance = 0.45f;
+            smokeEmission.rateOverTime = 0f;
+            smokeEmission.rateOverDistance = 0.3f;
             var smokeShape = smoke.shape;
             smokeShape.enabled = false;
             Grow(smoke, 0.6f, 2.5f);
-
-            var whistle = root.gameObject.AddComponent<AudioSource>();
-            whistle.playOnAwake = false;
-            whistle.loop = false;
-            // Майже «в голові»: свист має бути чутно скрізь, звідки б не падала ракета.
-            whistle.spatialBlend = 0.2f;
-            whistle.rolloffMode = AudioRolloffMode.Linear;
-            whistle.minDistance = 60f;
-            whistle.maxDistance = 800f;
-            whistle.dopplerLevel = 0f;
-            whistle.priority = 20;
-            whistle.clip = FindClip("missile_whistle");
-            if (whistle.clip == null) Debug.LogWarning("[Setup] missile_whistle clip not found (run tools/audio/synth_intro.py)");
-
-            var missile = root.gameObject.AddComponent<BallisticMissile>();
-            Set(missile, so =>
-            {
-                so.FindProperty("_director").objectReferenceValue = director;
-                so.FindProperty("_whistle").objectReferenceValue = whistle;
-                so.FindProperty("_flameTrail").objectReferenceValue = flame;
-                so.FindProperty("_smokeTrail").objectReferenceValue = smoke;
-            });
+            return root;
         }
 
         static AudioClip FindClip(string file)
@@ -627,6 +680,10 @@ namespace FireDemo.EditorTools
                     hide.AddRange(child.GetComponentsInChildren<Renderer>(true));
                 }
             }
+            // «Цілий фасад» над проломом зникає разом зі стіною.
+            var cover = level.Find(StreetLevelBuilder.BreachCoverPath);
+            if (cover != null) hide.AddRange(cover.GetComponentsInChildren<Renderer>(true));
+            else Debug.LogWarning($"[Setup] Breach cover not found: {StreetLevelBuilder.BreachCoverPath}");
             var chunks = chunkList.ToArray();
             // Димні хвости за шматками (без колайдерів, у світових координатах).
             var smokeMat = AssetDatabase.LoadAssetAtPath<Material>(Root + "/VFX/FireSmoke.mat");
@@ -674,19 +731,19 @@ namespace FireDemo.EditorTools
         }
 
         /// <summary>
-        /// Вікна (Breakable «window») фасаду поверхів 1–2 у смузі <see cref="ScenarioConfig.WindowBreakRadius"/> від влучання —
+        /// Вікна (Breakable «window») фасаду поверхів 1–<see cref="ScenarioConfig.WindowBreakMaxFloor"/> у смузі <see cref="ScenarioConfig.WindowBreakRadius"/> від влучання —
         /// більшість із них вибиває хвиля (<see cref="BlastWindowBreaker"/>); кожне N-те вціліє.
         /// </summary>
         static void BuildWindowBreaker(GameObject game, Transform level, ScenarioDirector director, ScenarioConfig config, Transform explosion)
         {
             var candidates = new System.Collections.Generic.List<Breakable>();
             var street = StreetLevelBuilder.LoadOrCreateConfig();
-            float top = 2f * street.FloorHeight;
+            float top = config.WindowBreakMaxFloor * street.FloorHeight;
             foreach (var breakable in level.GetComponentsInChildren<Breakable>(true))
             {
                 if (new SerializedObject(breakable).FindProperty("_displayName").stringValue != "window") continue;
                 var c = breakable.Center;
-                // Фасад на вулицю (x ≈ 11), поверхи 1–2.
+                // Фасад на вулицю (x ≈ 11), поверхи 1–WindowBreakMaxFloor.
                 if (c.y > top || Mathf.Abs(c.x - explosion.position.x) > 1.5f) continue;
                 if (Mathf.Abs(c.z - explosion.position.z) > config.WindowBreakRadius) continue;
                 candidates.Add(breakable);

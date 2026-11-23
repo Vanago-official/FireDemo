@@ -20,7 +20,7 @@ GameObject:
   - component: {fileID: 8832188943614639120}
   - component: {fileID: 7579042504120970235}
   - component: {fileID: 8779003615600314328}
-  - component: {fileID: 8428648993016355574}
+  - component: {fileID: 8192709290785890527}
   m_Layer: 0
   m_Name: computerScreen
   m_TagString: Untagged
@@ -56,7 +56,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 1617604884
+  GlobalObjectIdHash: 2692806207
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -224,6 +224,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _displayName: computer screen
   _canStow: 0
+  _keepInHands: 0
   _icon: {fileID: 0}
 --- !u!114 &8832188943614639120
 MonoBehaviour:
@@ -268,7 +269,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
   ShowTopMostFoldoutHeaderGroup: 1
---- !u!114 &8428648993016355574
+--- !u!114 &8192709290785890527
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

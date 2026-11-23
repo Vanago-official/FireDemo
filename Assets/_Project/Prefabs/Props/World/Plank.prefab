@@ -196,6 +196,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _displayName: plank
   _canStow: 0
+  _keepInHands: 0
   _icon: {fileID: 0}
 --- !u!114 &62436025710235865
 MonoBehaviour:

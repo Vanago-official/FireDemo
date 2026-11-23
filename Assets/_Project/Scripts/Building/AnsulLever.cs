@@ -23,7 +23,6 @@ namespace FireDemo.Building
         [Tooltip("Ручка важеля (обертається навколо X).")]
         [SerializeField] Transform _handle;
         [SerializeField] float _handleAngle = 70f;
-        [SerializeField] AttentionMarker _marker;
         [Tooltip("Головки спринклерів під стелею (forward — униз не обов'язково).")]
         [SerializeField] Transform[] _heads = new Transform[0];
         [Tooltip("Краплі під кожною головкою (локальний візуал).")]
@@ -32,6 +31,8 @@ namespace FireDemo.Building
         [SerializeField] Transform _areaMin, _areaMax;
         [SerializeField] FireSystem _fire;
         [SerializeField] PuddleSystem _puddles;
+        [Tooltip("Калюжі у вузьких місцях (статичні, без фізики рідини). Є — спринклери не ллють фізичні калюжі.")]
+        [SerializeField] AnsulPool[] _pools = new AnsulPool[0];
 
         readonly NetworkVariable<double> _pulledAt = new(-1.0);
 
@@ -71,7 +72,8 @@ namespace FireDemo.Building
             _extinguished = false;
             Debug.Log($"[Building] Ansul pulled on floor {_floor} by player {context.ClientId}");
             var ctx = BuildingNet.Context(this);
-            if (ctx != null && ctx.Cutscenes != null && !string.IsNullOrEmpty(_cutsceneId)) ctx.Cutscenes.PlayServer(_cutsceneId);
+            if (_config.AnsulCutscene && ctx != null && ctx.Cutscenes != null && !string.IsNullOrEmpty(_cutsceneId))
+                ctx.Cutscenes.PlayServer(_cutsceneId);
         }
 
         void HandleRoundReset()
@@ -89,11 +91,10 @@ namespace FireDemo.Building
         void ApplyHandle()
         {
             if (_handle != null) _handle.localRotation = Quaternion.Euler(Pulled ? _handleAngle : -_handleAngle * 0.3f, 0f, 0f);
-            if (_marker != null) _marker.SetShown(!Pulled);
         }
 
         /// <summary>Секунд від старту спринклерів (від'ємне — ще не почали; NaN — важіль не тягнули).</summary>
-        float SinceSprayStart()
+        public float SinceSprayStart()
         {
             if (!Pulled || NetworkManager == null) return float.NaN;
             return (float)(NetworkManager.ServerTime.Time - _pulledAt.Value) - (_config != null ? _config.SprinklerDelay : 1.5f);
@@ -124,7 +125,7 @@ namespace FireDemo.Building
         // [Server] Вода з головок і охолодження всього поверху.
         void Spray(float dt)
         {
-            if (_puddles != null)
+            if (_puddles != null && _pools.Length == 0)
             {
                 foreach (var head in _heads)
                 {

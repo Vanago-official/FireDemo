@@ -37,7 +37,8 @@ namespace FireDemo.EditorTools
             var old = ctx.Root.Find(GroupName);
             if (old != null) Object.DestroyImmediate(old.gameObject);
             var group = ctx.Group(GroupName);
-            BuildCrater(group, ctx.Anchor(CraterPath));
+            // Кратера немає: шахед влучає у вікно 2-го поверху, не в землю (BuildCrater лишено для можливого
+            // повернення).
             BuildCrowd(group, ctx);
             BuildCutscenePoints(group, ctx.Anchor(ImpactPath));
         }
@@ -200,7 +201,7 @@ namespace FireDemo.EditorTools
         // ---------- Камера катсцени ----------
 
         /// <summary>
-        /// Кадри (порядок — <see cref="Scenario.ScenarioConfig.ShotDurations"/>): 0 — повтор влучання знизу з вулиці,
+        /// Кадри (порядок — <see cref="Scenario.ScenarioConfig.ShotDurations"/>): 0 — повтор влучання збоку з тротуару навпроти,
         /// 1 — загальний план (дим розвіюється, машини приїжджають), 2 — пролом зблизька: люди вибігають з будинку.
         /// </summary>
         static void BuildCutscenePoints(Transform group, Transform impact)
@@ -220,7 +221,8 @@ namespace FireDemo.EditorTools
                 t.SetParent(cutscene, false);
                 t.position = position;
             }
-            Shot(0, p + new Vector3(-17f, 0.3f, -16f), p + new Vector3(-15f, 1.2f, -12f), p + new Vector3(-1.5f, 11f, 2f));
+            // Повтор: низько з дороги, вздовж вулиці — видно, як шахед пікірує з-над дахів навпроти у фасад.
+            Shot(0, p + new Vector3(-16f, -0.2f, -27f), p + new Vector3(-15f, 0.2f, -23f), p + new Vector3(-8f, 7.2f, 0f));
             Shot(1, p + new Vector3(-16f, 9f, -30f), p + new Vector3(-14f, 7f, -24f), p + new Vector3(-4f, 4f, 0f)); // x ≈ −5..−3 — над дорогою, не в сусідніх будинках
             Shot(2, p + new Vector3(-15f, 0f, 14f), p + new Vector3(-14f, 0.2f, 9f), p + new Vector3(-1f, -0.6f, 0f));
         }

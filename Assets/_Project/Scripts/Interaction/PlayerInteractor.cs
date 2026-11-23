@@ -250,7 +250,8 @@ namespace FireDemo.Interaction
 
             // Q: коротко — скинути, утримання — заряд і кидок.
             // Працює і для предмета в руках, і для того, що несеш на ЛКМ.
-            if (held != null || _carrying != null)
+            // Те, що тримається міцно (кіт), не кидається й не скидається.
+            if ((held != null && !held.KeepInHands) || _carrying != null)
             {
                 if (_input.DropPressed) _throwCharge.Press(Time.unscaledTimeAsDouble);
                 if (_input.DropReleased && _throwCharge.IsHolding)
@@ -430,7 +431,7 @@ namespace FireDemo.Interaction
             else
             {
                 string tool = holdingTool ? held.Tool.UsageHint + "\n" : string.Empty;
-                HeldPrompt = tool + "Q — Drop · hold Q — Throw";
+                HeldPrompt = held.KeepInHands ? tool.TrimEnd('\n') : tool + "Q — Drop · hold Q — Throw";
             }
         }
 
@@ -569,7 +570,7 @@ namespace FireDemo.Interaction
         void ThrowRpc(bool isThrow, float charge, Vector3 direction)
         {
             var item = HeldItem;
-            if (item == null) return;
+            if (item == null || item.KeepInHands) return;
 
             var dir = direction.sqrMagnitude > 1e-6f ? direction.normalized : transform.forward;
             Vector3 velocity = isThrow
@@ -624,11 +625,15 @@ namespace FireDemo.Interaction
 
         IGrabbable _serverCarrying;
 
-        /// <summary>[Server] Випустити все з рук (гравець упав без сил).</summary>
-        public void ForceDropAll()
+        /// <summary>
+        /// [Server] Випустити все з рук (балансує, вдарило струмом, упав без сил). Те, що тримається міцно
+        /// (<see cref="PickupItem.KeepInHands"/>), лишається в руках, якщо не <paramref name="evenKept"/> (втратив сили).
+        /// </summary>
+        public void ForceDropAll(bool evenKept = false)
         {
             if (!IsServer) return;
-            DropHeld(Vector3.zero);
+            var held = HeldItem;
+            if (evenKept || held == null || !held.KeepInHands) DropHeld(Vector3.zero);
             if (_serverCarrying != null) _serverCarrying.ForceRelease();
             _serverCarrying = null;
         }
@@ -645,7 +650,8 @@ namespace FireDemo.Interaction
             _serverCarrying = null;
 
             var held = HeldItem;
-            DropHeld(carry + ScatterVelocity(0, speed));
+            // Кота (міцно в руках) не впускаємо — розлітається лише решта.
+            if (held == null || !held.KeepInHands) DropHeld(carry + ScatterVelocity(0, speed));
             var state = _inventory.Value;
             var origin = transform.TransformPoint(_config.HoldOffset);
             for (int i = 0; i < InventoryState.SlotCount; i++)

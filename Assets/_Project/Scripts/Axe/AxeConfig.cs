@@ -14,7 +14,13 @@ namespace FireDemo.Axe
         [Min(0.1f)] public float SwingCooldown = 0.8f;
 
         [Tooltip("Тривалість анімації змаху, с.")]
-        [Min(0.05f)] public float SwingDuration = 0.35f;
+        [Min(0.05f)] public float SwingDuration = 0.55f;
+
+        [Tooltip("Віддача сокири від влучання, с.")]
+        [Min(0.05f)] public float RecoilDuration = 0.3f;
+
+        [Tooltip("Трус камери того, хто влучив (0..1).")]
+        [Range(0f, 1f)] public float HitShake = 0.22f;
 
         [Tooltip("Імпульс у предмет чи стулку, куди влучив змах, Н·с (ящик 15 кг відлітає на метр-два).")]
         [Min(0f)] public float HitImpulse = 45f;

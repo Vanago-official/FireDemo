@@ -15,10 +15,11 @@ namespace FireDemo.Axe
     /// у які влучила (і ламке, що встояло), штовхає імпульсом <see cref="AxeConfig.HitImpulse"/>.
     /// Кинута сильно (Q з зарядом) — летить лезом уперед із закрутом «через голову», і перше
     /// влучання діє як удар — і по самому кидачеві (кинув угору — впала на голову).
-    /// Усе вирішує сервер; змах кожна машина анімує сама за <c>SwingRpc</c>.
+    /// Усе вирішує сервер; змах кожна машина анімує сама за <c>SwingRpc</c>. Удар зараховується, коли лезо на анімації
+    /// доходить до цілі (<see cref="AxeRules.StrikeMoment"/>), влучання — віддача (<c>StrikeRpc</c>).
     /// </summary>
     [RequireComponent(typeof(PickupItem))]
-    public sealed class AxeTool : NetworkBehaviour, ITool, IReleaseHandler
+    public sealed class AxeTool : NetworkBehaviour, ITool, IReleaseHandler, IHandGrip
     {
         [SerializeField] AxeConfig _config;
         [Tooltip("Візуальна частина, що обертається при змаху (руків'я і лезо). Корінь не чіпаємо — його позу в руках задає PickupItem.")]
@@ -29,6 +30,8 @@ namespace FireDemo.Axe
         ulong _user = ulong.MaxValue;
         ulong _lastUser = ulong.MaxValue;
         float _nextSwing;
+        float _pendingHitAt = float.PositiveInfinity;
+        ulong _pendingUser = ulong.MaxValue;
         bool _thrown;
         ulong _thrower;
         float _thrownUntil;
@@ -38,7 +41,9 @@ namespace FireDemo.Axe
 
         // Усі машини
         float _swingStart = float.NegativeInfinity;
+        float _recoilStart = float.NegativeInfinity;
         Quaternion _pivotRest;
+        Vector3 _pivotRestPosition;
 
         public string UsageHint => "LMB — Swing axe";
 
@@ -46,7 +51,11 @@ namespace FireDemo.Axe
         {
             _body = GetComponent<Rigidbody>();
             _pickup = GetComponent<PickupItem>();
-            if (_pivot != null) _pivotRest = _pivot.localRotation;
+            if (_pivot != null)
+            {
+                _pivotRest = _pivot.localRotation;
+                _pivotRestPosition = _pivot.localPosition;
+            }
             // За замовчуванням Unity обмежує обертання 7 рад/с — закрут був би кволим.
             if (_body != null && _config != null) _body.maxAngularVelocity = Mathf.Max(_body.maxAngularVelocity, _config.ThrowSpin * 1.5f);
         }
@@ -67,13 +76,28 @@ namespace FireDemo.Axe
         {
             _context = context;
             if (!IsServer || Time.time < _nextSwing) return;
-            _nextSwing = Time.time + _config.SwingCooldown;
+            _nextSwing = Time.time + Mathf.Max(_config.SwingCooldown, _config.SwingDuration);
             SwingRpc();
+            // Б'ємо, коли лезо на анімації доходить до цілі — куди гравець цілиться в той момент.
+            _pendingHitAt = Time.time + _config.SwingDuration * AxeRules.StrikeMoment;
+            _pendingUser = _user;
+        }
 
+        void Update()
+        {
+            UpdatePose();
+            if (!IsSpawned || !IsServer || Time.time < _pendingHitAt) return;
+            _pendingHitAt = float.PositiveInfinity;
+            // Встиг кинути чи впустити — удару немає.
+            if (_user != _pendingUser || _user == ulong.MaxValue || !_pickup.IsHeld) return;
             var user = UserObject(_user);
             var ignore = user != null ? user.transform : transform;
-            if (PhysicsQueries.RaycastIgnoring(ignore, context.AimOrigin, context.AimDirection, _config.Reach, out var hit))
-                HitTarget(hit.collider, context.AimOrigin, _user, "swing", allowSelf: false, hit.point);
+            if (PhysicsQueries.RaycastIgnoring(ignore, _context.AimOrigin, _context.AimDirection, _config.Reach, out var hit))
+            {
+                StrikeRpc();
+                if (user != null && user.TryGetComponent<Player.PlayerFeedback>(out var feedback)) feedback.Shake(_config.HitShake, 16f);
+                HitTarget(hit.collider, _context.AimOrigin, _user, "swing", allowSelf: false, hit.point);
+            }
         }
 
         public void PrimaryStop(ToolUseContext context) { }
@@ -191,18 +215,47 @@ namespace FireDemo.Axe
             this.PlaySound(SoundId.AxeSwing, transform.position);
         }
 
+        /// <summary>Лезо влучило: віддача анімації.</summary>
+        [Rpc(SendTo.Everyone)]
+        void StrikeRpc() => _recoilStart = Time.time;
+
         /// <summary>Звук влучання в те, що саме не звучить (гравець, гідрант, стіна). Ламке звучить само.</summary>
         [Rpc(SendTo.Everyone)]
         void HitSoundRpc(Vector3 point, SoundId sound) => this.PlaySound(sound, point);
 
         // ================= Усі машини =================
 
-        void LateUpdate()
+        // Хват на руків'ї (локально в pivot): права нижче, ліва вище — дворучний.
+        static readonly Vector3 RightGrip = new(0f, 0.12f, 0f), LeftGrip = new(0f, 0.34f, 0f);
+
+        public bool TryGetGrip(int side, out Vector3 position, out Quaternion rotation)
+        {
+            position = default;
+            rotation = default;
+            if (_pivot == null) return false;
+            position = _pivot.TransformPoint(side > 0 ? RightGrip : LeftGrip);
+            rotation = _pivot.rotation;
+            return true;
+        }
+
+        // Поза — в Update, щоб рукавиці (PlayerAvatar, LateUpdate) брали вже цьогокадрову.
+        void UpdatePose()
         {
             if (_pivot == null) return;
-            float t = (Time.time - _swingStart) / _config.SwingDuration;
-            bool swinging = IsSpawned && _pickup.IsHeld && t >= 0f && t < 1f;
-            _pivot.localRotation = swinging ? _pivotRest * Quaternion.Euler(AxeRules.SwingAngle(t), 0f, 0f) : _pivotRest;
+            bool held = IsSpawned && _pickup.IsHeld;
+            var pose = held ? AxeRules.SwingPose((Time.time - _swingStart) / _config.SwingDuration) : default;
+            // Влучив — замість добивання вниз лезо відскакує від цілі.
+            float sinceRecoil = Time.time - _recoilStart;
+            if (held && sinceRecoil >= 0f && sinceRecoil < _config.RecoilDuration)
+            {
+                var recoil = AxeRules.RecoilPose(sinceRecoil, _config.RecoilDuration);
+                var strike = AxeRules.SwingPose(AxeRules.StrikeMoment - 1e-4f);
+                float blend = 1f - sinceRecoil / _config.RecoilDuration;
+                pose.Euler = Vector3.Lerp(pose.Euler, strike.Euler * 0.85f, blend) + recoil.Euler;
+                pose.Offset = Vector3.Lerp(pose.Offset, strike.Offset * 0.85f, blend) + recoil.Offset;
+            }
+            _pivot.localRotation = _pivotRest * Quaternion.Euler(pose.Euler);
+            _pivot.localPosition = _pivotRestPosition + pose.Offset;
         }
     }
 }

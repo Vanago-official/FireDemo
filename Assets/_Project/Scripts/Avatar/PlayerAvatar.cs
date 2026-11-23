@@ -203,13 +203,20 @@ namespace FireDemo.Avatar
                 {
                     var item = held.transform;
                     var grip = item.position + item.right * (limb.Side * c.GripHalfWidth);
+                    var gripRotation = item.rotation;
+                    // Предмет з анімованим хватом (сокира, відро): рукавиці на руків'ї, рухаються зі змахом.
+                    if (held.TryGetComponent<IHandGrip>(out var handGrip) && handGrip.TryGetGrip(limb.Side > 0 ? 1 : -1, out var p, out var r))
+                    {
+                        grip = p;
+                        gripRotation = r;
+                    }
                     // Щойно підняв: рукавиці спершу доходять до предмета (він ще лежить), далі несуть його.
                     if (_reachBoth)
                     {
                         float rise = AvatarRules.ReachRise((Time.time - _reachStart) / c.ReachSeconds);
                         if (rise < 1f) grip = Vector3.Lerp(_reachFrom[limb.Side > 0 ? 1 : 0], grip, rise);
                     }
-                    limb.Transform.SetPositionAndRotation(grip, item.rotation);
+                    limb.Transform.SetPositionAndRotation(grip, gripRotation);
                     SetFrame(ref limb, null);
                     limb.Position = grip;
                     limb.Velocity = Vector3.zero;

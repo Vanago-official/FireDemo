@@ -56,6 +56,8 @@ namespace FireDemo.Extinguish
         public override void OnNetworkSpawn()
         {
             var context = NetworkManager.GetComponent<GameContext>();
+            // Струмінь малюється поверх вогню (див. WaterSorting).
+            if (_particles != null) FireDemo.Water.WaterSorting.Apply(_particles);
             _camera = context != null ? context.MainCamera : null;
             _body = GetComponent<Rigidbody>();
 

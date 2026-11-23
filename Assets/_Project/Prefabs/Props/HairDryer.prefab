@@ -462,6 +462,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _displayName: hair dryer
   _canStow: 1
+  _keepInHands: 0
   _icon: {fileID: 21300000, guid: 09cd0411bede6672191afd3705f41af1, type: 3}
 --- !u!114 &3690914435980466562
 MonoBehaviour:

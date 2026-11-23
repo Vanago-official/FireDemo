@@ -25,3 +25,10 @@ MonoBehaviour:
   ShockExposureSeconds: 1
   SandCooling: 0.7
   SandRadius: 1.3
+  SplashAnimDuration: 0.6
+  ScoopAnimDuration: 0.55
+  SloshStiffness: 60
+  SloshDamping: 5
+  SloshResponse: 2.2
+  SloshMaxAngle: 22
+  HeavySway: 3

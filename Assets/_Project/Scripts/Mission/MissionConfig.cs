@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace FireDemo.Mission
 {
-    /// <summary>Налаштування місії: етапи, таймери спуску, поразка й перемотка, фінал, удар шахеда.</summary>
+    /// <summary>Налаштування місії: етапи, таймери спуску, поразка й перемотка, фінал, удар ракети.</summary>
     [CreateAssetMenu(fileName = "MissionConfig", menuName = "FireDemo/Mission Config")]
     public sealed class MissionConfig : ScriptableObject
     {
@@ -18,31 +18,42 @@ namespace FireDemo.Mission
         [Tooltip("Якщо вступ не повідомив про влучання ракети — етап «Поверхи» за стільки секунд від старту раунду.")]
         [Min(5f)] public float IntroFallback = 60f;
 
-        [Header("Спуск під шахедами")]
-        [Tooltip("Час на кожен відрізок спуску, с: дах→5, 5→4, 4→3, 3→2, 2→1, 1→вулиця.")]
-        public float[] SegmentTimes = { 40f, 35f, 35f, 30f, 30f, 30f };
-        [Tooltip("Запас на першу рацію (кіт знайдено → шахеди), с — додається до першого відрізка.")]
-        [Min(0f)] public float FirstSegmentLead = 5f;
-        [Tooltip("Через скільки секунд після «кіт знайдено» оператор каже про шахеди.")]
-        [Min(0f)] public float ShahedWarningDelay = 3f;
+        [Header("Спуск під ракетами")]
+        [Tooltip("Час на кожен відрізок спуску, с: дах→5, 5→4, 4→3, 3→2, 2→1, 1→вулиця. Таймер скидається на кожному поверсі. " +
+            "3→2 — довше: на 3-му поверсі завал.")]
+        public float[] SegmentTimes = { 11f, 11f, 11f, 22f, 11f, 11f };
+        [Tooltip("Запас на першу рацію (кіт знайдено → ракети), с — додається до першого відрізка.")]
+        [Min(0f)] public float FirstSegmentLead = 8f;
+        [Tooltip("Через скільки секунд після «кіт знайдено» оператор каже про ракети (один раз).")]
+        [Min(0f)] public float MissileWarningDelay = 3f;
         [Tooltip("Тікати таймером з цього залишку, с.")]
-        [Min(0f)] public float TickFrom = 10f;
-        [Tooltip("Скільки летить шахед, видимий до влучання, с.")]
-        [Min(0.3f)] public float StrikeFlight = 2.5f;
-        [Tooltip("Точок підпалу на знищеному поверсі.")]
-        [Range(0, 12)] public int StrikeIgniteCount = 5;
-        [Tooltip("Радіус кулі вибуху шахеда, м.")]
-        [Min(0.5f)] public float StrikeBlastSize = 4f;
+        [Min(0f)] public float TickFrom = 5f;
+        [Tooltip("Від «поверх пройдено» до влучання, с: стільки чути свист ракети.")]
+        [Min(0.3f)] public float StrikeDelay = 1.6f;
+        [Tooltip("Скільки ракету видно в польоті до влучання, с (не більше за StrikeDelay).")]
+        [Min(0.1f)] public float StrikeFlight = 0.7f;
+        [Tooltip("Радіус кулі вибуху ракети, м.")]
+        [Min(0.5f)] public float StrikeBlastSize = 12f;
+        [Tooltip("Тремтіння камери від ракети поруч (1 — звичайний максимум, більше — підсилене).")]
+        [Min(0f)] public float StrikeShake = 3.5f;
+        [Tooltip("Скільки триває тремтіння від ракети, с.")]
+        [Min(0.1f)] public float StrikeShakeSeconds = 2f;
+        [Tooltip("Червоний спалах на весь екран при влучанні ракети: найбільша непрозорість 0..1.")]
+        [Range(0f, 1f)] public float StrikeRedAlpha = 0.8f;
+        [Tooltip("Скільки тане червоний екран, с.")]
+        [Min(0.1f)] public float StrikeRedSeconds = 2.5f;
         [Tooltip("Тривалість кулі вибуху, с.")]
         [Min(0.2f)] public float StrikeBlastDuration = 2.2f;
 
         [Header("Поразка й перемотка")]
-        [Tooltip("Катсцена: шахед влітає в поверх з гравцем, с.")]
+        [Tooltip("Катсцена: ракета влучає в поверх з гравцем, с.")]
         [Min(0.5f)] public float GameOverStrike = 3f;
         [Tooltip("Екран GAME OVER, с.")]
         [Min(0.5f)] public float GameOverScreen = 2.5f;
         [Tooltip("Перемотка плівки, с.")]
         [Min(0.5f)] public float GameOverRewind = 3f;
+        [Tooltip("Поразка, бо всі лежать: екран GAME OVER (без ракети й перемотки), с — потім чекпойнт або рестарт.")]
+        [Min(0.5f)] public float KnockoutScreen = 4f;
 
         [Header("Фінал")]
         [Tooltip("Кіт вважається у швидкій у цьому радіусі від точки швидкої, м.")]

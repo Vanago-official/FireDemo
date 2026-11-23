@@ -27,6 +27,8 @@ namespace FireDemo.Impact
         ulong _holder = NoHolder;
         bool _isHeld;
         float _releasedAt = float.NegativeInfinity;
+        // Швидкість тіла до кроку фізики: в OnCollisionEnter вона вже після зіткнення.
+        Vector3 _lastVelocity;
         readonly Dictionary<int, float> _lastHit = new();
 
         void Awake()
@@ -40,6 +42,7 @@ namespace FireDemo.Impact
         void FixedUpdate()
         {
             if (!IsSpawned || !IsServer) return;
+            _lastVelocity = _body.isKinematic ? Vector3.zero : _body.linearVelocity;
             ulong holder = NoHolder;
             if (_pickup != null && _pickup.IsHeld && transform.parent != null)
             {
@@ -85,9 +88,13 @@ namespace FireDemo.Impact
                 if (health.IsDown) return;
                 if (!ImpactRules.CanHitPlayer(health.OwnerClientId, _holder, _isHeld, Time.time - _releasedAt, _config.ThrowerGraceSeconds))
                     return;
-                float playerImpulse = impulse * _playerHitScale;
+                // Б'є лише сам рух предмета в бік гравця: вбіг у ящик, що лежить, — не удар.
+                float approach = ImpactRules.ApproachSpeed(_lastVelocity, health.transform.position - _body.position);
+                if (!ImpactRules.IsHit(approach, _config)) return;
+                float playerImpulse = _body.mass * approach * _playerHitScale;
                 float damage = ImpactRules.PlayerDamage(playerImpulse, _config);
-                bool knock = ImpactRules.Knocks(playerImpulse, _config);
+                // Уже збитого (лежить рагдолом) повторно не збиваємо — інакше удар за ударом він не встане.
+                bool knock = health.Condition != PlayerCondition.Knocked && ImpactRules.Knocks(playerImpulse, _config);
                 if (damage <= 0f && !knock) return;
                 _lastHit[key] = Time.time;
                 Debug.Log($"[Impact] {name} hit player {health.OwnerClientId}: {impulse:0.0} N·s, -{damage:0} HP{(knock ? ", knocked" : string.Empty)}");

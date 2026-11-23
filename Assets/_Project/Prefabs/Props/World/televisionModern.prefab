@@ -51,7 +51,7 @@ GameObject:
   - component: {fileID: 5298772203513564186}
   - component: {fileID: 7378416087387504075}
   - component: {fileID: 6694234999696532319}
-  - component: {fileID: 4876013998455663814}
+  - component: {fileID: 833413024409566280}
   m_Layer: 0
   m_Name: televisionModern
   m_TagString: Untagged
@@ -87,7 +87,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3312213673
+  GlobalObjectIdHash: 948574451
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -283,7 +283,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
   ShowTopMostFoldoutHeaderGroup: 1
---- !u!114 &4876013998455663814
+--- !u!114 &833413024409566280
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

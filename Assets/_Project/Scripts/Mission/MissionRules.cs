@@ -13,7 +13,7 @@ namespace FireDemo.Mission
         Failed,
     }
 
-    /// <summary>Фаза поразки: шахед у поверх → GAME OVER → перемотка → повтор.</summary>
+    /// <summary>Фаза поразки: ракета в поверх → GAME OVER → перемотка → повтор.</summary>
     public enum GameOverPhase : byte
     {
         None,
@@ -27,8 +27,7 @@ namespace FireDemo.Mission
     public enum MissionLine : byte
     {
         CatFound,
-        Shaheds,
-        Hurry,
+        Missiles,
         GameOver,
         AllClear,
     }
@@ -55,8 +54,7 @@ namespace FireDemo.Mission
         public static readonly VoiceLine[] Lines =
         {
             new(SoundId.VoiceRadioCatFound, "Оператор", "Кіт поранений! Несіть його до швидкої!", 3f),
-            new(SoundId.VoiceRadioShaheds, "Оператор", "Увага! Наближаються шахеди! Негайно спускайтеся!", 4f),
-            new(SoundId.VoiceRadioHurry, "Оператор", "Шахед на підльоті! Швидше вниз!", 3f),
+            new(SoundId.VoiceRadioShaheds, "Оператор", "Увага! Летять ракети! Негайно спускайтеся!", 4.5f),
             new(SoundId.VoiceRadioGameOver, "Оператор", "Бригадо, відповідайте! Бригадо!..", 3f),
             new(SoundId.VoiceRadioAllClear, "Оператор", "Відбій повітряної тривоги. Кіт у безпеці. Гарна робота, бригадо.", 5f),
         };

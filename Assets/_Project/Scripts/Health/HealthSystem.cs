@@ -27,11 +27,21 @@ namespace FireDemo.Health
             if (!IsServer) return;
             _context = NetworkManager.GetComponent<GameContext>();
             if (_fire != null) _fire.AgentApplied += HandleAgentApplied;
+            PlayerHealth.Revived += HandleRevived;
         }
 
         public override void OnNetworkDespawn()
         {
             if (IsServer && _fire != null) _fire.AgentApplied -= HandleAgentApplied;
+            if (IsServer) PlayerHealth.Revived -= HandleRevived;
+        }
+
+        // [Server] Гравця підняли: вогонь довкола гасне, щоб він не ліг знову одразу.
+        void HandleRevived(PlayerHealth health, Vector3 position)
+        {
+            if (_fire == null || _config.ReviveClearRadius <= 0f) return;
+            _fire.ApplyCooling(position, _config.ReviveClearRadius, 10f, CoolingAgent.Water);
+            Debug.Log($"[Health] Cleared fire around revived player {health.OwnerClientId}");
         }
 
         // [Server] Струмінь води чи порошку влучив у гравця, що горить, — гасне. Пісок — ні.
@@ -87,12 +97,19 @@ namespace FireDemo.Health
 
                 var carrier = client.PlayerObject.GetComponent<PlayerCarrier>();
                 if (carrier != null) TryReviveAtAmbulance(carrier);
+                if (!health.IsDown && NearAmbulance(health.transform.position))
+                    health.Heal(_config.AmbulanceHealPerSecond * Time.deltaTime);
             }
 
             if (players > 0 && down == players)
             {
-                Debug.Log("[Health] Everyone is down — defeat");
-                gameState.EndRound(RoundOutcome.Defeat);
+                // Місія показує поразку сама (екран, перемотка). Без місії — звичайна поразка раунду.
+                var mission = _context != null ? _context.Mission : null;
+                if (mission == null || !mission.HandleTeamDown())
+                {
+                    Debug.Log("[Health] Everyone is down — defeat");
+                    gameState.EndRound(RoundOutcome.Defeat);
+                }
             }
         }
 
@@ -111,6 +128,16 @@ namespace FireDemo.Health
                 if (best >= 1f) break;
             }
             return best;
+        }
+
+        bool NearAmbulance(Vector3 position)
+        {
+            float r2 = _config.AmbulanceHealRadius * _config.AmbulanceHealRadius;
+            foreach (var point in _ambulancePoints)
+            {
+                if (point != null && (point.position - position).sqrMagnitude <= r2) return true;
+            }
+            return false;
         }
 
         void TryReviveAtAmbulance(PlayerCarrier carrier)

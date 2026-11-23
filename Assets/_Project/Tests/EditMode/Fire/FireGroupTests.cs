@@ -47,6 +47,21 @@ namespace FireDemo.Tests.Fire
         }
 
         [Test]
+        public void StillBeingCooled_DoesNotRegrow_ThenRegrowsAfterDelay()
+        {
+            var t = Lit(1, 2, 3);
+            _burning.Remove(2);
+            // Гасять далі (вузлів не меншає — вода б'є в уже загашене): відлік щоразу з нуля.
+            for (int i = 0; i < 5; i++)
+            {
+                t.Touch();
+                Assert.AreEqual(FireGroupAction.None, t.Step(IsBurning, 4f, 5f));
+            }
+            Assert.AreEqual(FireGroupAction.None, t.Step(IsBurning, 0.5f, 5f));
+            Assert.AreEqual(FireGroupAction.Regrow, t.Step(IsBurning, 1f, 5f));
+        }
+
+        [Test]
         public void ExtinguishingMore_RestartsTimer()
         {
             var t = Lit(1, 2, 3);

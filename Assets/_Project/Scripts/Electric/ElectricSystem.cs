@@ -23,7 +23,7 @@ namespace FireDemo.Electric
         [SerializeField] PowerSocket[] _sockets = new PowerSocket[0];
         [Tooltip("Відкрита вода сцени (ставок, колодязь); непровідні джерела пропускаються.")]
         [SerializeField] WaterSource[] _waterBodies = new WaterSource[0];
-        [Tooltip("Щиток, від якого живиться дріт опори.")]
+        [Tooltip("Щиток, від якого живиться дріт опори (порожньо — дріт завжди під струмом).")]
         [SerializeField] ElectricPanel _wirePanel;
         [Tooltip("Звідки звисає дріт (верх опори).")]
         [SerializeField] Transform _wireAnchor;
@@ -184,7 +184,8 @@ namespace FireDemo.Electric
                 if (dryer != null) _sources.Add(dryer.transform.position);
             }
 
-            bool wireLive = _wirePanel != null && _wirePanel.IsPowered;
+            // Без щитка дріт опори живий завжди.
+            bool wireLive = _wirePanel == null || _wirePanel.IsPowered;
             foreach (var obj in NetworkManager.SpawnManager.SpawnedObjectsList)
             {
                 // Прилади будинку: у розетці й поверх під струмом.

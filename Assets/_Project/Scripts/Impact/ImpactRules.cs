@@ -10,6 +10,20 @@ namespace FireDemo.Impact
         /// <summary>Чи зіткнення досить швидке, щоб бути ударом.</summary>
         public static bool IsHit(float relativeSpeed, ImpactConfig config) => relativeSpeed >= config.MinImpactSpeed;
 
+        /// <summary>
+        /// Швидкість, з якою предмет летить на гравця (м/с): складова його власної швидкості в бік гравця
+        /// (по горизонталі; падіння згори рахується повністю). Нерухомий предмет — 0, хоч гравець і вбіг у нього.
+        /// </summary>
+        public static float ApproachSpeed(Vector3 itemVelocity, Vector3 toPlayer)
+        {
+            float down = Mathf.Max(0f, -itemVelocity.y);
+            var flat = new Vector3(toPlayer.x, 0f, toPlayer.z);
+            float horizontal = flat.sqrMagnitude > 1e-4f
+                ? Mathf.Max(0f, Vector3.Dot(new Vector3(itemVelocity.x, 0f, itemVelocity.z), flat.normalized))
+                : 0f;
+            return Mathf.Sqrt(horizontal * horizontal + down * down);
+        }
+
         /// <summary>Шкода гравцеві від удару з імпульсом <paramref name="impulse"/> (Н·с).</summary>
         public static float PlayerDamage(float impulse, ImpactConfig config) =>
             Mathf.Clamp((impulse - config.PlayerDamageThreshold) * config.DamagePerImpulse, 0f, config.MaxDamage);

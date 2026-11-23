@@ -93,10 +93,29 @@ namespace FireDemo.Fire
             return t != null ? t.GetComponent<ParticleSystem>() : null;
         }
 
+        /// <summary>
+        /// Сховати весь вогонь локально (піктограми, дим, іскри, світло) — напр. у повторі катсцени до влучання.
+        /// Стан вогню не змінюється.
+        /// </summary>
+        public bool Hidden
+        {
+            get => _hidden;
+            set
+            {
+                if (_hidden == value) return;
+                _hidden = value;
+                if (!value) return;
+                if (_smoke != null) _smoke.Clear();
+                if (_embers != null) _embers.Clear();
+            }
+        }
+
+        bool _hidden;
+
         void Update()
         {
             _camera = _context != null ? _context.MainCamera : null;
-            if (_fire == null || !_fire.IsSpawned || _camera == null)
+            if (_fire == null || !_fire.IsSpawned || _camera == null || _hidden)
             {
                 if (_sources.Count > 0) _sources.Clear();
                 UpdateLights(0f);
@@ -171,7 +190,7 @@ namespace FireDemo.Fire
                 if (!s.Burning) continue;
 
                 // Стале випадкове число вогнища з його позиції: зсув, фаза.
-                uint h = (uint)(s.Position.x * 73856093f) ^ (uint)(s.Position.y * 19349663f) ^ (uint)(s.Position.z * 83492791f);
+                uint h = StableHash(s.Position);
                 float r1 = (h & 0xFFFF) / 65535f, r2 = ((h >> 16) & 0xFFFF) / 65535f;
                 float size = s.Kind == Kind.Cell
                     ? _config.MarkerSize
@@ -185,7 +204,7 @@ namespace FireDemo.Fire
                 Vector3 basePoint;
                 if (s.Kind == Kind.Cell)
                 {
-                    float j = _fire.Config.CellSize * 0.25f;
+                    float j = _fire.Config.CellSize * _config.MarkerJitter;
                     basePoint = s.Position + new Vector3((r1 - 0.5f) * j, -FireCellLayout.CellLift, (r2 - 0.5f) * j);
                 }
                 else
@@ -206,6 +225,21 @@ namespace FireDemo.Fire
                 p.velocity = Vector3.zero;
                 // Своя фаза колихання в шейдері (StableRandom).
                 p.randomSeed = h;
+
+                // Подекуди поруч — ще один, менший язик: купки замість рівних рядів.
+                uint h2 = h * 2654435761u + 0x9E3779B9u;
+                float r4 = (h2 & 0xFFFF) / 65535f, r5 = ((h2 >> 16) & 0xFFFF) / 65535f;
+                if (s.Kind != Kind.Cell || r4 >= _config.MarkerExtraChance) continue;
+                if (blue && electric == _electricParticles.Length) System.Array.Resize(ref _electricParticles, electric * 2);
+                if (!blue && count == _markerParticles.Length) System.Array.Resize(ref _markerParticles, count * 2);
+                ref var q = ref blue ? ref _electricParticles[electric++] : ref _markerParticles[count++];
+                q = p;
+                float small = size * Mathf.Lerp(0.45f, 0.7f, r5);
+                float angle = r5 * Mathf.PI * 2f, reach = _fire.Config.CellSize * 0.45f;
+                var extra = basePoint + new Vector3(Mathf.Cos(angle) * reach, 0f, Mathf.Sin(angle) * reach);
+                q.position = extra + Vector3.up * (small * 0.5f);
+                q.startSize = small;
+                q.randomSeed = h2;
             }
             _markers.SetParticles(_markerParticles, count);
             if (_electricMarkers != null) _electricMarkers.SetParticles(_electricParticles, electric);
@@ -489,6 +523,19 @@ namespace FireDemo.Fire
                 light.transform.position = _lightTargets[i];
                 float noise = Mathf.PerlinNoise(t * 7f, i * 3.7f) * 0.6f + Mathf.PerlinNoise(t * 17f, i * 1.3f) * 0.4f;
                 light.intensity = _config.LightIntensity * _lightStrength[i] * Mathf.Lerp(0.65f, 1.15f, noise);
+            }
+        }
+
+        /// <summary>Стале псевдовипадкове число з позиції (ціла решітка 5 см, без переповнення float→uint).</summary>
+        static uint StableHash(Vector3 p)
+        {
+            unchecked
+            {
+                uint h = (uint)Mathf.RoundToInt(p.x * 20f) * 73856093u;
+                h ^= (uint)Mathf.RoundToInt(p.y * 20f) * 19349663u;
+                h ^= (uint)Mathf.RoundToInt(p.z * 20f) * 83492791u;
+                h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12; h *= 0x297A2D39u; h ^= h >> 15;
+                return h;
             }
         }
     }

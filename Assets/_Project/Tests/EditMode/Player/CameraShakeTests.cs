@@ -48,5 +48,23 @@ namespace FireDemo.Tests.Player
                 Assert.LessOrEqual(Mathf.Abs(shake.Angles.x), _config.ShakeMaxAngle + 1e-4f);
             }
         }
+
+        [Test]
+        public void Hold_AboveOne_BoostsBeyondLimit_ThenEnds()
+        {
+            var shake = new CameraShake(_config);
+            shake.Hold(3f, 14f, 0.5f);
+            float max = 0f;
+            for (int i = 0; i < 25; i++)
+            {
+                shake.Step(0.02f);
+                max = Mathf.Max(max, Mathf.Abs(shake.Angles.x), Mathf.Abs(shake.Angles.y));
+            }
+            // Трус² × підсилення²: удвічі більше за звичайний максимум легко.
+            Assert.Greater(max, _config.ShakeMaxAngle * 1.5f);
+            Assert.LessOrEqual(max, _config.ShakeMaxAngle * 9f + 1e-3f);
+            for (int i = 0; i < 20; i++) shake.Step(0.02f);
+            Assert.AreEqual(Vector3.zero, shake.Angles);
+        }
     }
 }

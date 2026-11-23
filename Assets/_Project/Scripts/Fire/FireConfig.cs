@@ -33,10 +33,22 @@ namespace FireDemo.Fire
 
         [Header("Групи вогню (FireGroup)")]
         [Tooltip("Через скільки секунд після останнього погашеного вузла недогашена група відновлюється, с.")]
-        [Min(0.5f)] public float GroupRegrowDelay = 12f;
+        [Min(0.5f)] public float GroupRegrowDelay = 10f;
+
+        [Tooltip("Групи цього й нижчих поверхів не відновлюються (недогашене лишається недогашеним). 0 — відновлюються всі.")]
+        [Min(0)] public int GroupNoRegrowMaxFloor = 2;
 
         [Tooltip("Інтенсивність вузла групи одразу після (від)новлення займання (0..1). Далі росте до повної.")]
-        [Range(0.05f, 1f)] public float GroupStartIntensity = 0.6f;
+        [Range(0.05f, 1f)] public float GroupStartIntensity = 0.85f;
+
+        [Tooltip("Яка частка вузлів групи горить (діапазон; щораунду й для кожної групи — випадково). Електричні — усі.")]
+        public Vector2 GroupCoverage = new(0.75f, 1f);
+
+        [Tooltip("Масштаб шуму плям вогню, 1/м: більше — дрібніші плями.")]
+        [Min(0.05f)] public float GroupPatchScale = 0.45f;
+
+        [Tooltip("Множник інтенсивності вузла (діапазон) — одні плями ледь тліють, інші палають.")]
+        public Vector2 GroupIntensitySpread = new(0.6f, 1.3f);
 
         [Tooltip("Якщо вибуху вступу так і не було (вступу немає в сцені), групи запалюються через стільки секунд після старту раунду, с.")]
         [Min(1f)] public float GroupFallbackIgniteDelay = 30f;

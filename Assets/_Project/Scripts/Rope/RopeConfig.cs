@@ -20,7 +20,7 @@ namespace FireDemo.Rope
         [Range(0.5f, 1f)] public float Damping = 0.97f;
 
         [Tooltip("Тертя точки, що торкається поверхні (0..1).")]
-        [Range(0f, 1f)] public float Friction = 0.4f;
+        [Range(0f, 1f)] public float Friction = 0.2f;
 
         [Tooltip("Дотик — зачеп за кут, якщо |normal.y| менше за це (підлога не рахується).")]
         [Range(0f, 1f)] public float WrapMaxNormalY = 0.7f;

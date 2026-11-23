@@ -64,6 +64,26 @@ namespace FireDemo.EditorTools
 
         // ---------- Фасад будинку ----------
 
+        /// <summary>Поверх з виступами під вікнами: вилізти у вікно й пройти до іншого — без сокири.</summary>
+        const int LedgeFloor = 5;
+        const float LedgeDepth = 0.6f, LedgeThickness = 0.2f, LedgeTop = 0.45f;
+
+        /// <summary>
+        /// Виступи (з колайдерами) уздовж фасаду, тилу й південної стіни <see cref="LedgeFloor"/>-го поверху — трохи нижче
+        /// за підвіконня: вилізти у вікно, пройти по виступу й залізти в інше вікно.
+        /// </summary>
+        void BuildLedges(Transform g, float front, float back, float south, float length, float width)
+        {
+            if (LedgeFloor > _config.FloorCount) return;
+            float top = FloorBase(LedgeFloor) + Mathf.Min(LedgeTop, _config.WindowSill - 0.05f);
+            float y = top - LedgeThickness * 0.5f;
+            var along = new Vector3(LedgeDepth, LedgeThickness, length + LedgeDepth * 2f);
+            Box(g, "Ledge", new Vector3(front - LedgeDepth * 0.5f, y, 0f), along, _cornice, collider: true);
+            Box(g, "Ledge", new Vector3(back + LedgeDepth * 0.5f, y, 0f), along, _cornice, collider: true);
+            Box(g, "Ledge", new Vector3((TowerMinX + TowerMaxX) * 0.5f, y, south - LedgeDepth * 0.5f),
+                new Vector3(width + LedgeDepth * 2f, LedgeThickness, LedgeDepth), _cornice, collider: true);
+        }
+
         void BuildFacadeDetails(Transform tower)
         {
             var g = new GameObject("FacadeDetails").transform;
@@ -110,8 +130,8 @@ namespace FireDemo.EditorTools
                 foreach (int i in BackWindows(floor))
                     Box(g, "Sill", new Vector3(back + 0.1f, sill - 0.04f, FrontWindowZ(i)), new Vector3(0.2f, 0.08f, _config.WindowWidth + 0.3f), _windowTrim, collider: false);
 
-                // Кондиціонери під кількома вікнами (детерміновано за поверхом).
-                for (int k = 0; k < 2; k++)
+                // Кондиціонери під кількома вікнами (детерміновано за поверхом); на 5-му — виступ замість них.
+                for (int k = 0; k < 2 && floor != LedgeFloor; k++)
                 {
                     int i = (floor * 5 + k * 7) % 12;
                     if (!HasFrontWindow(floor, i) || (floor == BalconyFloor && FrontWindowZ(i) > BalconyMinZ && FrontWindowZ(i) < BalconyMaxZ)) continue;
@@ -121,9 +141,19 @@ namespace FireDemo.EditorTools
                 }
             }
 
+            BuildLedges(g, front, back, south, length, width);
+
             // Водостоки на кутах фасаду.
             foreach (float z in new[] { TowerMinZ - 0.05f, TowerMaxZ - 0.3f })
-                Cylinder(g, "Drainpipe", new Vector3(front - 0.15f, roofY * 0.5f, z), new Vector3(0.14f, roofY * 0.5f, 0.14f), _metal, collider: false);
+            {
+                // По сегменту на поверх: спуск місії зносить будинок поверхами — труба не має стирчати над руїною.
+                float fh = _config.FloorHeight;
+                for (float y0 = 0f; y0 < roofY - 0.01f; y0 += fh)
+                {
+                    float y1 = Mathf.Min(roofY, y0 + fh);
+                    Cylinder(g, "Drainpipe", new Vector3(front - 0.15f, (y0 + y1) * 0.5f, z), new Vector3(0.14f, (y1 - y0) * 0.5f, 0.14f), _metal, collider: false);
+                }
+            }
 
             // Козирки над дверима магазину (z −9 і 9) і табличка з номером.
             foreach (float dz in new[] { -9f, 9f })
@@ -252,8 +282,17 @@ namespace FireDemo.EditorTools
 
             // Стояк від рубильника по задньому фасаду до даху + табличка над рубильником.
             float back = TowerMaxX + _config.ExteriorWallThickness * 0.5f;
-            Box(group, "MainRiser", new Vector3(back + 0.08f, (2.2f + FloorBase(floors) + WallHeight) * 0.5f, AlleyPanelZ),
-                new Vector3(0.1f, FloorBase(floors) + WallHeight - 2.2f, 0.1f), _metal, collider: false, castShadows: false);
+            // Стояк — по сегменту на поверх (будинок на спуску зносить поверхами).
+            float riserTop = FloorBase(floors) + WallHeight;
+            // Індекс поверху — цілий (float-ділення 3.6 / 3.6 може дати 0.999… і зациклити).
+            for (int floor = 1; floor <= floors; floor++)
+            {
+                float y0 = Mathf.Max(2.2f, FloorBase(floor));
+                float y1 = floor == floors ? riserTop : Mathf.Min(riserTop, FloorBase(floor + 1));
+                if (y1 - y0 < 0.01f) continue;
+                Box(group, "MainRiser", new Vector3(back + 0.08f, (y0 + y1) * 0.5f, AlleyPanelZ),
+                    new Vector3(0.1f, y1 - y0, 0.1f), _metal, collider: false, castShadows: false);
+            }
             Box(group, "MainSign", new Vector3(back + 0.04f, 2.55f, AlleyPanelZ), new Vector3(0.02f, 0.3f, 0.7f),
                 Mat("Street_HazardYellow", new Color(0.9f, 0.75f, 0.1f)), collider: false, castShadows: false);
 
@@ -743,10 +782,12 @@ namespace FireDemo.EditorTools
         /// <summary>
         /// Зливає статичні рендерери групи в один меш на матеріал (дочірній "Combined_*"); колайдери лишаються.
         /// Не чіпає мережеві об'єкти, тіла, джерела води/піску — у них свої рендерери.
+        /// <paramref name="perFloor"/> — окремий меш на кожен поверх (за висотою центру): спуск місії прибирає
+        /// будинок поверхами, а фасадні дрібниці на всю висоту лишились би висіти.
         /// </summary>
-        void CombineStatic(Transform group)
+        void CombineStatic(Transform group, bool perFloor = false)
         {
-            var byMaterial = new Dictionary<Material, List<CombineInstance>>();
+            var byMaterial = new Dictionary<(Material, int), List<CombineInstance>>();
             var shadowsOff = new HashSet<Material>();
             var stripped = new List<MeshRenderer>();
             var toLocal = group.worldToLocalMatrix;
@@ -760,11 +801,13 @@ namespace FireDemo.EditorTools
                 if (filter == null || filter.sharedMesh == null) continue;
                 var materials = r.sharedMaterials;
                 var mesh = filter.sharedMesh;
+                // Карниз угорі поверху (трохи нижче за підлогу наступного) лишається своєму поверху.
+                int band = perFloor ? Mathf.FloorToInt((r.bounds.center.y + 0.3f) / _config.FloorHeight) : 0;
                 for (int s = 0; s < mesh.subMeshCount && s < materials.Length; s++)
                 {
                     var m = materials[s];
                     if (m == null) continue;
-                    if (!byMaterial.TryGetValue(m, out var list)) byMaterial[m] = list = new List<CombineInstance>();
+                    if (!byMaterial.TryGetValue((m, band), out var list)) byMaterial[(m, band)] = list = new List<CombineInstance>();
                     list.Add(new CombineInstance { mesh = mesh, subMeshIndex = s, transform = toLocal * r.localToWorldMatrix });
                     if (r.shadowCastingMode == ShadowCastingMode.Off) shadowsOff.Add(m);
                 }
@@ -772,15 +815,16 @@ namespace FireDemo.EditorTools
             }
             if (stripped.Count == 0) return;
 
-            foreach (var (material, list) in byMaterial)
+            foreach (var ((material, band), list) in byMaterial)
             {
-                var mesh = new Mesh { name = $"{group.name}_{material.name}", indexFormat = IndexFormat.UInt32 };
+                string suffix = perFloor ? $"_F{band + 1}" : "";
+                var mesh = new Mesh { name = $"{group.name}_{material.name}{suffix}", indexFormat = IndexFormat.UInt32 };
                 mesh.CombineMeshes(list.ToArray(), true, true);
                 mesh.RecalculateBounds();
                 // Текстуровані поверхні (дерево, плитка, штукатурка…) — UV у метрах, щоб не розтягувались.
                 if (SurfaceTextureBaker.IsSurfaceMaterial(material)) SurfaceTextureBaker.ApplyWorldUv(mesh, group.localToWorldMatrix);
                 _meshes.Add(mesh);
-                var go = new GameObject($"Combined_{material.name}");
+                var go = new GameObject($"Combined_{material.name}{suffix}");
                 go.transform.SetParent(group, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var renderer = go.AddComponent<MeshRenderer>();
@@ -806,12 +850,10 @@ namespace FireDemo.EditorTools
             // Electric зливається: кабель-канали статичні, щитки й розетки (NetworkObject) CombineStatic пропускає сам.
             var skip = new HashSet<string> { FireAreasName, PropPointsName, "Vehicles", BarriersName, CutsceneName,
                 WaterSourcesName, HoseConnectorsName, "Boards", "Bounds", "Tower" };
-            var groups = new List<Transform>();
             foreach (Transform child in _root)
-                if (!skip.Contains(child.name)) groups.Add(child);
-            // Будинок — по поверхах (окреме відсікання за камерою).
-            foreach (Transform child in _root.Find("Tower")) groups.Add(child);
-            foreach (var g in groups) CombineStatic(g);
+                if (!skip.Contains(child.name)) CombineStatic(child, perFloor: child.name == "Electric");
+            // Будинок — по поверхах (окреме відсікання за камерою; фасадні деталі — теж поверхами).
+            foreach (Transform child in _root.Find("Tower")) CombineStatic(child, perFloor: true);
         }
 
         // ---------- Текстура плитки тротуару ----------
