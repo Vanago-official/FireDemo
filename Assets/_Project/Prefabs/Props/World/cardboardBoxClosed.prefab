@@ -51,7 +51,7 @@ GameObject:
   - component: {fileID: 7874777922384875159}
   - component: {fileID: 2603785225643280142}
   - component: {fileID: 2940176742676305300}
-  - component: {fileID: 4846262882500351966}
+  - component: {fileID: 2833633099316132759}
   m_Layer: 0
   m_Name: cardboardBoxClosed
   m_TagString: Untagged
@@ -87,7 +87,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3925500915
+  GlobalObjectIdHash: 2150599286
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -288,7 +288,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
   ShowTopMostFoldoutHeaderGroup: 1
---- !u!114 &4846262882500351966
+--- !u!114 &2833633099316132759
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: FireDemo::FireDemo.Scenario.ScenarioConfig
   Version: 3
   ExplosionDelay: 10
-  ExplosionShake: 1
+  ExplosionShake: 0.85
   ShakeFade: 1.5
   ApproachDuration: 4.5
   MissileStart: {x: 70, y: 420, z: 60}

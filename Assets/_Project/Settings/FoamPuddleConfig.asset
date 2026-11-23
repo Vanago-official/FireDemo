@@ -23,9 +23,12 @@ MonoBehaviour:
   PlayerPushRadius: 0.5
   PushStrength: 0.35
   PushMinSpeed: 0.4
-  SlipMinSpeed: 4
-  SlipChancePerSecond: 0.6
-  SlipSpeedMultiplier: 1.6
+  Slippery: 0
   SlipLift: 2.5
   SlipKnockSeconds: 1.2
   SlipTickInterval: 0.1
+  SlipEntryChance: 0.75
+  SlipEntryMinSpeed: 2
+  SlipBoostMultiplier: 2
+  SlipBoostAdd: 4
+  SlipDropSpeed: 3.5

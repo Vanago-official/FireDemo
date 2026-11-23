@@ -19,7 +19,7 @@ GameObject:
   - component: {fileID: 1258465897391102796}
   - component: {fileID: 7388620803457224243}
   - component: {fileID: 2173463987488994248}
-  - component: {fileID: 1066540430852320126}
+  - component: {fileID: 9193596481374045304}
   m_Layer: 0
   m_Name: pottedPlant
   m_TagString: Untagged
@@ -55,7 +55,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 2462386790
+  GlobalObjectIdHash: 487817836
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -256,7 +256,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
   ShowTopMostFoldoutHeaderGroup: 1
---- !u!114 &1066540430852320126
+--- !u!114 &9193596481374045304
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

@@ -55,6 +55,8 @@ namespace FireDemo.Rescue
         float _dodgeUntil;
         float _rescuedAt;
         bool _vanished;
+        // Знесений ракетою разом із поверхом — до кінця раунду нікого немає.
+        bool _removed;
         Vector3 _lastStrikeDirection;
         // Перенесення
         Vector3 _aimOrigin, _aimDirection, _lastTarget, _targetVelocity, _localGrabPoint;
@@ -99,6 +101,7 @@ namespace FireDemo.Rescue
             ApplyVisualState(_state.Value);
             if (!IsServer) return;
             GameEvents.RoundReset += ResetNpc;
+            MissionEvents.FloorsRemoved += HandleFloorsRemoved;
             ResetNpc();
         }
 
@@ -107,6 +110,7 @@ namespace FireDemo.Rescue
             _state.OnValueChanged -= OnStateChanged;
             if (!IsServer) return;
             GameEvents.RoundReset -= ResetNpc;
+            MissionEvents.FloorsRemoved -= HandleFloorsRemoved;
         }
 
         // ================= Сервер =================
@@ -120,12 +124,27 @@ namespace FireDemo.Rescue
             _punchAt = -1f;
             _punchCount = 0;
             _vanished = false;
+            _removed = false;
             _hidden.Value = false;
             SetLimp(false);
             transform.SetPositionAndRotation(_homePosition, _homeRotation);
             _body.position = _homePosition;
             _body.rotation = _homeRotation;
             _state.Value = NpcState.Cower;
+        }
+
+        // [Server] Ракета знесла поверх, де лишився мешканець (не врятований і не в руках) — зникає без звуку.
+        void HandleFloorsRemoved(Bounds region)
+        {
+            if (_brain == null || _removed || _vanished || _carrier.Value != NoClient) return;
+            if (!region.Contains(_body != null ? _body.position : transform.position)) return;
+            _removed = true;
+            _vanished = true;
+            _hidden.Value = true;
+            _focus.Value = NoClient;
+            SetLimp(false);
+            _body.position = _homePosition + Vector3.down * 50f;
+            Debug.Log($"[Npc] {name} (floor {_floor}) removed with the floor");
         }
 
         public void Interact(InteractionContext context)
@@ -218,7 +237,7 @@ namespace FireDemo.Rescue
 
         void FixedUpdate()
         {
-            if (!IsSpawned || !IsServer || _brain == null) return;
+            if (!IsSpawned || !IsServer || _brain == null || _removed) return;
             float dt = Time.fixedDeltaTime;
 
             if (_brain.State == NpcState.Rescued)

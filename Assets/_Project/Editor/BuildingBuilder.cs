@@ -714,6 +714,8 @@ namespace FireDemo.EditorTools
             var blockerGo = new GameObject("Blocker");
             blockerGo.transform.SetParent(controllerGo.transform, false);
             blockerGo.transform.position = center + Vector3.up * 1.4f;
+            // Ignore Raycast: заглушка тримає гравців, але не перехоплює промінь сокири — інакше дошки всередині не дістати.
+            blockerGo.layer = LayerMask.NameToLayer("Ignore Raycast");
             var blocker = blockerGo.AddComponent<BoxCollider>();
             blocker.size = corridorAlongZ ? new Vector3(width, 2.8f, Mathf.Max(0.6f, length * 0.6f)) : new Vector3(Mathf.Max(0.6f, length * 0.6f), 2.8f, width);
             blocker.enabled = false;
@@ -773,13 +775,14 @@ namespace FireDemo.EditorTools
                     SetArray(so.FindProperty("_colliders"), new[] { mesh.GetComponent<Collider>() });
                     so.FindProperty("_debris").objectReferenceValue = chips;
                     so.FindProperty("_debrisCount").intValue = 20;
-                    so.FindProperty("_fragmentCount").intValue = 2;
+                    // Без фізичних уламків: половинки дошки довші за ширину коридору й заклинюють прохід.
+                    so.FindProperty("_fragmentCount").intValue = 0;
                 });
                 board.AddComponent<RubbleBoard>().Setup(collapse, ceilPos, ceilRot, restCenter, restRot, i * 0.035f);
                 boards.Add(breakable);
             }
 
-            // Ще уламки — дрібніші дошки й рейки вздовж стін: лише візуал (без колайдерів), падають разом з усіма.
+            // Ще уламки — дрібніші дошки й рейки вздовж стін: теж рубаються (з одного удару), але прохід не тримають.
             for (int i = 0; i < 8; i++)
             {
                 float t = (i + 0.5f) / 8f - 0.5f;
@@ -795,7 +798,19 @@ namespace FireDemo.EditorTools
                 var chip = new GameObject($"RubbleChip_{i}");
                 chip.transform.SetParent(rubbleGroup, false);
                 chip.transform.SetPositionAndRotation(ceilPos, ceilRot);
-                BoxAt(chip.transform, "Mesh", Vector3.zero, size, i % 3 == 1 ? _darkWood : _wood, false);
+                chip.AddComponent<NetworkObject>();
+                var chipMesh = BoxAt(chip.transform, "Mesh", Vector3.zero, size, i % 3 == 1 ? _darkWood : _wood, true);
+                var chipBreakable = chip.AddComponent<Breakable>();
+                Set(chipBreakable, so =>
+                {
+                    so.FindProperty("_displayName").stringValue = "rubble chip";
+                    so.FindProperty("_hitsToBreak").intValue = 1;
+                    SetArray(so.FindProperty("_renderers"), new[] { chipMesh.GetComponent<Renderer>() });
+                    SetArray(so.FindProperty("_colliders"), new[] { chipMesh.GetComponent<Collider>() });
+                    so.FindProperty("_debris").objectReferenceValue = chips;
+                    so.FindProperty("_debrisCount").intValue = 10;
+                    so.FindProperty("_fragmentCount").intValue = 0;
+                });
                 chip.AddComponent<RubbleBoard>().Setup(collapse, ceilPos, ceilRot, restCenter, restRot, 0.02f + i * 0.03f);
             }
 

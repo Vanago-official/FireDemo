@@ -11,7 +11,7 @@ namespace FireDemo.Water
     /// усі предмети з рук і слотів розлітаються, швидкість різко зростає (ривок уперед) і гравець падає (нокдаун).
     /// Перевірка — один раз на вхід у рідину; наступна — після того, як вийшов з неї.
     /// Швидкість гравця сервер рахує сам за зміною позиції (рух owner-authoritative, позиція синхронізована).
-    /// Лежить на <c>[Game]</c> поруч із <see cref="PuddleSystem"/>.
+    /// Лежить на <c>[Game]</c> поруч із <see cref="PuddleSystem"/>. Рідини з <see cref="PuddleConfig.Slippery"/> = false не рахуються.
     /// </summary>
     public sealed class PuddleSlip : NetworkBehaviour
     {
@@ -68,18 +68,21 @@ namespace FireDemo.Water
 
         bool AnyLiquid()
         {
-            if (_puddles != null && _puddles.HasWater) return true;
+            if (Slippery(_puddles) && _puddles.HasWater) return true;
             foreach (var p in _otherLiquids)
-                if (p != null && p.HasWater) return true;
+                if (Slippery(p) && p.HasWater) return true;
             return false;
         }
 
         bool LiquidAt(Vector3 position)
         {
-            if (_puddles != null && _puddles.HasWater && _puddles.WaterAt(position)) return true;
+            if (Slippery(_puddles) && _puddles.HasWater && _puddles.WaterAt(position)) return true;
             foreach (var p in _otherLiquids)
-                if (p != null && p.HasWater && p.WaterAt(position)) return true;
+                if (Slippery(p) && p.HasWater && p.WaterAt(position)) return true;
             return false;
         }
+
+        // Рідина без прапорця Slippery (піна з порошкового вогнегасника) не збиває з ніг.
+        static bool Slippery(PuddleSystem p) => p != null && (p.Config == null || p.Config.Slippery);
     }
 }

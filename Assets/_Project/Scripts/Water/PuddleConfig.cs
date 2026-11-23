@@ -42,6 +42,8 @@ namespace FireDemo.Water
         [Min(0f)] public float PushMinSpeed = 0.4f;
 
         [Header("Підсковзнутися на калюжі")]
+        [Tooltip("Чи ковзають на цій рідині (піна порошкового вогнегасника — ні).")]
+        public bool Slippery = true;
         [Tooltip("Ноги вгору — підкидання, м/с.")]
         [Min(0f)] public float SlipLift = 2.5f;
         [Tooltip("Скільки лежить після падіння, с.")]

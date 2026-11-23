@@ -54,7 +54,7 @@ GameObject:
   - component: {fileID: 8960070338627842672}
   - component: {fileID: 4398915526745016684}
   - component: {fileID: 1190830437119614974}
-  - component: {fileID: 5823277074828150675}
+  - component: {fileID: 4567064506935244046}
   m_Layer: 0
   m_Name: sideTable
   m_TagString: Untagged
@@ -90,7 +90,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 948574451
+  GlobalObjectIdHash: 243440068
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -358,7 +358,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
   ShowTopMostFoldoutHeaderGroup: 1
---- !u!114 &5823277074828150675
+--- !u!114 &4567064506935244046
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

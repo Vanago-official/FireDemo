@@ -60,6 +60,10 @@ namespace FireDemo.Mission
         readonly List<ulong> _catHolders = new();
         readonly List<(double time, MissionLine line)> _voiceQueue = new();
         int _pendingRemoveFloor = -1;
+        // [Server] Знесене ракетою (від найнижчого знесеного поверху до даху): там нічого не горить.
+        Bounds _removedRegion;
+        bool _hasRemovedRegion;
+        double _nextRemovedSweep;
         double _pendingRemoveTime;
         // Поразка без чекпойнта (усі лягли до спуску з котом): після екрана — рестарт раунду, а не перемотка.
         bool _restartAfterGameOver;
@@ -212,6 +216,7 @@ namespace FireDemo.Mission
             _catHolders.Clear();
             _voiceQueue.Clear();
             _pendingRemoveFloor = -1;
+            _hasRemovedRegion = false;
             _restartAfterGameOver = false;
             _maxFloor.Value = 0;
             _rescued.Value = 0;
@@ -264,8 +269,15 @@ namespace FireDemo.Mission
             DispatchVoices(now);
             if (_pendingRemoveFloor >= 0 && now >= _pendingRemoveTime)
             {
-                ExtinguishRemoved(_pendingRemoveFloor);
+                ClearRemoved(_pendingRemoveFloor);
                 _pendingRemoveFloor = -1;
+            }
+            // Вогонь знизу не має розповзатися в знесене (там невидимо) — раз на секунду гасимо, що встигло зайнятися.
+            if (_hasRemovedRegion && now >= _nextRemovedSweep)
+            {
+                _nextRemovedSweep = now + 1.0;
+                var fire = _fireGroups != null ? _fireGroups.Fire : null;
+                if (fire != null) fire.ExtinguishInBox(_removedRegion, fire.Config.MaxWetness);
             }
 
             switch (_stage.Value)
@@ -520,11 +532,40 @@ namespace FireDemo.Mission
             Debug.Log("[Mission] Cat delivered — ending");
         }
 
-        /// <summary>[Server] Знесені поверхи (від <paramref name="from"/> до даху) більше не горять.</summary>
-        void ExtinguishRemoved(int from)
+        /// <summary>
+        /// [Server] Знесені поверхи (від <paramref name="from"/> до даху): групи вогню й увесь вогонь, що лишився
+        /// (розповзся поза групи), гаснуть; мешканці, що там лишились, зникають (<see cref="MissionEvents.FloorsRemoved"/>).
+        /// </summary>
+        void ClearRemoved(int from)
         {
-            if (_fireGroups == null) return;
-            for (int floor = Mathf.Max(1, from); floor <= RoofFloor; floor++) _fireGroups.ExtinguishFloor(floor);
+            var region = RemovedRegion(from);
+            if (_hasRemovedRegion) region.Encapsulate(_removedRegion);
+            _removedRegion = region;
+            _hasRemovedRegion = true;
+            _nextRemovedSweep = 0;
+
+            int fires = 0;
+            if (_fireGroups != null)
+            {
+                for (int floor = Mathf.Max(1, from); floor <= RoofFloor; floor++) _fireGroups.ExtinguishFloor(floor);
+                var fire = _fireGroups.Fire;
+                if (fire != null) fires = fire.ExtinguishInBox(region, fire.Config.MaxWetness);
+            }
+            Debug.Log($"[Mission] Floors {from}+ cleared: {fires} leftover fire nodes extinguished");
+            MissionEvents.RaiseFloorsRemoved(region);
+        }
+
+        /// <summary>Об'єм знесеного: обрис будинку (із запасом на балкони) від підлоги поверху <paramref name="from"/> до неба.</summary>
+        Bounds RemovedRegion(int from)
+        {
+            const float padding = 2f;
+            float h = _config != null ? _config.FloorHeight : 3.6f;
+            float baseY = (Mathf.Max(1, from) - 1) * h - 0.1f;
+            float top = (RoofFloor + 2) * h;
+            var region = new Bounds();
+            region.SetMinMax(new Vector3(_footprint.xMin - padding, baseY, _footprint.yMin - padding),
+                new Vector3(_footprint.xMax + padding, top, _footprint.yMax + padding));
+            return region;
         }
 
         // ---------- Голоси ----------

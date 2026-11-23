@@ -29,7 +29,7 @@ MonoBehaviour:
   StrikeDelay: 1.6
   StrikeFlight: 0.7
   StrikeBlastSize: 12
-  StrikeShake: 3.5
+  StrikeShake: 3
   StrikeShakeSeconds: 2
   StrikeRedAlpha: 0.8
   StrikeRedSeconds: 2.5

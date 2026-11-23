@@ -19,7 +19,7 @@ MonoBehaviour:
   BlockCheckHeight: 1
   SpreadEnabled: 0
   GroupRegrowDelay: 10
-  GroupNoRegrowMaxFloor: 2
+  GroupNoRegrowMaxFloor: 99
   GroupStartIntensity: 0.85
   GroupCoverage: {x: 0.75, y: 1}
   GroupPatchScale: 0.45
@@ -32,7 +32,7 @@ MonoBehaviour:
   MaxRise: 4
   UpwardMultiplier: 1.8
   HeatDecay: 0.05
-  ReigniteHeat: 0.5
+  ReigniteHeat: 0
   WetPerCoolingWater: 0.6
   WetPerCoolingPowder: 0.35
   WetPerCoolingSand: 0.5

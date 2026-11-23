@@ -546,35 +546,61 @@ def drone_buzz_loop(dur=2.0):
 
 
 def explosion(i):
-    """Вибух шахеда: тріск, провал суб-басу, удар, гуркіт, відлуння від будинків, дощ скла й уламків."""
+    """Вибух: клац фронту, тріск, м'ясисте «тіло» 60–500 Гц, провал суб-басу, рев вогняної кулі («вуумф»),
+    гуркіт, відлуння від будинків, дощ скла й уламків. Низи стиснуті окремо (паралельна компресія) — щільно в грудях."""
     dur = 7.5
     n = n_of(dur)
     t = tt(n)
-    y = np.zeros(n)
 
+    # Клац фронту ударної хвилі: кілька мілісекунд, усі частоти.
+    snap_n = n_of(0.012)
+    snap = hp1(noise(snap_n), 800) * env(snap_n, 0.0001, 0.012, 2.0)
     # Тріск фронту: широкосмуговий, дуже різка атака.
     crack_n = n_of(0.35)
     crack = bandnoise(crack_n, 150, 14000, tilt=0.3) * env(crack_n, 0.0003, 0.35, 1.5)
-    # Удар: короткий низький «бум».
+    # Удар: короткий низький «бум», двома шарами (перший — вище й коротше, «кулак»).
     punch = norm(thump(0.9, 160, 38, 0.7, 900))
+    knock = norm(thump(0.25, 260, 70, 0.5, 1500))
+    # Тіло: щільний шум 60–500 Гц із перегрузом — саме воно робить вибух «смачним».
+    body_n = n_of(1.6)
+    body = bandnoise(body_n, 60, 500, tilt=0.5) * env(body_n, 0.004, 1.6, 1.2)
+    body = norm(np.tanh(3.0 * body))
     # Суб-бас, що провалюється (його відчуваєш грудьми).
-    sub_n = n_of(3.2)
-    sub = sweep(sub_n, 95, 24, 0.5) * env(sub_n, 0.003, 3.2)
-    sub += 0.35 * sweep(sub_n, 190, 48, 0.5) * env(sub_n, 0.003, 1.6)
+    sub_n = n_of(3.6)
+    sub = sweep(sub_n, 110, 22, 0.45) * env(sub_n, 0.002, 3.6)
+    sub += 0.4 * sweep(sub_n, 220, 44, 0.45) * env(sub_n, 0.002, 1.6)
+    sub = np.tanh(1.6 * norm(sub))
+    # Вогняна куля: «вуумф» — рев, що наростає за 60 мс, тремтить і повільно темніє.
+    fb_n = n_of(3.0)
+    fb_t = tt(fb_n)
+    fireball = lp1(noise(fb_n), 2600 * np.exp(-fb_t * 1.4) + 180) * env(fb_n, 0.06, 3.0, 1.1)
+    fireball *= periodic_lfo(fb_n, 22, 0.25) * slow_random_periodic(fb_n, 8, 0.3)
+    fireball = norm(hp1(fireball, 60))
     # Гуркіт: шум, що темніє, зі «вдихами».
     rumble = lp1(noise(n), 1400 * np.exp(-t * 1.1) + 70) * env(n, 0.02, 6.5) * slow_random_periodic(n, 9, 0.35)
     rumble = norm(hp1(rumble, 25))
 
-    place(y, 0.9 * crack, 0)
-    place(y, 1.0 * punch, 0)
-    place(y, 1.25 * norm(sub), 0)
-    y += 0.75 * rumble
+    # Низи окремо: тіло + удар + суб, стиснуті разом.
+    low = np.zeros(n)
+    place(low, 1.0 * punch, 0)
+    place(low, 0.7 * knock, 0)
+    place(low, 0.9 * body, 0)
+    place(low, 1.3 * sub, 0)
+    low = np.tanh(2.2 * low / np.max(np.abs(low)))
+
+    y = np.zeros(n)
+    place(y, 0.8 * snap, 0)
+    place(y, 0.85 * crack, 0)
+    y += 1.15 * low
+    place(y, 0.55 * fireball, n_of(0.03))
+    y += 0.7 * rumble
 
     # Відлуння від будинків вулиці: дедалі тихіше й глухіше.
     hit = np.zeros(n_of(1.0))
     place(hit, crack, 0)
     place(hit, 0.8 * punch[: len(hit)], 0)
-    for delay, gain, cut in ((0.17, 0.55, 3500), (0.39, 0.4, 2000), (0.71, 0.28, 1200), (1.15, 0.18, 700), (1.7, 0.1, 450)):
+    place(hit, 0.5 * body[: len(hit)], 0)
+    for delay, gain, cut in ((0.17, 0.55, 3500), (0.39, 0.42, 2000), (0.71, 0.3, 1200), (1.15, 0.2, 700), (1.7, 0.12, 450)):
         place(y, gain * lp1(hit, cut), n_of(delay))
 
     # Дощ скла: високі дзеньки, густо одразу, потім рідше.
@@ -595,7 +621,7 @@ def explosion(i):
         place(y, d * rng.uniform(0.03, 0.15) * np.exp(-at / SR * 0.35), at)
 
     # Насичення: гучно й щільно, без цифрового кліпу.
-    y = np.tanh(2.4 * y / np.max(np.abs(y)))
+    y = np.tanh(2.6 * y / np.max(np.abs(y)))
     return fade(y, 0.0, 0.3)
 
 

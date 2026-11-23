@@ -51,7 +51,7 @@ GameObject:
   - component: {fileID: 1540350395322884956}
   - component: {fileID: 3660421538960864785}
   - component: {fileID: 4148919678200787562}
-  - component: {fileID: 7721429537105135362}
+  - component: {fileID: 4130266926957852787}
   m_Layer: 0
   m_Name: chair
   m_TagString: Untagged
@@ -87,7 +87,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 2886342457
+  GlobalObjectIdHash: 4218098281
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -288,7 +288,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Fire.FlammableBody
   ShowTopMostFoldoutHeaderGroup: 1
---- !u!114 &7721429537105135362
+--- !u!114 &4130266926957852787
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

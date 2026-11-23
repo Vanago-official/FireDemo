@@ -510,6 +510,24 @@ namespace FireDemo.Fire
             return was;
         }
 
+        /// <summary>
+        /// [Server] Погасити й намочити всі вузли (клітинки й предмети) в об'ємі — напр. знесені ракетою поверхи.
+        /// Повертає, скільки з них горіло.
+        /// </summary>
+        public int ExtinguishInBox(Bounds box, float wetness)
+        {
+            if (!IsServer || _grid == null) return 0;
+            int count = 0;
+            for (int i = 0; i < NodeCount; i++)
+            {
+                if (!box.Contains(NodePosition(i))) continue;
+                int g = GridIndex(i);
+                if (g >= 0 && _grid.Extinguish(g, wetness)) count++;
+            }
+            if (count > 0) _dirty = true;
+            return count;
+        }
+
         /// <summary>[Server] Вузол горить, не вигоряючи (група вогню).</summary>
         public void SetEternal(int i, bool value)
         {

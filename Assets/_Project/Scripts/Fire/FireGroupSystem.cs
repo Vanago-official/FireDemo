@@ -44,6 +44,7 @@ namespace FireDemo.Fire
 
         public IReadOnlyList<FireGroup> Groups => _groups;
         public int GroupCount => _groups.Length;
+        public FireSystem Fire => _fire;
 
         void Start() => Resolve();
 

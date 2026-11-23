@@ -185,7 +185,8 @@ namespace FireDemo.EditorTools
             c.WaterReach = 0.35f;
             c.FireReach = 0.5f;
             c.PlayerPushRadius = 0.5f;
-            // Ковзання на піні рахує PuddleSlip за конфігом води (шанс на вході однаковий — 75%).
+            // Піна порошкового вогнегасника не слизька (PuddleSlip її пропускає).
+            c.Slippery = false;
         }
 
         // Поверхня піни: товща (більша спокійна товщина), без мокрого сліду надовго.
