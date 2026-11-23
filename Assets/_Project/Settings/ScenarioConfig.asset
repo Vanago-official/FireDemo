@@ -15,7 +15,7 @@ MonoBehaviour:
   Version: 3
   ExplosionDelay: 10
   ExplosionShake: 0.85
-  ShakeFade: 1.5
+  ShakeFade: 3
   ApproachDuration: 4.5
   MissileStart: {x: 70, y: 420, z: 60}
   MissileControl: {x: 25, y: 160, z: 30}

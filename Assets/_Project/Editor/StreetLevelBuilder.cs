@@ -1118,7 +1118,7 @@ namespace FireDemo.EditorTools
 
             // Патрубок — дитина машини: їде разом з нею (in-scene NetworkObject не перепідвішується, лише рухається з батьком).
             var truckRoot = _root.Find(VehiclePaths[0]);
-            var truck = Connector(truckRoot != null ? truckRoot : group, "TruckOutlet", "fire truck", new Vector3(4.95f, -RoadDepth, -3f), canBurst: false);
+            var truck = Connector(truckRoot != null ? truckRoot : group, "TruckOutlet", "fire truck", new Vector3(4.95f, -RoadDepth, -1.7f), canBurst: false);
             BoxAt(truck, "Panel", new Vector3(0f, 0.8f, 0f), new Vector3(0.15f, 0.5f, 0.5f), _metal);
             SetConnectorParts(truck, new Vector3(0.15f, 0.72f, 0f), new Vector3(0.16f, 0.18f, 0.18f),
                 new Vector3(0.12f, 0.98f, 0f), red, red, Vector3.right);

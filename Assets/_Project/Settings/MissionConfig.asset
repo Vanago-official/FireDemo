@@ -30,7 +30,7 @@ MonoBehaviour:
   StrikeFlight: 0.7
   StrikeBlastSize: 12
   StrikeShake: 3
-  StrikeShakeSeconds: 2
+  StrikeShakeSeconds: 1
   StrikeRedAlpha: 0.8
   StrikeRedSeconds: 2.5
   StrikeBlastDuration: 2.2
