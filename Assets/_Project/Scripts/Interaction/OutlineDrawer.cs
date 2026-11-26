@@ -13,7 +13,6 @@ namespace FireDemo.Interaction
     {
         /// <summary>Матеріал з Resources (створює editor-крок Fire/UX).</summary>
         public const string OutlineMaterialResource = "FireDemoOutline";
-        public const string MarkerMaterialResource = "FireDemoMarker";
         /// <summary>Меш більший за це по горизонталі (м) не обводиться.</summary>
         public const float MaxOutlinedSize = 6f;
         /// <summary>Меші, далі за стільки метрів від кореня об'єкта, не обводимо (ефекти, що тягнуться від нього).</summary>

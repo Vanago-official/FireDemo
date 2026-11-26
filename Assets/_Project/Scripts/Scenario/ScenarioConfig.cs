@@ -25,18 +25,6 @@ namespace FireDemo.Scenario
         [Tooltip("За скільки секунд до вибуху чути гудіння і шахед починає видимий підліт.")]
         [Min(0f)] public float ApproachDuration = 6f;
 
-        [Header("Балістична ракета (BallisticMissile; у вступі не використовується)")]
-        [Tooltip("Старт ракети відносно точки влучання, м: (уздовж фасаду, угору, назовні від стіни).")]
-        public Vector3 MissileStart = new(70f, 420f, 60f);
-        [Tooltip("Контрольна точка кривої (робить траєкторію трохи дугою), м — у тій самій рамці.")]
-        public Vector3 MissileControl = new(25f, 160f, 30f);
-        [Tooltip("Наскільки вглиб будинку закінчується політ, м.")]
-        [Min(0f)] public float MissileEndDepth = 2f;
-        [Tooltip("Розгін: 1 — рівна швидкість, більше — повільніше на початку, швидше в кінці.")]
-        [Range(1f, 3f)] public float MissileAcceleration = 1.35f;
-        [Tooltip("Гучність свисту на початку і в мить влучання.")]
-        public Vector2 WhistleVolume = new(0.25f, 1f);
-
         [Header("Натовп")]
         [Tooltip("Через скільки секунд після вибуху натовп завмирає, кричить і тікає (підльоту не помічає).")]
         [Min(0f)] public float CrowdAlertLead = 0.15f;

@@ -41,7 +41,7 @@ Console: <точний текст помилки>.
 ```
 Додай у сіру локацію сарай 4×3 м у північно-східному куті двору з дверима.
 ```
-Сцену і префаби збирають editor-білдери (`M1SceneBuilder`, `GreyboxLevelBuilder`, `PropPrefabBuilder`) —
+Сцену і префаби збирають editor-білдери (`M1SceneBuilder`, `StreetLevelBuilder`, `PropPrefabBuilder`) —
 AI змінює білдер і перезбирає сцену через MCP (меню **FireDemo/Setup/Build Main Scene**), а не ставить об'єкти руками.
 Після перезбирання білд і редактор для кооп-тесту мають бути з однієї версії.
 

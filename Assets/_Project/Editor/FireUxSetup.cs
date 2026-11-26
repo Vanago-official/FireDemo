@@ -14,8 +14,8 @@ namespace FireDemo.EditorTools
     /// <list type="bullet">
     /// <item><see cref="FireGroup"/> на маркерах <c>Level/FireGroups/*</c> і <see cref="FireGroupSystem"/> на <c>[Game]</c>;</item>
     /// <item><see cref="PuddleSlip"/> ковзає й на піні (інші <see cref="PuddleSystem"/> у дітях <c>[Game]</c>);</item>
-    /// <item><see cref="HoverOutline"/> на <c>[Network]</c>; матеріали контуру й маркера — у <c>VFX/Resources</c>
-    /// (їх вантажать <see cref="OutlineDrawer"/> і <see cref="AttentionMarker"/> в грі).</item>
+    /// <item><see cref="HoverOutline"/> на <c>[Network]</c>; матеріал контуру — у <c>VFX/Resources</c>
+    /// (його вантажить <see cref="OutlineDrawer"/> в грі).</item>
     /// </list>
     /// </summary>
     public static class FireUxSetup
@@ -37,7 +37,6 @@ namespace FireDemo.EditorTools
         {
             if (!AssetDatabase.IsValidFolder(ResourcesDir)) AssetDatabase.CreateFolder("Assets/_Project/VFX", "Resources");
             Ensure(OutlineDrawer.OutlineMaterialResource, "FireDemo/Outline", m => m.SetColor("_Color", new Color(1f, 0.9f, 0.55f, 0.95f)));
-            Ensure(OutlineDrawer.MarkerMaterialResource, "FireDemo/MarkerUnlit", m => m.SetColor("_Color", new Color(1f, 0.8f, 0.1f, 1f)));
         }
 
         static void Ensure(string name, string shaderName, Action<Material> init)

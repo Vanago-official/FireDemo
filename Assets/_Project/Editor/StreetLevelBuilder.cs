@@ -31,7 +31,7 @@ namespace FireDemo.EditorTools
         const string CarKit = "Assets/ThirdParty/Kenney/CarKit/Models/";
         const string FurnitureKit = "Assets/ThirdParty/Kenney/FurnitureKit/Models/";
 
-        // Шляхи від кореня Level — їх читає M1SceneBuilder (як у GreyboxLevelBuilder).
+        // Шляхи від кореня Level — їх читає M1SceneBuilder.
         public const string PropPointsName = "PropPoints";
         /// <summary>Суфікс імені точки спавну: предмет лише в коопі (PropSpawner.Entry.MinPlayers = 2).</summary>
         public const string CoopOnlySuffix = "_coop";
@@ -459,7 +459,7 @@ namespace FireDemo.EditorTools
                 openAngle, displayName, material, pushAway);
         }
 
-        /// <summary>Мережевий об'єкт: корінь (NetworkObject + Openable) → Hinge → Leaf (як у GreyboxLevelBuilder).</summary>
+        /// <summary>Мережевий об'єкт: корінь (NetworkObject + Openable) → Hinge → Leaf.</summary>
         GameObject CreateOpenable(Transform parent, string name, Vector3 hingePosition, Quaternion rotation,
             Vector3 leafOffset, Vector3 leafSize, float openAngle, string displayName, Material material, bool pushAway)
         {

@@ -25,7 +25,6 @@ namespace FireDemo.EditorTools
         const string ConfigPath = Root + "/Settings/ScenarioConfig.asset";
         const string OverlayName = "Cutscene";
         const string ShahedName = "Shahed";
-        const string MissileName = "BallisticMissile";
 
         public static void Attach(GameObject game, Transform level, GameContext context, FireSystem fire, StreetConfig street)
         {
@@ -109,8 +108,6 @@ namespace FireDemo.EditorTools
             var (top, bottom, hint, screenFlash) = BuildOverlay();
 
             // У вступі влучає шахед; балістичні ракети — під час спуску з котом (MissionBuilder).
-            var oldMissile = level.Find(MissileName);
-            if (oldMissile != null) Object.DestroyImmediate(oldMissile.gameObject);
             BuildShahed(level, director);
             var (blastLight, boom) = BuildBlastLightAndSound(explosion);
             var flash = game.AddComponent<ExplosionFlash>();
