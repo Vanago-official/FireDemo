@@ -35,13 +35,41 @@ namespace FireDemo.Fire
             public float Detail;
             /// <summary>Множник розміру піктограми (0 = 1): полум'я з вікна більше.</summary>
             public float MarkerScale;
+
+            /// <summary>Клітинка + 1 (0 — не клітинка): сталі дані й накопичувачі живуть у кеші клітинки.</summary>
+            public int CellSlot;
+
+            // Кеш, що рахується в Refresh (щокадру — лише анімація).
+            public float SmokeRate, EmberRate;
+            public float SmokeAccum, EmberAccum;
+            public float Variation;
+            public uint Hash, ExtraHash;
+            /// <summary>Розмір піктограми без «дихання» й тремтіння.</summary>
+            public float MarkerSize;
+            public float BreathRate, BreathPhase, TremblePhase, SwayPhase;
+            /// <summary>Основа піктограми клітинки (для предмета — рахується щокадру з меж).</summary>
+            public Vector3 MarkerBase;
+            /// <summary>Другий, менший язик поруч (0 — немає): частка розміру й зсув основи.</summary>
+            public float ExtraScale;
+            public Vector3 ExtraOffset;
         }
 
         ParticleSystem _smoke, _embers, _markers, _electricMarkers;
         ParticleSystem.Particle[] _markerParticles = new ParticleSystem.Particle[256];
         ParticleSystem.Particle[] _electricParticles = new ParticleSystem.Particle[64];
-        readonly List<Source> _sources = new();
-        readonly List<Renderer> _renderers = new();
+        Source[] _sources = new Source[256];
+        int _sourceCount;
+
+        /// <summary>Стале для клітинки (з її позиції) — рахується раз, коли клітинка вперше загорілась чи нагрілась.</summary>
+        struct CellCache
+        {
+            public bool Ready;
+            public Source Static;
+        }
+
+        CellCache[] _cellCache;
+        // Джерела змінились (Refresh): сталі поля частинок-піктограм треба переписати.
+        bool _markersDirty = true;
         float _refreshTimer;
         Camera _camera;
 
@@ -49,10 +77,13 @@ namespace FireDemo.Fire
         Light[] _lights;
         Vector3[] _lightTargets;
         float[] _lightStrength;
-        readonly Dictionary<(int, int, int), (Vector3 sum, float weight, int count)> _clusters = new();
+        // Кластери: ключ клітинки кластера → індекс у _clusterSums.
+        readonly Dictionary<long, int> _clusterIndex = new();
+        (Vector3 sum, float weight, int count)[] _clusterSums = new (Vector3, float, int)[64];
+        static readonly System.Comparison<(Vector3 center, float score, float weight, int count)> ByScore = (a, b) => b.score.CompareTo(a.score);
         readonly List<(Vector3 center, float score, float weight, int count)> _ranked = new();
         // Висота стелі над кластером (локальний промінь угору, кеш за кліткою кластера).
-        readonly Dictionary<(int, int, int), float> _ceilings = new();
+        readonly Dictionary<long, float> _ceilings = new();
         // Клітинки біля кожного вікна (рахуються раз, локально).
         readonly Dictionary<FireVent, int[]> _ventCells = new();
         readonly List<int> _found = new();
@@ -120,7 +151,9 @@ namespace FireDemo.Fire
             _camera = _context != null ? _context.MainCamera : null;
             if (_fire == null || !_fire.IsSpawned || _camera == null || _hidden)
             {
-                if (_sources.Count > 0) _sources.Clear();
+                _sourceCount = 0;
+                _ranked.Clear();
+                _markersDirty = true;
                 UpdateLights(0f);
                 UpdateMarkers();
                 return;
@@ -148,7 +181,7 @@ namespace FireDemo.Fire
             float size = _config.LightCluster;
             foreach (var c in _ranked)
             {
-                var key = (Mathf.FloorToInt(c.center.x / size), Mathf.FloorToInt(c.center.y / 3f), Mathf.FloorToInt(c.center.z / size));
+                long key = ClusterKey(Mathf.FloorToInt(c.center.x / size), Mathf.FloorToInt(c.center.y / 3f), Mathf.FloorToInt(c.center.z / size));
                 if (!_ceilings.TryGetValue(key, out float ceiling))
                 {
                     ceiling = Physics.Raycast(c.center + Vector3.up * 0.3f, Vector3.up, out var hit, 8f, ~0, QueryTriggerInteraction.Ignore)
@@ -188,71 +221,154 @@ namespace FireDemo.Fire
             if (_markers == null) return;
             int count = 0, electric = 0;
             float t = Time.time;
-            foreach (var s in _sources)
+            var color = new Color(1f, 1f, 1f, _config.MarkerAlpha);
+            bool dirty = _markersDirty;
+            for (int i = 0; i < _sourceCount; i++)
             {
+                ref var s = ref _sources[i];
                 if (!s.Burning) continue;
 
-                // Стале випадкове число вогнища з його позиції: зсув, фаза.
-                uint h = StableHash(s.Position);
-                float r1 = (h & 0xFFFF) / 65535f, r2 = ((h >> 16) & 0xFFFF) / 65535f;
-                float size = s.Kind == Kind.Cell
-                    ? _config.MarkerSize
-                    : Mathf.Clamp(Mathf.Sqrt(s.Area) * 0.8f, _config.MarkerSize, _config.MarkerSize * 2f);
-                // Різний розмір: сталий множник вогнища + повільне «дихання» зі своєю фазою + дрібне тремтіння.
-                float r3 = Mathf.Repeat(r1 * 7.31f + r2 * 3.17f, 1f);
-                float variation = Mathf.Lerp(_config.MarkerSizeRange.x, _config.MarkerSizeRange.y, r3);
-                float breath = 1f + _config.MarkerBreath * Mathf.Sin(t * (0.8f + r2 * 1.2f) + r1 * 40f);
-                if (s.MarkerScale > 0f) size *= s.MarkerScale;
-                size *= Mathf.Lerp(0.6f, 1f, s.Intensity) * variation * breath * (1f + 0.05f * Mathf.Sin(t * 6f + r1 * 20f));
-                Vector3 basePoint;
-                if (s.Kind == Kind.Cell)
-                {
-                    float j = _fire.Config.CellSize * _config.MarkerJitter;
-                    basePoint = s.Position + new Vector3((r1 - 0.5f) * j, -FireCellLayout.CellLift, (r2 - 0.5f) * j);
-                }
-                else
+                // Повільне «дихання» зі своєю фазою + дрібне тремтіння.
+                float breath = 1f + _config.MarkerBreath * Mathf.Sin(t * s.BreathRate + s.BreathPhase);
+                float size = s.MarkerSize * breath * (1f + 0.05f * Mathf.Sin(t * 6f + s.TremblePhase));
+                Vector3 basePoint = s.MarkerBase;
+                if (s.Kind == Kind.Object)
                 {
                     var b = s.Object.WorldBounds();
                     basePoint = new Vector3(b.center.x, b.max.y - size * 0.25f, b.center.z);
                 }
                 bool blue = s.Electrical && _electricMarkers != null;
-                if (blue && electric == _electricParticles.Length) System.Array.Resize(ref _electricParticles, electric * 2);
-                if (!blue && count == _markerParticles.Length) System.Array.Resize(ref _markerParticles, count * 2);
-                ref var p = ref blue ? ref _electricParticles[electric++] : ref _markerParticles[count++];
+                float rotation = Mathf.Sin(t * 2.3f + s.SwayPhase) * 5f;
+                ref var p = ref NextMarker(blue, ref count, ref electric);
+                // Своя фаза колихання в шейдері (StableRandom).
+                if (dirty) InitMarker(ref p, color, s.Hash);
                 p.position = basePoint + Vector3.up * (size * 0.5f);
                 p.startSize = size;
-                p.rotation = Mathf.Sin(t * 2.3f + r2 * 30f) * 5f;
-                p.startColor = new Color(1f, 1f, 1f, _config.MarkerAlpha);
-                p.startLifetime = 1f;
-                p.remainingLifetime = 1f;
-                p.velocity = Vector3.zero;
-                // Своя фаза колихання в шейдері (StableRandom).
-                p.randomSeed = h;
+                p.rotation = rotation;
 
                 // Подекуди поруч — ще один, менший язик: купки замість рівних рядів.
-                uint h2 = h * 2654435761u + 0x9E3779B9u;
-                float r4 = (h2 & 0xFFFF) / 65535f, r5 = ((h2 >> 16) & 0xFFFF) / 65535f;
-                if (s.Kind != Kind.Cell || r4 >= _config.MarkerExtraChance) continue;
-                if (blue && electric == _electricParticles.Length) System.Array.Resize(ref _electricParticles, electric * 2);
-                if (!blue && count == _markerParticles.Length) System.Array.Resize(ref _markerParticles, count * 2);
-                ref var q = ref blue ? ref _electricParticles[electric++] : ref _markerParticles[count++];
-                q = p;
-                float small = size * Mathf.Lerp(0.45f, 0.7f, r5);
-                float angle = r5 * Mathf.PI * 2f, reach = _fire.Config.CellSize * 0.45f;
-                var extra = basePoint + new Vector3(Mathf.Cos(angle) * reach, 0f, Mathf.Sin(angle) * reach);
-                q.position = extra + Vector3.up * (small * 0.5f);
+                if (s.ExtraScale <= 0f) continue;
+                ref var q = ref NextMarker(blue, ref count, ref electric);
+                if (dirty) InitMarker(ref q, color, s.ExtraHash);
+                float small = size * s.ExtraScale;
+                q.position = basePoint + s.ExtraOffset + Vector3.up * (small * 0.5f);
                 q.startSize = small;
-                q.randomSeed = h2;
+                q.rotation = rotation;
             }
+            _markersDirty = false;
             _markers.SetParticles(_markerParticles, count);
             if (_electricMarkers != null) _electricMarkers.SetParticles(_electricParticles, electric);
+        }
+
+        /// <summary>Сталі поля частинки-піктограми (до наступного Refresh не змінюються).</summary>
+        static void InitMarker(ref ParticleSystem.Particle p, Color color, uint seed)
+        {
+            p.startColor = color;
+            p.startLifetime = 1f;
+            p.remainingLifetime = 1f;
+            p.velocity = Vector3.zero;
+            p.randomSeed = seed;
+        }
+
+        ref ParticleSystem.Particle NextMarker(bool blue, ref int count, ref int electric)
+        {
+            if (blue)
+            {
+                if (electric == _electricParticles.Length) System.Array.Resize(ref _electricParticles, electric * 2);
+                return ref _electricParticles[electric++];
+            }
+            if (count == _markerParticles.Length) System.Array.Resize(ref _markerParticles, count * 2);
+            return ref _markerParticles[count++];
+        }
+
+        /// <summary>Стале на час життя вогнища: випадкові числа з позиції, розмір піктограми, швидкості частинок.</summary>
+        void Prepare(ref Source s, float cellArea)
+        {
+            if (s.CellSlot > 0)
+            {
+                if (_cellCache == null || _cellCache.Length != _fire.CellCount) _cellCache = new CellCache[_fire.CellCount];
+                ref var cache = ref _cellCache[s.CellSlot - 1];
+                if (!cache.Ready)
+                {
+                    cache.Static = s;
+                    PrepareStatic(ref cache.Static);
+                    cache.Ready = true;
+                }
+                ref var c = ref cache.Static;
+                s.Hash = c.Hash;
+                s.BreathRate = c.BreathRate;
+                s.BreathPhase = c.BreathPhase;
+                s.TremblePhase = c.TremblePhase;
+                s.SwayPhase = c.SwayPhase;
+                s.Variation = c.Variation;
+                s.MarkerBase = c.MarkerBase;
+                s.ExtraHash = c.ExtraHash;
+                s.ExtraScale = c.ExtraScale;
+                s.ExtraOffset = c.ExtraOffset;
+            }
+            else
+            {
+                PrepareStatic(ref s);
+            }
+
+            // Різний розмір: сталий множник вогнища + сила вогню.
+            float size = s.Kind == Kind.Cell
+                ? _config.MarkerSize
+                : Mathf.Clamp(Mathf.Sqrt(s.Area) * 0.8f, _config.MarkerSize, _config.MarkerSize * 2f);
+            if (s.MarkerScale > 0f) size *= s.MarkerScale;
+            s.MarkerSize = size * Mathf.Lerp(0.6f, 1f, s.Intensity) * s.Variation;
+
+            // Частинок за секунду (без відстані до камери — множник Detail уже в джерелі).
+            float detail = s.Detail;
+            if (!s.Burning)
+            {
+                // Тліє: тонкий світлий дим.
+                s.SmokeRate = _config.SmolderSmokeRate * s.Smoke * (s.Area / cellArea) * detail;
+                s.EmberRate = 0f;
+            }
+            else
+            {
+                float areaFactor = s.Kind == Kind.Cell ? 1f : Mathf.Max(0.3f, s.Area / cellArea);
+                s.EmberRate = _config.EmberRatePerCell * areaFactor * s.Intensity * detail
+                    + (s.Electrical ? _config.ElectricalSparkRate * detail : 0f);
+                s.SmokeRate = _config.SmokeRatePerCell * areaFactor * s.Smoke * s.Intensity * Mathf.Sqrt(detail);
+            }
+        }
+
+        /// <summary>Випадкові числа з позиції: фази анімації, множник розміру, основа й другий язик клітинки; старт накопичувачів.</summary>
+        void PrepareStatic(ref Source s)
+        {
+            // Випадковий старт накопичувачів: вогнища не випускають частинки в один кадр.
+            s.SmokeAccum = Random.value;
+            s.EmberAccum = Random.value;
+            uint h = StableHash(s.Position);
+            float r1 = (h & 0xFFFF) / 65535f, r2 = ((h >> 16) & 0xFFFF) / 65535f;
+            s.Hash = h;
+            s.BreathRate = 0.8f + r2 * 1.2f;
+            s.BreathPhase = r1 * 40f;
+            s.TremblePhase = r1 * 20f;
+            s.SwayPhase = r2 * 30f;
+            float r3 = Mathf.Repeat(r1 * 7.31f + r2 * 3.17f, 1f);
+            s.Variation = Mathf.Lerp(_config.MarkerSizeRange.x, _config.MarkerSizeRange.y, r3);
+
+            s.ExtraScale = 0f;
+            if (s.Kind != Kind.Cell) return;
+            float j = _fire.Config.CellSize * _config.MarkerJitter;
+            s.MarkerBase = s.Position + new Vector3((r1 - 0.5f) * j, -FireCellLayout.CellLift, (r2 - 0.5f) * j);
+            uint h2 = h * 2654435761u + 0x9E3779B9u;
+            float r4 = (h2 & 0xFFFF) / 65535f, r5 = ((h2 >> 16) & 0xFFFF) / 65535f;
+            if (r4 >= _config.MarkerExtraChance) return;
+            s.ExtraHash = h2;
+            s.ExtraScale = Mathf.Lerp(0.45f, 0.7f, r5);
+            float angle = r5 * Mathf.PI * 2f, reach = _fire.Config.CellSize * 0.45f;
+            s.ExtraOffset = new Vector3(Mathf.Cos(angle) * reach, 0f, Mathf.Sin(angle) * reach);
         }
 
         // ---------- Що горить ----------
 
         void Refresh()
         {
-            _sources.Clear();
+            _sourceCount = 0;
             var eye = _camera.transform.position;
             float maxSqr = _config.MaxDistance * _config.MaxDistance;
             float cellArea = _fire.Config.CellSize * _fire.Config.CellSize;
@@ -266,9 +382,10 @@ namespace FireDemo.Fire
                 float sqr = (position - eye).sqrMagnitude;
                 if (sqr > maxSqr) continue;
                 var material = _fire.NodeMaterial(i);
-                _sources.Add(new Source
+                Add(new Source
                 {
                     Kind = Kind.Cell,
+                    CellSlot = i + 1,
                     Position = position,
                     Intensity = burning ? view.Intensity : view.Heat,
                     Electrical = view.Electrical,
@@ -283,6 +400,16 @@ namespace FireDemo.Fire
             foreach (var obj in _fire.StaticObjects) AddObject(obj, eye, maxSqr);
             foreach (var body in _fire.Bodies) AddObject(body.Flammable, eye, maxSqr);
             AddWindowFlames(eye, maxSqr, cellArea);
+
+            for (int i = 0; i < _sourceCount; i++) Prepare(ref _sources[i], cellArea);
+            RankClusters(eye);
+            _markersDirty = true;
+        }
+
+        void Add(in Source source)
+        {
+            if (_sourceCount == _sources.Length) System.Array.Resize(ref _sources, _sourceCount * 2);
+            _sources[_sourceCount++] = source;
         }
 
         /// <summary>
@@ -319,7 +446,7 @@ namespace FireDemo.Fire
                     electrical = view.Electrical;
                 }
                 if (!burning || !vent.IsOpen()) continue;
-                _sources.Add(new Source
+                Add(new Source
                 {
                     Kind = Kind.Cell,
                     // Основа піктограми — на рівні підвіконня з зовнішнього боку.
@@ -347,7 +474,7 @@ namespace FireDemo.Fire
             if (sqr > maxSqr) return;
             var size = bounds.size;
             var material = obj.Material;
-            _sources.Add(new Source
+            Add(new Source
             {
                 Kind = Kind.Object,
                 Position = bounds.center,
@@ -375,32 +502,32 @@ namespace FireDemo.Fire
         {
             var eye = _camera.transform.position;
             var forward = _camera.transform.forward;
-            float cellArea = _fire.Config.CellSize * _fire.Config.CellSize;
+            float scale = Density * dt;
 
-            foreach (var s in _sources)
+            for (int i = 0; i < _sourceCount; i++)
             {
+                ref var s = ref _sources[i];
+                // Накопичувачі клітинки переживають Refresh (у кеші), решти — живуть у джерелі.
+                ref var acc = ref s.CellSlot > 0 ? ref _cellCache[s.CellSlot - 1].Static : ref s;
+                acc.SmokeAccum += s.SmokeRate * scale;
+                if (acc.SmokeAccum >= 1f)
+                {
+                    int n = (int)acc.SmokeAccum;
+                    acc.SmokeAccum -= n;
+                    Emit(_smoke, n, s, smolder: !s.Burning);
+                }
+                if (s.EmberRate <= 0f) continue;
+                acc.EmberAccum += s.EmberRate * scale;
+                if (acc.EmberAccum < 1f) continue;
+                int embers = (int)acc.EmberAccum;
+                acc.EmberAccum -= embers;
                 // За спиною (і не впритул) — лише дим, він видно, коли обернешся.
-                var toSource = s.Position - eye;
-                bool behind = Vector3.Dot(toSource, forward) < -2f;
-                float detail = s.Detail;
-
-                if (!s.Burning)
-                {
-                    // Тліє: тонкий світлий дим.
-                    Emit(_smoke, Count(_config.SmolderSmokeRate * s.Smoke * (s.Area / cellArea) * detail, dt), s, smolder: true);
-                    continue;
-                }
-
-                float areaFactor = s.Kind == Kind.Cell ? 1f : Mathf.Max(0.3f, s.Area / cellArea);
-                if (!behind)
-                {
-                    Emit(_embers, Count(_config.EmberRatePerCell * areaFactor * s.Intensity * detail
-                        + (s.Electrical ? _config.ElectricalSparkRate * detail : 0f), dt), s);
-                }
-                Emit(_smoke, Count(_config.SmokeRatePerCell * areaFactor * s.Smoke * s.Intensity * Mathf.Sqrt(detail), dt), s);
+                if (Vector3.Dot(s.Position - eye, forward) < -2f) continue;
+                Emit(_embers, embers, s);
             }
         }
 
+        /// <summary>Скільки частинок випустити за кадр при сталій швидкості (дробова частина — з імовірністю).</summary>
         int Count(float rate, float dt)
         {
             float exact = rate * Density * dt;
@@ -451,14 +578,16 @@ namespace FireDemo.Fire
                 return s.Position + new Vector3(Random.Range(-h, h), -FireCellLayout.CellLift + 0.02f, Random.Range(-h, h));
             }
 
-            // Поверхня предмета: випадковий рендерер, точка на його локальній коробці — верх або верхні дві третини боків.
-            _renderers.Clear();
+            // Поверхня предмета: випадковий рендерер (вибір з потоку без списку),
+            // точка на його локальній коробці — верх або верхні дві третини боків.
+            Renderer renderer = null;
+            int seen = 0;
             foreach (var r in s.Object.Renderers)
             {
-                if (r != null && r.enabled && !(r is ParticleSystemRenderer)) _renderers.Add(r);
+                if (r == null || !r.enabled || r is ParticleSystemRenderer) continue;
+                if (Random.Range(0, ++seen) == 0) renderer = r;
             }
-            if (_renderers.Count == 0) return s.Position;
-            var renderer = _renderers[Random.Range(0, _renderers.Count)];
+            if (renderer == null) return s.Position;
             var b = renderer.localBounds;
             Vector3 min = b.min, max = b.max;
             Vector3 local;
@@ -482,32 +611,48 @@ namespace FireDemo.Fire
 
         // ---------- Світло ----------
 
+        /// <summary>Кластери вогню й їхній рейтинг для ламп і диму під стелею (раз на Refresh).</summary>
+        void RankClusters(Vector3 eye)
+        {
+            _clusterIndex.Clear();
+            _ranked.Clear();
+            float size = _config.LightCluster;
+            int clusters = 0;
+            for (int i = 0; i < _sourceCount; i++)
+            {
+                ref var s = ref _sources[i];
+                if (!s.Burning) continue;
+                long key = ClusterKey(Mathf.FloorToInt(s.Position.x / size), Mathf.FloorToInt(s.Position.y / 3f), Mathf.FloorToInt(s.Position.z / size));
+                if (!_clusterIndex.TryGetValue(key, out int index))
+                {
+                    if (clusters == _clusterSums.Length) System.Array.Resize(ref _clusterSums, clusters * 2);
+                    index = clusters++;
+                    _clusterIndex.Add(key, index);
+                    _clusterSums[index] = default;
+                }
+                float w = s.Intensity * (s.Kind == Kind.Cell ? 1f : Mathf.Max(0.5f, s.Area));
+                ref var c = ref _clusterSums[index];
+                c.sum += s.Position * w;
+                c.weight += w;
+                c.count++;
+            }
+            for (int i = 0; i < clusters; i++)
+            {
+                var c = _clusterSums[i];
+                var center = c.sum / c.weight;
+                float score = c.weight / (1f + (center - eye).sqrMagnitude / 100f);
+                _ranked.Add((center, score, c.weight, c.count));
+            }
+            _ranked.Sort(ByScore);
+        }
+
+        /// <summary>Ключ клітинки кластера: 21 біт на вісь (зі знаком).</summary>
+        static long ClusterKey(int x, int y, int z) =>
+            ((long)(x & 0x1FFFFF) << 42) | ((long)(y & 0x1FFFFF) << 21) | (long)(z & 0x1FFFFF);
+
         void UpdateLights(float dt)
         {
             if (_lights == null) return;
-            _clusters.Clear();
-            _ranked.Clear();
-            if (_camera != null)
-            {
-                float size = _config.LightCluster;
-                foreach (var s in _sources)
-                {
-                    if (!s.Burning) continue;
-                    var key = (Mathf.FloorToInt(s.Position.x / size), Mathf.FloorToInt(s.Position.y / 3f), Mathf.FloorToInt(s.Position.z / size));
-                    float w = s.Intensity * (s.Kind == Kind.Cell ? 1f : Mathf.Max(0.5f, s.Area));
-                    _clusters.TryGetValue(key, out var c);
-                    _clusters[key] = (c.sum + s.Position * w, c.weight + w, c.count + 1);
-                }
-                var eye = _camera.transform.position;
-                foreach (var c in _clusters.Values)
-                {
-                    var center = c.sum / c.weight;
-                    float score = c.weight / (1f + (center - eye).sqrMagnitude / 100f);
-                    _ranked.Add((center, score, c.weight, c.count));
-                }
-                _ranked.Sort((a, b) => b.score.CompareTo(a.score));
-            }
-
             float t = Time.time;
             for (int i = 0; i < _lights.Length; i++)
             {
