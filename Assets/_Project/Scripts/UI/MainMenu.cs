@@ -9,7 +9,7 @@ namespace FireDemo.UI
     /// <summary>
     /// Головне меню (поки немає сесії) і пауза (Esc під час гри).
     /// Меню: «Зіграти демо» — локальний host лише на 127.0.0.1 і одразу старт раунду; «Мультиплеєр» — IP, Host / Join;
-    /// «Налаштування»; «Автори»; «Вихід». Пауза: продовжити, налаштування, вийти в меню.
+    /// «Налаштування» (з підсторінкою «Графіка»); «Автори»; «Вихід». Пауза: продовжити, налаштування, вийти в меню.
     /// Лише показує стан і передає команди в <see cref="NetworkBootstrap"/> і <see cref="GameStateController"/>.
     /// </summary>
     public sealed class MainMenu : MonoBehaviour
@@ -23,6 +23,8 @@ namespace FireDemo.UI
 
         [Header("Головне меню")]
         [SerializeField] GameObject _menuRoot;
+        [Tooltip("Логотип: ховається під високою сторінкою «Графіка».")]
+        [SerializeField] GameObject _logo;
         [SerializeField] GameObject _mainPage;
         [SerializeField] Button _playDemoButton;
         [SerializeField] Button _multiplayerButton;
@@ -41,6 +43,9 @@ namespace FireDemo.UI
         [Header("Налаштування й автори")]
         [SerializeField] GameObject _settingsPage;
         [SerializeField] Button _settingsBackButton;
+        [SerializeField] Button _graphicsButton;
+        [SerializeField] GameObject _graphicsPage;
+        [SerializeField] Button _graphicsBackButton;
         [SerializeField] GameObject _creditsPage;
         [SerializeField] Button _creditsBackButton;
 
@@ -52,6 +57,7 @@ namespace FireDemo.UI
 
         Page _page = Page.Main;
         bool _settingsFromPause;
+        bool _graphicsOpen;
         bool _pendingDemoStart;
 
         void Start()
@@ -68,6 +74,8 @@ namespace FireDemo.UI
             _joinButton.onClick.AddListener(() => _bootstrap.StartClient(_addressInput.text));
             _multiplayerBackButton.onClick.AddListener(() => Open(Page.Main));
             _settingsBackButton.onClick.AddListener(CloseSettings);
+            _graphicsButton.onClick.AddListener(() => _graphicsOpen = true);
+            _graphicsBackButton.onClick.AddListener(() => _graphicsOpen = false);
             _creditsBackButton.onClick.AddListener(() => Open(Page.Main));
 
             _resumeButton.onClick.AddListener(CursorLock.Lock);
@@ -88,7 +96,8 @@ namespace FireDemo.UI
 
             if (!running && _page != Page.Main && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
-                if (_page == Page.Settings) CloseSettings();
+                if (_page == Page.Settings && _graphicsOpen) _graphicsOpen = false;
+                else if (_page == Page.Settings) CloseSettings();
                 else Open(Page.Main);
             }
 
@@ -98,7 +107,10 @@ namespace FireDemo.UI
             _mainPage.SetActive(!running && _page == Page.Main);
             _multiplayerPage.SetActive(!running && _page == Page.Multiplayer);
             _creditsPage.SetActive(!running && _page == Page.Credits);
-            _settingsPage.SetActive((!running && _page == Page.Settings) || settingsInPause);
+            bool settingsVisible = (!running && _page == Page.Settings) || settingsInPause;
+            _settingsPage.SetActive(settingsVisible && !_graphicsOpen);
+            _graphicsPage.SetActive(settingsVisible && _graphicsOpen);
+            if (_logo != null) _logo.SetActive(!_graphicsOpen);
             _pausePanel.SetActive(paused && !settingsInPause);
 
             bool canStart = _bootstrap.CanStart;
@@ -114,6 +126,7 @@ namespace FireDemo.UI
         {
             _page = page;
             _settingsFromPause = false;
+            _graphicsOpen = false;
         }
 
         void OpenSettings(bool fromPause)
@@ -126,6 +139,7 @@ namespace FireDemo.UI
         {
             _page = Page.Main;
             _settingsFromPause = false;
+            _graphicsOpen = false;
         }
 
         void PlayDemo()

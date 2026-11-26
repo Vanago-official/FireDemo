@@ -21,8 +21,6 @@ namespace FireDemo.UI
         [SerializeField] Slider _water;
         [SerializeField] Text _waterValue;
         [SerializeField] Toggle _fullscreen;
-        [SerializeField] Toggle _shadows;
-        [SerializeField] Toggle _vSync;
 
         bool _refreshing;
 
@@ -47,8 +45,6 @@ namespace FireDemo.UI
             _fov.onValueChanged.AddListener(v => Change(s => s.Fov = v));
             _volume.onValueChanged.AddListener(v => Change(s => s.Volume = v));
             _fullscreen.onValueChanged.AddListener(v => Change(s => s.Fullscreen = v));
-            _shadows.onValueChanged.AddListener(v => Change(s => s.Shadows = v));
-            _vSync.onValueChanged.AddListener(v => Change(s => s.VSync = v));
         }
 
         void OnEnable() => Refresh();
@@ -70,8 +66,6 @@ namespace FireDemo.UI
             _fov.SetValueWithoutNotify(s.Fov);
             _volume.SetValueWithoutNotify(s.Volume);
             _fullscreen.SetIsOnWithoutNotify(s.Fullscreen);
-            _shadows.SetIsOnWithoutNotify(s.Shadows);
-            _vSync.SetIsOnWithoutNotify(s.VSync);
             _sensitivityValue.text = s.Sensitivity.ToString("0.0") + "×";
             _fovValue.text = s.Fov.ToString("0") + "°";
             _volumeValue.text = Mathf.RoundToInt(s.Volume * 100f) + "%";

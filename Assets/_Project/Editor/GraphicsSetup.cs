@@ -16,7 +16,7 @@ namespace FireDemo.EditorTools
     {
         const string Root = "Assets/_Project";
         const string PipelinePath = Root + "/Settings/URP_Pipeline.asset";
-        const string RendererPath = Root + "/Settings/URP_Renderer.asset";
+        public const string RendererPath = Root + "/Settings/URP_Renderer.asset";
         const string LookProfilePath = Root + "/Settings/PostProcess_Look.asset";
         const string EffectsProfilePath = Root + "/Settings/PostProcess_ScreenEffects.asset";
         const string ProbesFolder = Root + "/Art/Probes";
@@ -123,7 +123,7 @@ namespace FireDemo.EditorTools
             var so = new SerializedObject(pipeline);
             so.FindProperty("m_ReflectionProbeBlending").boolValue = true;
             so.FindProperty("m_ReflectionProbeBoxProjection").boolValue = true;
-            // HDR і SSAO вимкнено заради 60 FPS на Intel HD 5500: SSAO подвоював draw calls (прохід DepthNormals).
+            // HDR вимкнено заради 60 FPS на Intel HD 5500 (вмикається з bloom у налаштуваннях графіки).
             so.FindProperty("m_SupportsHDR").boolValue = false;
             so.FindProperty("m_ShadowDistance").floatValue = 25f;
             so.FindProperty("m_MainLightShadowmapResolution").intValue = 1024;
@@ -138,16 +138,20 @@ namespace FireDemo.EditorTools
             if (data.objectReferenceValue == null)
                 data.objectReferenceValue = AssetDatabase.LoadAssetAtPath<PostProcessData>(PostProcessDataPath);
             rso.ApplyModifiedPropertiesWithoutUndo();
-            DisableSsao(renderer);
+            KeepSsaoInBuild(renderer);
             EditorUtility.SetDirty(pipeline);
             EditorUtility.SetDirty(renderer);
         }
 
-        /// <summary>SSAO вимикаємо (фічу лишаємо в renderer, щоб не ламати серіалізацію).</summary>
-        static void DisableSsao(UniversalRendererData renderer)
+        /// <summary>
+        /// Фіча SSAO в асеті — увімкнена: інакше білд викидає її шейдер і в «Красиво» SSAO сипле помилки
+        /// «Couldn't find the required resources». У грі її вмикає/вимикає <c>GraphicsApplier</c> за налаштуванням
+        /// (за замовчуванням вимкнено: SSAO подвоює draw calls проходом DepthNormals).
+        /// </summary>
+        static void KeepSsaoInBuild(UniversalRendererData renderer)
         {
             foreach (var feature in renderer.rendererFeatures)
-                if (feature is ScreenSpaceAmbientOcclusion ssao) ssao.SetActive(false);
+                if (feature is ScreenSpaceAmbientOcclusion ssao) ssao.SetActive(true);
         }
 
         // ---------- Профілі ----------

@@ -12,7 +12,7 @@ namespace FireDemo.Core
     }
 
     /// <summary>
-    /// Налаштування гравця: чутливість миші, поле зору, гучність, екран, тіні, VSync, скільки води на карті.
+    /// Налаштування гравця: чутливість миші, поле зору, гучність, екран, скільки води на карті, графіка (<see cref="Graphics"/>).
     /// Чиста логіка: межі, значення за замовчуванням, читання й запис через <see cref="ISettingsStore"/>.
     /// Застосовує їх <see cref="SettingsService"/>.
     /// </summary>
@@ -29,8 +29,6 @@ namespace FireDemo.Core
         const string FovKey = Prefix + "fov";
         const string VolumeKey = Prefix + "volume";
         const string FullscreenKey = Prefix + "fullscreen";
-        const string ShadowsKey = Prefix + "shadows";
-        const string VSyncKey = Prefix + "vsync";
         const string WaterKey = Prefix + "maxwater";
 
         float _sensitivity = DefaultSensitivity;
@@ -70,8 +68,9 @@ namespace FireDemo.Core
         }
 
         public bool Fullscreen { get; set; } = true;
-        public bool Shadows { get; set; } = true;
-        public bool VSync { get; set; } = true;
+
+        /// <summary>Розширені налаштування графіки й пресети.</summary>
+        public GraphicsOptions Graphics { get; } = new();
 
         /// <summary>Читає збережені значення; відсутні лишаються за замовчуванням, зіпсовані — обмежуються.</summary>
         public void Load(ISettingsStore store)
@@ -80,9 +79,8 @@ namespace FireDemo.Core
             if (store.HasKey(FovKey)) Fov = Sanitize(store.GetFloat(FovKey), DefaultFov);
             if (store.HasKey(VolumeKey)) Volume = Sanitize(store.GetFloat(VolumeKey), DefaultVolume);
             if (store.HasKey(FullscreenKey)) Fullscreen = store.GetFloat(FullscreenKey) > 0.5f;
-            if (store.HasKey(ShadowsKey)) Shadows = store.GetFloat(ShadowsKey) > 0.5f;
-            if (store.HasKey(VSyncKey)) VSync = store.GetFloat(VSyncKey) > 0.5f;
             if (store.HasKey(WaterKey)) WaterLimit = Sanitize(store.GetFloat(WaterKey), DefaultWater);
+            Graphics.Load(store);
         }
 
         public void Save(ISettingsStore store)
@@ -91,9 +89,8 @@ namespace FireDemo.Core
             store.SetFloat(FovKey, Fov);
             store.SetFloat(VolumeKey, Volume);
             store.SetFloat(FullscreenKey, Fullscreen ? 1f : 0f);
-            store.SetFloat(ShadowsKey, Shadows ? 1f : 0f);
-            store.SetFloat(VSyncKey, VSync ? 1f : 0f);
             store.SetFloat(WaterKey, WaterLimit);
+            Graphics.Save(store);
             store.Flush();
         }
 

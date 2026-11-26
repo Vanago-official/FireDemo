@@ -78,7 +78,10 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 | `SoundPool` (+ `SoundLibrary`, `SoundRules`) | Audio | На `[Network]`: пул голосів (24 разових + петлі), кулдаун, витіснення найменш важливого, відсікання за відстанню від камери; бібліотека `Settings/Audio/SoundLibrary` — `SoundId` → кліпи й параметри |
 | `FireAudio`, `WorldAudio`, `UiAudio` | Audio | Петлі горіння на найближчих скупченнях вогню, займання/шипіння з переходів стану вузлів; фон вулиці, плюх рідини, попіл, старт/кінець раунду; кліки й наведення в меню |
 | `PlayerAudio`, `ImpactAudio` | Audio | На гравці: кроки (у калюжі — хлюпають), падіння, горіння костюма, серцебиття (власнику). На фізичних предметах: стук за різким гальмуванням |
-| `PerfBenchmark` | Diagnostics | Замір продуктивності в development-білді: `-benchmark` (точки вулиця/поверхи/пожежа), `-ab` — парні заміри без окремої рендер-фічі. Без аргументу нічого не робить |
+| `PerfBenchmark` | Diagnostics | Замір продуктивності в development-білді: `-benchmark` (точки вулиця/поверхи/пожежа), `-ab` — парні заміри без окремої рендер-фічі, `-presets` — кожна точка в трьох пресетах графіки. Без аргументу нічого не робить |
+| `GraphicsOptions` | Core | Налаштування графіки (чиста логіка): параметри з межами, пресети «Продуктивність / Баланс / Красиво», «Свій», збереження в `GameSettings` |
+| `GraphicsApplier` + `GraphicsConfig` | Visuals | Застосовує `GraphicsOptions` до копії URP-асету, камери, Volume, сонця, туману, QualitySettings і `FireEmitters.Density`; числа тіней/туману/bloom — у конфігу |
+| `GraphicsPanel` | UI | Сторінка «Графіка» (з «Налаштувань» у меню й паузі): пресети + рядки «< значення >» |
 
 Системи фіч (`FireSystem`, `HealthSystem`, `PuddleSystem`, `ElectricSystem`, `ScenarioDirector`) лежать на мережевому об'єкті `[Game]`
 разом з `GameStateController`.

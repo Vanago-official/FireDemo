@@ -11,7 +11,7 @@ using SettingsService = FireDemo.Core.SettingsService;
 namespace FireDemo.EditorTools
 {
     /// <summary>
-    /// Будує в активній сцені головне меню (логотип, плашка DEMO, кнопки, мультиплеєр, налаштування, автори),
+    /// Будує в активній сцені головне меню (логотип, плашка DEMO, кнопки, мультиплеєр, налаштування з графікою, автори),
     /// паузу, <see cref="SettingsService"/>, фон меню (темно-сірий градієнт) і слайдшоу фото механік
     /// (<see cref="MenuSlideshow"/>, фото — <c>Art/Menu/*.png</c> від <see cref="MenuPhotoCapture"/>). Повторний запуск перебудовує все це.
     /// Стару 3D-декорацію (пожежник біля швидкої) і старе меню підключення (ConnectPanel / PausePanel) прибирає.
@@ -64,7 +64,7 @@ namespace FireDemo.EditorTools
             PlaceMenuCamera(context);
 
             // Старе меню підключення.
-            foreach (var name in new[] { "ConnectPanel", "PausePanel", "Menu", "SettingsPage" })
+            foreach (var name in new[] { "ConnectPanel", "PausePanel", "Menu", "SettingsPage", "GraphicsPage" })
             {
                 var old = canvas.transform.Find(name);
                 if (old != null) Object.DestroyImmediate(old.gameObject);
@@ -82,7 +82,7 @@ namespace FireDemo.EditorTools
             var background = MakeImage("Background", menuRoot, LoadGradientSprite(), Color.white);
             Stretch(background.rectTransform, Vector2.zero, Vector2.one);
             BuildSlideshow(menuRoot);
-            BuildLogo(menuRoot);
+            var logo = BuildLogo(menuRoot);
 
             var mainPage = Column("MainPage", menuRoot, new Vector2(130f, -110f), 440f);
             var play = MenuButton(mainPage, "PlayDemoButton", "Зіграти демо", accent: true);
@@ -112,7 +112,8 @@ namespace FireDemo.EditorTools
             var creditsBack = MenuButton(creditsPage, "BackButton", "Назад");
 
             // ---------- Налаштування (спільні для меню й паузи) ----------
-            var (settingsPage, settingsBack) = BuildSettingsPage(canvas.transform, settings);
+            var (settingsPage, graphicsButton, settingsBack) = BuildSettingsPage(canvas.transform, settings);
+            var (graphicsPage, graphicsBack) = BuildGraphicsPage(canvas.transform, settings);
 
             // ---------- Пауза ----------
             var pause = FullScreen("PausePanel", canvas.transform);
@@ -128,6 +129,7 @@ namespace FireDemo.EditorTools
             var leave = MenuButton(pauseColumn, "LeaveButton", "Вийти в меню");
             pause.gameObject.SetActive(false);
             settingsPage.gameObject.SetActive(false);
+            graphicsPage.gameObject.SetActive(false);
             mpPage.gameObject.SetActive(false);
             creditsPage.gameObject.SetActive(false);
 
@@ -136,6 +138,7 @@ namespace FireDemo.EditorTools
             if (fps != null) fps.SetAsLastSibling();
 
             Set(menu, "_menuRoot", menuRoot.gameObject);
+            Set(menu, "_logo", logo.gameObject);
             Set(menu, "_mainPage", mainPage.gameObject);
             Set(menu, "_playDemoButton", play);
             Set(menu, "_multiplayerButton", multiplayer);
@@ -150,6 +153,9 @@ namespace FireDemo.EditorTools
             Set(menu, "_statusText", status);
             Set(menu, "_settingsPage", settingsPage.gameObject);
             Set(menu, "_settingsBackButton", settingsBack);
+            Set(menu, "_graphicsButton", graphicsButton);
+            Set(menu, "_graphicsPage", graphicsPage.gameObject);
+            Set(menu, "_graphicsBackButton", graphicsBack);
             Set(menu, "_creditsPage", creditsPage.gameObject);
             Set(menu, "_creditsBackButton", creditsBack);
             Set(menu, "_pausePanel", pause.gameObject);
@@ -168,8 +174,8 @@ namespace FireDemo.EditorTools
             var service = network.GetComponent<SettingsService>();
             if (service == null) service = network.AddComponent<SettingsService>();
             Set(service, "_context", context);
-            Set(service, "_sun", RenderSettings.sun != null ? RenderSettings.sun : GameObject.Find("Directional Light")?.GetComponent<Light>());
             Set(context, "_settings", service);
+            GraphicsOptionsSetup.Wire(network, service, context);
             return service;
         }
 
@@ -183,7 +189,7 @@ namespace FireDemo.EditorTools
 
         // ================= Логотип =================
 
-        static void BuildLogo(Transform parent)
+        static RectTransform BuildLogo(Transform parent)
         {
             var logo = new GameObject("Logo", typeof(RectTransform)).GetComponent<RectTransform>();
             logo.SetParent(parent, false);
@@ -229,6 +235,7 @@ namespace FireDemo.EditorTools
             var demoOutline = demo.gameObject.AddComponent<Outline>();
             demoOutline.effectColor = new Color(0.05f, 0.3f, 0.1f, 1f);
             demoOutline.effectDistance = new Vector2(2f, -2f);
+            return logo;
         }
 
         // ================= Фон і слайдшоу =================
@@ -349,7 +356,7 @@ namespace FireDemo.EditorTools
 
         // ================= Налаштування =================
 
-        static (RectTransform page, Button back) BuildSettingsPage(Transform canvas, SettingsService service)
+        static (RectTransform page, Button graphics, Button back) BuildSettingsPage(Transform canvas, SettingsService service)
         {
             var page = Column("SettingsPage", canvas, new Vector2(130f, -110f), 640f);
             var bg = page.gameObject.AddComponent<Image>();
@@ -365,8 +372,7 @@ namespace FireDemo.EditorTools
             var (volume, volumeValue) = SliderRow(page, "Volume", "Гучність");
             var (water, waterValue) = SliderRow(page, "Water", "Вода на карті (хост)");
             var fullscreen = ToggleRow(page, "Fullscreen", "Повний екран");
-            var shadows = ToggleRow(page, "Shadows", "Тіні");
-            var vSync = ToggleRow(page, "VSync", "Вертикальна синхронізація");
+            var graphics = MenuButton(page, "GraphicsButton", "Графіка…");
             var back = MenuButton(page, "BackButton", "Назад");
 
             var panel = page.gameObject.AddComponent<SettingsPanel>();
@@ -380,9 +386,91 @@ namespace FireDemo.EditorTools
             Set(panel, "_water", water);
             Set(panel, "_waterValue", waterValue);
             Set(panel, "_fullscreen", fullscreen);
-            Set(panel, "_shadows", shadows);
-            Set(panel, "_vSync", vSync);
+            return (page, graphics, back);
+        }
+
+        // Рядки сторінки «Графіка»: параметр і підпис.
+        static readonly (GraphicsOption option, string caption)[] GraphicsRows =
+        {
+            (GraphicsOption.RenderScale, "Масштаб рендеру"),
+            (GraphicsOption.Upscaler, "Апскейлінг"),
+            (GraphicsOption.Antialiasing, "Згладжування"),
+            (GraphicsOption.Shadows, "Тіні"),
+            (GraphicsOption.PostProcessing, "Кольорокорекція"),
+            (GraphicsOption.Bloom, "Світіння (Bloom)"),
+            (GraphicsOption.Ssao, "Затінення кутів (SSAO)"),
+            (GraphicsOption.ParticleDensity, "Дим та іскри"),
+            (GraphicsOption.ViewDistance, "Дальність огляду"),
+            (GraphicsOption.HalfTextures, "Якість текстур"),
+            (GraphicsOption.Anisotropic, "Анізотропна фільтрація"),
+            (GraphicsOption.FpsLimit, "Ліміт FPS"),
+            (GraphicsOption.VSync, "Вертикальна синхронізація"),
+        };
+
+        static (RectTransform page, Button back) BuildGraphicsPage(Transform canvas, SettingsService service)
+        {
+            var page = Column("GraphicsPage", canvas, new Vector2(130f, 0f), 820f);
+            var bg = page.gameObject.AddComponent<Image>();
+            bg.sprite = _rounded;
+            bg.type = UnityEngine.UI.Image.Type.Sliced;
+            bg.color = PanelColor;
+            var layout = page.GetComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(28, 28, 14, 18);
+            layout.spacing = 4f;
+
+            var title = Row(page, "Title", 60f);
+            var titleText = MakeText("Label", title, "Графіка", 40, Orange, TextAnchor.MiddleLeft);
+            titleText.fontStyle = FontStyle.Bold;
+            Element(titleText.gameObject, 360f, 60f);
+            var presetValue = MakeText("Preset", title, "", 26, new Color(1f, 1f, 1f, 0.85f), TextAnchor.MiddleRight);
+            Element(presetValue.gameObject, 390f, 60f);
+
+            var presets = Row(page, "Presets", 58f);
+            var performance = SmallButton(presets, "PerformanceButton", "Продуктивність", 245f, 54f);
+            var balanced = SmallButton(presets, "BalancedButton", "Баланс", 245f, 54f);
+            var beautiful = SmallButton(presets, "BeautifulButton", "Красиво", 245f, 54f);
+
+            var panel = page.gameObject.AddComponent<GraphicsPanel>();
+            var so = new SerializedObject(panel);
+            var rows = so.FindProperty("_rows");
+            rows.arraySize = GraphicsRows.Length;
+            for (int i = 0; i < GraphicsRows.Length; i++)
+            {
+                var (option, caption) = GraphicsRows[i];
+                var row = Row(page, option.ToString(), 42f);
+                var label = MakeText("Label", row, caption, 24, Color.white, TextAnchor.MiddleLeft);
+                Element(label.gameObject, 430f, 42f);
+                var previous = SmallButton(row, "Previous", "<", 52f, 38f);
+                var value = MakeText("Value", row, "", 24, Orange, TextAnchor.MiddleCenter);
+                Element(value.gameObject, 170f, 42f);
+                var next = SmallButton(row, "Next", ">", 52f, 38f);
+                var element = rows.GetArrayElementAtIndex(i);
+                element.FindPropertyRelative("Option").enumValueIndex = (int)option;
+                element.FindPropertyRelative("Previous").objectReferenceValue = previous;
+                element.FindPropertyRelative("Next").objectReferenceValue = next;
+                element.FindPropertyRelative("Value").objectReferenceValue = value;
+            }
+            so.FindProperty("_service").objectReferenceValue = service;
+            so.FindProperty("_performance").objectReferenceValue = performance;
+            so.FindProperty("_balanced").objectReferenceValue = balanced;
+            so.FindProperty("_beautiful").objectReferenceValue = beautiful;
+            so.FindProperty("_presetValue").objectReferenceValue = presetValue;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var back = MenuButton(page, "BackButton", "Назад");
             return (page, back);
+        }
+
+        // Компактна кнопка з підписом по центру (пресети, «< >»).
+        static Button SmallButton(Transform parent, string name, string text, float width, float height)
+        {
+            var button = MenuButton(parent, name, text);
+            Element(button.gameObject, width, height);
+            var label = button.GetComponentInChildren<Text>();
+            label.fontSize = 24;
+            label.alignment = TextAnchor.MiddleCenter;
+            label.rectTransform.offsetMin = Vector2.zero;
+            return button;
         }
 
         static (Slider, Text) SliderRow(Transform parent, string name, string caption)

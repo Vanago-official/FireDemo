@@ -25,15 +25,17 @@ namespace FireDemo.Tests.Core
             Assert.AreEqual(GameSettings.DefaultFov, s.Fov);
             Assert.AreEqual(GameSettings.DefaultVolume, s.Volume);
             Assert.IsTrue(s.Fullscreen);
-            Assert.IsTrue(s.Shadows);
-            Assert.IsTrue(s.VSync);
+            Assert.AreEqual(GraphicsPreset.Balanced, s.Graphics.Preset);
+            Assert.IsTrue(s.Graphics.VSync);
         }
 
         [Test]
         public void SaveThenLoad_RoundTrips()
         {
             var store = new MemoryStore();
-            var a = new GameSettings { Sensitivity = 1.7f, Fov = 85f, Volume = 0.3f, Fullscreen = false, Shadows = false, VSync = false };
+            var a = new GameSettings { Sensitivity = 1.7f, Fov = 85f, Volume = 0.3f, Fullscreen = false };
+            a.Graphics.Shadows = ShadowSetting.Off;
+            a.Graphics.VSync = false;
             a.Save(store);
             Assert.AreEqual(1, store.Flushes);
 
@@ -43,8 +45,8 @@ namespace FireDemo.Tests.Core
             Assert.AreEqual(85f, b.Fov, 1e-6f);
             Assert.AreEqual(0.3f, b.Volume, 1e-6f);
             Assert.IsFalse(b.Fullscreen);
-            Assert.IsFalse(b.Shadows);
-            Assert.IsFalse(b.VSync);
+            Assert.AreEqual(ShadowSetting.Off, b.Graphics.Shadows);
+            Assert.IsFalse(b.Graphics.VSync);
         }
 
         [Test]

@@ -19,7 +19,9 @@ namespace FireDemo.Diagnostics
     /// для себе), пропускає вступ, ставить гравця в точки <see cref="_points"/>, за потреби підпалює поверх і пише
     /// середній кадр, 99-й перцентиль, найгірший кадр і лічильники рендеру в лог (<c>[Perf]</c>) і у файл
     /// <c>benchmark.txt</c> у <see cref="Application.persistentDataPath"/>. Потім закриває гру.
-    /// Без аргументу компонент нічого не робить. Лічильники рендеру є лише в development-білді й редакторі.
+    /// З <c>-presets</c> кожну точку міряє тричі — у пресетах графіки «Продуктивність / Баланс / Красиво»
+    /// (без збереження в налаштування гравця). Без аргументу компонент нічого не робить.
+    /// Лічильники рендеру є лише в development-білді й редакторі.
     /// </summary>
     public sealed class PerfBenchmark : MonoBehaviour
     {
@@ -37,6 +39,7 @@ namespace FireDemo.Diagnostics
         [SerializeField] NetworkBootstrap _bootstrap;
         [SerializeField] ScenarioDirector _director;
         [SerializeField] FireSystem _fire;
+        [SerializeField] SettingsService _settings;
         [Tooltip("Секунди на прогрів у точці перед заміром.")]
         [SerializeField, Min(0f)] float _warmup = 2f;
         [Tooltip("Секунди заміру в кожній точці.")]
@@ -95,7 +98,8 @@ namespace FireDemo.Diagnostics
                     yield return null;
                 if (waited >= 5f) Debug.LogWarning($"[Perf] Teleport to {point.Name} not done: player at {player.transform.position}");
                 yield return new WaitForSeconds(_warmup + (point.Ignite ? _fireGrowth : 0f));
-                yield return Measure(point.Name, report);
+                if (HasArgument("-presets") && _settings != null) yield return MeasurePresets(point.Name, report);
+                else yield return Measure(point.Name, report);
                 if (HasArgument("-ab") && !point.Ignite) yield return MeasureVariants(point.Name, report);
             }
 
@@ -134,6 +138,19 @@ namespace FireDemo.Diagnostics
                 v.on();
             }
             _measure = measure;
+        }
+
+        // Пресети графіки по черзі, без збереження (бенчмарк закриває гру, збережені налаштування гравця не змінюються).
+        IEnumerator MeasurePresets(string pointName, StringBuilder report)
+        {
+            var graphics = _settings.Settings.Graphics;
+            foreach (var preset in new[] { GraphicsPreset.Performance, GraphicsPreset.Balanced, GraphicsPreset.Beautiful })
+            {
+                graphics.ApplyPreset(preset);
+                _settings.Apply();
+                yield return new WaitForSeconds(0.5f);
+                yield return Measure($"{pointName} {preset}", report);
+            }
         }
 
         readonly List<Light> _hiddenLights = new();

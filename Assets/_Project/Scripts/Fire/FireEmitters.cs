@@ -93,6 +93,9 @@ namespace FireDemo.Fire
             return t != null ? t.GetComponent<ParticleSystem>() : null;
         }
 
+        /// <summary>Множник кількості частинок диму й іскор (налаштування графіки), 0..1.</summary>
+        public float Density { get; set; } = 1f;
+
         /// <summary>
         /// Сховати весь вогонь локально (піктограми, дим, іскри, світло) — напр. у повторі катсцени до влучання.
         /// Стан вогню не змінюється.
@@ -398,9 +401,9 @@ namespace FireDemo.Fire
             }
         }
 
-        static int Count(float rate, float dt)
+        int Count(float rate, float dt)
         {
-            float exact = rate * dt;
+            float exact = rate * Density * dt;
             int n = (int)exact;
             if (Random.value < exact - n) n++;
             return n;

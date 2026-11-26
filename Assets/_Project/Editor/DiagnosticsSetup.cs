@@ -23,6 +23,7 @@ namespace FireDemo.EditorTools
             so.FindProperty("_bootstrap").objectReferenceValue = ctx.Network.GetComponent<NetworkBootstrap>();
             so.FindProperty("_director").objectReferenceValue = ctx.Game.GetComponent<ScenarioDirector>();
             so.FindProperty("_fire").objectReferenceValue = ctx.Game.GetComponent<FireSystem>();
+            so.FindProperty("_settings").objectReferenceValue = ctx.Network.GetComponent<FireDemo.Core.SettingsService>();
             so.ApplyModifiedPropertiesWithoutUndo();
         }
     }

@@ -9,5 +9,8 @@ namespace FireDemo.Core
     {
         /// <summary>Локального гравця вдарило струмом: блискавки по екрану й спалах на <paramref name="seconds"/> с.</summary>
         void Shock(float seconds);
+
+        /// <summary>Ефект зараз видно (віньєтка, відтінок): камері потрібна пост-обробка, навіть якщо її вимкнено в графіці.</summary>
+        bool NeedsPostProcessing { get; }
     }
 }

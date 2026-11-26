@@ -46,6 +46,8 @@ namespace FireDemo.UI
             if (_context != null && ReferenceEquals(_context.ScreenEffects, this)) _context.ScreenEffects = null;
         }
 
+        public bool NeedsPostProcessing { get; private set; }
+
         public void Shock(float seconds)
         {
             _flash = 1f;
@@ -77,6 +79,7 @@ namespace FireDemo.UI
             float flicker = (Mathf.Sin(t * 13f) + Mathf.Sin(t * 7.3f + 1.7f) * 0.6f + Mathf.Sin(t * 23f + 0.4f) * 0.3f) / 1.9f;
             var frame = ScreenEffectRules.Evaluate(_config, _heat, health, _phase, shock, _burn, flicker);
 
+            NeedsPostProcessing = frame.Vignette > 0.001f || Mathf.Abs(frame.Exposure) > 0.001f || frame.Tint != Color.white;
             if (_vignette != null)
             {
                 _vignette.intensity.value = frame.Vignette;
