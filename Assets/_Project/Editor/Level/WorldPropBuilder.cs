@@ -17,6 +17,7 @@ namespace FireDemo.EditorTools
         const string Root = "Assets/_Project";
         const string Folder = Root + "/Prefabs/Props/World";
         const string ConfigPath = Root + "/Settings/WorldPropsConfig.asset";
+        public const string MergedMeshesPath = Root + "/Art/Props/WorldPropMergedMeshes.asset";
         const string FurnitureKit = "Assets/ThirdParty/Kenney/FurnitureKit/Models/";
 
         static readonly Dictionary<string, string> SpecialModels = new()
@@ -87,6 +88,8 @@ namespace FireDemo.EditorTools
                 root.AddComponent<FireDemo.Fire.FlammableBody>();
             }
 
+            // Процедурні частини (ніжки, дошки) — один меш на матеріал; меші — у спільному асеті.
+            PartMerger.Merge(visual, PartMerger.MeshStore(MergedMeshesPath));
             GameObject prefab;
             try { prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{Folder}/{key}.prefab"); }
             finally { Object.DestroyImmediate(root); }
@@ -194,7 +197,7 @@ namespace FireDemo.EditorTools
             m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null)
             {
-                m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                m = new Material(Shader.Find(MaterialShaders.Lit));
                 m.SetColor("_BaseColor", color);
                 AssetDatabase.CreateAsset(m, path);
             }

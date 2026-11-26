@@ -144,7 +144,7 @@ namespace FireDemo.EditorTools
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material != null) return material;
 
-            material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            material = new Material(Shader.Find(MaterialShaders.Lit));
             var texture = embedded.mainTexture;
             if (texture != null)
             {

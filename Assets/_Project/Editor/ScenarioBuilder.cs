@@ -527,7 +527,7 @@ namespace FireDemo.EditorTools
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
             {
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                material = new Material(Shader.Find(MaterialShaders.Lit));
                 AssetDatabase.CreateAsset(material, path);
             }
             material.SetColor("_BaseColor", color);

@@ -206,6 +206,8 @@ namespace FireDemo.EditorTools
             // Кроки фіч ([LevelBuildStep]): механіки поверхів, NPC, вступ тощо — у своїх файлах.
             FeatureHooks.RunLevelSteps(new LevelBuildContext { Root = _root, Config = _config });
             CombineLevel();
+            // Рами вікон, дошки дверей тощо — один меш на (батько, матеріал): менше draw calls.
+            PartMerger.Merge(_root, _meshes.Add);
             SaveMeshes();
 
             // Довгий туман — щоб фонові висотки читалися силуетами, як у перспективі вулиці.
@@ -1469,7 +1471,7 @@ namespace FireDemo.EditorTools
             string path = $"{Root}/Materials/{name}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material != null) return material;
-            material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            material = new Material(Shader.Find(MaterialShaders.Lit));
             material.SetColor("_BaseColor", color);
             material.SetFloat("_Smoothness", smoothness);
             AssetDatabase.CreateAsset(material, path);

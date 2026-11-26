@@ -287,7 +287,7 @@ namespace FireDemo.EditorTools
         static void BuildStudio(List<GameObject> temp)
         {
             var root = Temp("MenuPhotoStudio", temp);
-            var mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(0.32f, 0.33f, 0.36f) };
+            var mat = new Material(Shader.Find(MaterialShaders.Lit)) { color = new Color(0.32f, 0.33f, 0.36f) };
             mat.SetFloat("_Smoothness", 0.1f);
             void Box(Vector3 center, Vector3 size)
             {

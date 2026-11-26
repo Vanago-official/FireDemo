@@ -549,7 +549,7 @@ namespace FireDemo.EditorTools
             }
         }
 
-        static Material LitMaterial(string name, Color color) => MaterialWithShader(name, color, "Universal Render Pipeline/Lit");
+        static Material LitMaterial(string name, Color color) => MaterialWithShader(name, color, MaterialShaders.Lit);
 
         static Material UnlitMaterial(string name, Color color) => MaterialWithShader(name, color, "Universal Render Pipeline/Unlit");
 

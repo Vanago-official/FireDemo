@@ -292,3 +292,21 @@
   потребував би знімка стану кожної системи. До входу в будинок — як і раніше рестарт.
 - **Плашка «Збережено»:** `_savedFloor` + `_savedAt` (NetworkVariable), кожна машина показує сама; UI створює
   `MissionHud` у рантаймі (без змін сцени). На спуску показується на кожному відрізку.
+
+## 2026-11-26 — Переписування заради 60 FPS: чистка й рендер
+- **Мета:** стабільні 60 FPS на i5-5200U / HD 5500 (1366×768). Страховка — git-тег `pre-rewrite`.
+- **Замір — лише на білді:** у редакторі GPU-час дорівнює часу кадру (впираємось у сам редактор), тож висновки
+  робимо за `PerfBenchmark` (development-білд з аргументом `-benchmark`, `-ab` — парні заміри «як є → без фічі»).
+  Звіт — `benchmark.txt` у `Application.persistentDataPath` і `[Perf]` у лозі.
+- **OpenGLCore, не Vulkan:** на HD 5500 (Mesa) Vulkan повільніший на 5–15% — лишаємо автовибір (OpenGLCore).
+- **Що з'ясовано:** впираємось у заливку пікселів GPU (роздільність ×0.8 → +20…35% FPS), а не в draw calls.
+  Точкові лампи й opaque texture майже нічого не коштують, тіні — ~1 мс.
+- **Що зроблено:** SSAO вимкнено (подвоював draw calls проходом DepthNormals), HDR вимкнено, bloom вимкнено
+  (без HDR він нічого не підсвічував, лише коштував проходи), тіні 25 м / 1024. Усі матеріали білдерів — URP
+  **Simple Lit** замість Lit (`MaterialShaders.Lit`): +20…30% FPS, вигляд майже той самий (металеві предмети
+  без PBR-відблиску). Дим і пил — не більші за чверть екрана (`MaterialShaders.MaxSmokeScreenSize`).
+  Occlusion culling (`FireDemo/Graphics/Bake Occlusion Culling`; перезапікати після `Rebuild Level`): батчі на
+  поверхах у 1.7–2.8 раза менше. `PartMerger` зливає рами вікон, дошки дверей, ніжки козлів в один меш на
+  (батько, матеріал): −761 рендерер у рівні. Результат (dev-білд): вулиця 42 → 51 FPS, поверх 3 38 → 47, поверх 5 39 → 52.
+- **Видалено мертве:** `GreyboxLevelBuilder` + конфіг, разові `CartoonWaterSetup`/`SetupPackages`/`ConfigureProject`,
+  `MenuFirefighterIdle`, `AttentionMarker` (+ матеріал і шейдер маркера), `BallisticMissile` + `MissileFlight` (+ тест).

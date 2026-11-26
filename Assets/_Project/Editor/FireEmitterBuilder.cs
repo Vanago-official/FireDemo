@@ -145,7 +145,7 @@ namespace FireDemo.EditorTools
             var renderer = ps.GetComponent<ParticleSystemRenderer>();
             renderer.sortMode = ParticleSystemSortMode.Distance;
             // Частка екрана: більші клуби впритул — це суцільне перемальовування на слабкій відеокарті.
-            renderer.maxParticleSize = 0.8f;
+            renderer.maxParticleSize = MaterialShaders.MaxSmokeScreenSize;
         }
 
         static void Embers(Transform parent, Material material)

@@ -8,7 +8,7 @@ using UnityEngine.Rendering.Universal;
 namespace FireDemo.EditorTools
 {
     /// <summary>
-    /// Рівень графіки: post-processing (tonemapping, bloom, кольорокорекція, базова віньєтка, SSAO),
+    /// Рівень графіки: post-processing (tonemapping, кольорокорекція, базова віньєтка),
     /// глобальні Volume у сцені й запечені reflection probes (по одній на поверх вежі + вулиця).
     /// Ідемпотентно: повторний запуск оновлює наявне.
     /// </summary>
@@ -68,6 +68,53 @@ namespace FireDemo.EditorTools
             Debug.Log($"[Gfx] Baked {probes.Count} reflection probes");
         }
 
+        /// <summary>
+        /// Запекти occlusion culling сцени: поверхи вежі за перекриттями й стінами не рендеряться (атріум і сходи
+        /// Umbra враховує сама). Прозоре скло — не оклюдер. Перезапікати після <c>Rebuild Level</c>.
+        /// </summary>
+        [MenuItem("FireDemo/Graphics/Bake Occlusion Culling")]
+        public static void BakeOcclusion()
+        {
+            int glass = 0;
+            foreach (var renderer in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var go = renderer.gameObject;
+                var flags = GameObjectUtility.GetStaticEditorFlags(go);
+                if ((flags & StaticEditorFlags.OccluderStatic) == 0 || !IsTransparent(renderer)) continue;
+                GameObjectUtility.SetStaticEditorFlags(go, flags & ~StaticEditorFlags.OccluderStatic);
+                glass++;
+            }
+            StaticOcclusionCulling.smallestOccluder = 1f;
+            StaticOcclusionCulling.smallestHole = 0.25f;
+            StaticOcclusionCulling.backfaceThreshold = 100f;
+            bool ok = StaticOcclusionCulling.Compute();
+            EditorSceneManager.MarkAllScenesDirty();
+            Debug.Log($"[Gfx] Occlusion culling baked: {ok}, glass occluders off: {glass}");
+        }
+
+        static bool IsTransparent(Renderer renderer)
+        {
+            foreach (var m in renderer.sharedMaterials)
+                if (m != null && m.renderQueue >= (int)RenderQueue.Transparent) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Крок сцени (<see cref="GameSetupStepAttribute"/> 950): дим і пил з будь-якого білдера не більші за
+        /// <see cref="MaterialShaders.MaxSmokeScreenSize"/> екрана — великі клуби впритул дорого перемальовувати.
+        /// </summary>
+        [GameSetupStep(950)]
+        static void ClampSmokeSize(GameSetupContext ctx)
+        {
+            foreach (var r in Object.FindObjectsByType<ParticleSystemRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var m = r.sharedMaterial;
+                if (m == null || !m.name.Contains("Smoke") || r.maxParticleSize <= MaterialShaders.MaxSmokeScreenSize) continue;
+                r.maxParticleSize = MaterialShaders.MaxSmokeScreenSize;
+                EditorUtility.SetDirty(r);
+            }
+        }
+
         // ---------- Pipeline ----------
 
         static void ConfigurePipeline()
@@ -76,7 +123,10 @@ namespace FireDemo.EditorTools
             var so = new SerializedObject(pipeline);
             so.FindProperty("m_ReflectionProbeBlending").boolValue = true;
             so.FindProperty("m_ReflectionProbeBoxProjection").boolValue = true;
-            so.FindProperty("m_SupportsHDR").boolValue = true;
+            // HDR і SSAO вимкнено заради 60 FPS на Intel HD 5500: SSAO подвоював draw calls (прохід DepthNormals).
+            so.FindProperty("m_SupportsHDR").boolValue = false;
+            so.FindProperty("m_ShadowDistance").floatValue = 25f;
+            so.FindProperty("m_MainLightShadowmapResolution").intValue = 1024;
             // Заломлення у воді (калюжі, краплі) читає _CameraOpaqueTexture.
             so.FindProperty("m_RequireOpaqueTexture").boolValue = true;
             so.FindProperty("m_OpaqueDownsampling").intValue = (int)Downsampling.None;
@@ -88,49 +138,16 @@ namespace FireDemo.EditorTools
             if (data.objectReferenceValue == null)
                 data.objectReferenceValue = AssetDatabase.LoadAssetAtPath<PostProcessData>(PostProcessDataPath);
             rso.ApplyModifiedPropertiesWithoutUndo();
-            EnsureSsao(renderer);
+            DisableSsao(renderer);
             EditorUtility.SetDirty(pipeline);
             EditorUtility.SetDirty(renderer);
         }
 
-        /// <summary>SSAO — дешевий варіант (половинна роздільність, мало семплів): тіні в кутах і під меблями.</summary>
-        static void EnsureSsao(UniversalRendererData renderer)
+        /// <summary>SSAO вимикаємо (фічу лишаємо в renderer, щоб не ламати серіалізацію).</summary>
+        static void DisableSsao(UniversalRendererData renderer)
         {
-            ScreenSpaceAmbientOcclusion ssao = null;
             foreach (var feature in renderer.rendererFeatures)
-                if (feature is ScreenSpaceAmbientOcclusion existing) ssao = existing;
-            bool created = ssao == null;
-            if (created)
-            {
-                ssao = ScriptableObject.CreateInstance<ScreenSpaceAmbientOcclusion>();
-                ssao.name = "SSAO";
-                AssetDatabase.AddObjectToAsset(ssao, renderer);
-            }
-            var fso = new SerializedObject(ssao);
-            SetIfExists(fso, "m_Settings.Downsample", p => p.boolValue = true);
-            SetIfExists(fso, "m_Settings.Intensity", p => p.floatValue = 0.6f);
-            SetIfExists(fso, "m_Settings.Radius", p => p.floatValue = 0.25f);
-            SetIfExists(fso, "m_Settings.Falloff", p => p.floatValue = 20f);
-            SetIfExists(fso, "m_Settings.Samples", p => p.enumValueIndex = 1); // Medium
-            fso.ApplyModifiedPropertiesWithoutUndo();
-            if (!created) return;
-
-            AssetDatabase.TryGetGUIDAndLocalFileIdentifier(ssao, out _, out long localId);
-            var rso = new SerializedObject(renderer);
-            var features = rso.FindProperty("m_RendererFeatures");
-            features.InsertArrayElementAtIndex(features.arraySize);
-            features.GetArrayElementAtIndex(features.arraySize - 1).objectReferenceValue = ssao;
-            var map = rso.FindProperty("m_RendererFeatureMap");
-            map.InsertArrayElementAtIndex(map.arraySize);
-            map.GetArrayElementAtIndex(map.arraySize - 1).longValue = localId;
-            rso.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        static void SetIfExists(SerializedObject so, string path, System.Action<SerializedProperty> set)
-        {
-            var p = so.FindProperty(path);
-            if (p != null) set(p);
-            else Debug.LogWarning($"[Gfx] Property not found: {path}");
+                if (feature is ScreenSpaceAmbientOcclusion ssao) ssao.SetActive(false);
         }
 
         // ---------- Профілі ----------
@@ -156,17 +173,15 @@ namespace FireDemo.EditorTools
             return component;
         }
 
-        /// <summary>Базовий «мальований» вигляд: м'який tonemapping, соковиті кольори, світіння вогню.</summary>
+        /// <summary>Базовий «мальований» вигляд: м'який tonemapping, соковиті кольори.</summary>
         static void ConfigureLook(VolumeProfile profile)
         {
             var tonemapping = Override<Tonemapping>(profile);
             tonemapping.mode.Override(TonemappingMode.Neutral);
 
+            // Bloom вимкнено: без HDR колір не перевищує поріг 1, тож він лише коштував кілька проходів GPU.
             var bloom = Override<Bloom>(profile);
-            bloom.threshold.Override(1f);
-            bloom.intensity.Override(0.6f);
-            bloom.scatter.Override(0.65f);
-            bloom.highQualityFiltering.Override(false);
+            bloom.active = false;
 
             var color = Override<ColorAdjustments>(profile);
             color.postExposure.Override(0.15f);
@@ -215,7 +230,7 @@ namespace FireDemo.EditorTools
                 var data = camera.GetUniversalAdditionalCameraData();
                 data.renderPostProcessing = true;
                 data.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
-                camera.allowHDR = true;
+                camera.allowHDR = false;
                 EditorUtility.SetDirty(data);
             }
         }

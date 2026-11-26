@@ -1154,7 +1154,7 @@ namespace FireDemo.EditorTools
             string path = $"{Root}/Materials/{name}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material != null) return material;
-            material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            material = new Material(Shader.Find(MaterialShaders.Lit));
             material.SetColor("_BaseColor", color);
             material.SetFloat("_Smoothness", smoothness);
             AssetDatabase.CreateAsset(material, path);

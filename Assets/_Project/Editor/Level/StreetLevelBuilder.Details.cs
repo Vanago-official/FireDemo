@@ -833,6 +833,8 @@ namespace FireDemo.EditorTools
                 bool transparent = material.renderQueue >= (int)RenderQueue.Transparent;
                 renderer.shadowCastingMode = transparent || shadowsOff.Contains(material) ? ShadowCastingMode.Off : ShadowCastingMode.On;
                 go.isStatic = true;
+                // Скло не закриває огляд: для occlusion culling воно лише «закривається», а не закриває інше.
+                if (transparent) GameObjectUtility.SetStaticEditorFlags(go, GameObjectUtility.GetStaticEditorFlags(go) & ~StaticEditorFlags.OccluderStatic);
             }
 
             foreach (var r in stripped)

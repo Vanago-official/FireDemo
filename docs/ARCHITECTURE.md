@@ -78,6 +78,7 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 | `SoundPool` (+ `SoundLibrary`, `SoundRules`) | Audio | На `[Network]`: пул голосів (24 разових + петлі), кулдаун, витіснення найменш важливого, відсікання за відстанню від камери; бібліотека `Settings/Audio/SoundLibrary` — `SoundId` → кліпи й параметри |
 | `FireAudio`, `WorldAudio`, `UiAudio` | Audio | Петлі горіння на найближчих скупченнях вогню, займання/шипіння з переходів стану вузлів; фон вулиці, плюх рідини, попіл, старт/кінець раунду; кліки й наведення в меню |
 | `PlayerAudio`, `ImpactAudio` | Audio | На гравці: кроки (у калюжі — хлюпають), падіння, горіння костюма, серцебиття (власнику). На фізичних предметах: стук за різким гальмуванням |
+| `PerfBenchmark` | Diagnostics | Замір продуктивності в development-білді: `-benchmark` (точки вулиця/поверхи/пожежа), `-ab` — парні заміри без окремої рендер-фічі. Без аргументу нічого не робить |
 
 Системи фіч (`FireSystem`, `HealthSystem`, `PuddleSystem`, `ElectricSystem`, `ScenarioDirector`) лежать на мережевому об'єкті `[Game]`
 разом з `GameStateController`.
@@ -105,7 +106,8 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 - `KenneyImport` — масштаб імпорту FBX паків Kenney і меню **FireDemo/Setup/Remap Kenney Materials** (URP-матеріали `Materials/Kenney`);
 - `AudioBuilder` — меню **FireDemo/Setup/Build Audio**: імпорт кліпів `Audio/` (генерує `tools/audio/synth_sounds.py`), бібліотека звуків, компоненти звуку в сцені й на префабах (без мережевих компонентів — хеші префабів не змінюються). Викликається й у кінці `Build Main Scene` / `Rebuild Level`;
 - `ScenarioBuilder` — вступ раунду на `[Game]` (`ScenarioDirector`, `ScenarioStage`, `CutsceneCamera`), частинки вибуху, смуги катсцени в UI;
-- `GreyboxLevelBuilder` — стара сіра локація (двір і будинок), більше не викликається;
+- `PartMerger` — зливає дрібні частини, що рухаються разом (рами вікон, дошки дверей), в один меш на (батько, матеріал); викликається з `StreetLevelBuilder` і `WorldPropBuilder`, меню **FireDemo/Graphics/Merge Moving Parts**;
+- `GraphicsSetup` — пост-обробка, reflection probes, **FireDemo/Graphics/Bake Occlusion Culling** (перезапікати після `Rebuild Level`); шейдер матеріалів білдерів — `MaterialShaders.Lit` (Simple Lit);
 - `PropPrefabBuilder` — префаби предметів (спреї — з `SprayConfigBuilder`, `SprayVfxBuilder`); `FireVfxBuilder`, `FireEmitterBuilder`, `ElectricVfxBuilder`, `WaterVfxBuilder` — матеріали й ефекти (меню `FireDemo/Setup/Rebuild Fire Visuals` і `FireDemo/Setup/Rebuild Water Visuals` перезбирають візуал вогню й води в наявній сцені).
 
 Після перезбирання змінюється `GlobalObjectIdHash` префабів — білд і редактор для кооп-тесту мають бути з однієї версії.
