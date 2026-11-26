@@ -99,6 +99,9 @@ namespace FireDemo.Fire
                 _embers = Find(root, "Embers");
                 _markers = Find(root, "Markers");
                 _electricMarkers = Find(root, "MarkersElectric");
+                if (_smoke != null) _smokeMax = _smoke.main.maxParticles;
+                if (_embers != null) _embersMax = _embers.main.maxParticles;
+                Density = _density;
             }
 
             int lights = _fire.Config.MaxFireLights;
@@ -124,8 +127,30 @@ namespace FireDemo.Fire
             return t != null ? t.GetComponent<ParticleSystem>() : null;
         }
 
-        /// <summary>Множник кількості частинок диму й іскор (налаштування графіки), 0..1.</summary>
-        public float Density { get; set; } = 1f;
+        /// <summary>
+        /// Множник кількості частинок диму й іскор (налаштування графіки), 0..1. Масштабує і темп, і стелю
+        /// частинок: дим зазвичай упирається в стелю, тож лише темп нічого б не змінив.
+        /// </summary>
+        public float Density
+        {
+            get => _density;
+            set
+            {
+                _density = Mathf.Clamp01(value);
+                ApplyDensityCap(_smoke, _smokeMax);
+                ApplyDensityCap(_embers, _embersMax);
+            }
+        }
+
+        float _density = 1f;
+        int _smokeMax, _embersMax;
+
+        void ApplyDensityCap(ParticleSystem system, int max)
+        {
+            if (system == null || max <= 0) return;
+            var main = system.main;
+            main.maxParticles = Mathf.Max(1, Mathf.RoundToInt(max * _density));
+        }
 
         /// <summary>
         /// Сховати весь вогонь локально (піктограми, дим, іскри, світло) — напр. у повторі катсцени до влучання.

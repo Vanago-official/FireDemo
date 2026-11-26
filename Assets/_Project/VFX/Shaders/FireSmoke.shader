@@ -8,6 +8,7 @@ Shader "FireDemo/FireSmoke"
         _GlowColor ("Glow from fire (молодий дим)", Color) = (1, 0.45, 0.15, 1)
         _Glow ("Glow", Range(0, 2)) = 0.6
         _Softness ("Softness", Range(0.2, 2)) = 1.0
+        [NoScaleOffset] _Noise ("Noise (безшовний, SmokeNoiseBaker)", 2D) = "gray" {}
     }
     SubShader
     {
@@ -25,13 +26,17 @@ Shader "FireDemo/FireSmoke"
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            #include "FireNoise.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _GlowColor;
                 half _Glow;
                 half _Softness;
             CBUFFER_END
+
+            TEXTURE2D(_Noise);
+            SAMPLER(sampler_Noise);
+            // Скільки клітинок базової октави в текстурі шуму (SmokeNoiseBaker.Period).
+            #define SMOKE_NOISE_PERIOD 8.0
 
             struct Attributes
             {
@@ -71,7 +76,9 @@ Shader "FireDemo/FireSmoke"
 
                 // Клубочіння: шум, що повільно обертається навколо центру.
                 float t = _Time.y * 0.25;
-                float n = FireFbm3(p * 1.6 + float2(rnd * 23.0 + t, rnd * 9.0 - t * 1.3) + age * 1.5);
+                // Запечений FireFbm3: одна вибірка замість 12 хешів на піксель (дим сильно перекривається).
+                float2 q = p * 1.6 + float2(rnd * 23.0 + t, rnd * 9.0 - t * 1.3) + age * 1.5;
+                float n = SAMPLE_TEXTURE2D(_Noise, sampler_Noise, q / SMOKE_NOISE_PERIOD).r;
                 float puff = saturate(1.0 - r * (0.85 + (1.0 - n) * 0.5));
                 puff = pow(puff, _Softness);
                 half a = puff * i.color.a * saturate(n * 1.6);

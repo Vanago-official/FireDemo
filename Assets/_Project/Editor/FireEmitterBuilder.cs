@@ -46,6 +46,7 @@ namespace FireDemo.EditorTools
             }
 
             var smoke = ShaderMaterial("FireSmokePuff", "FireDemo/FireSmoke", 3000);
+            if (smoke != null) smoke.SetTexture("_Noise", SmokeNoiseBaker.LoadOrBake());
             var floor = ShaderMaterial("FireFloorChar", "FireDemo/FireFloorChar", 2950);
             var ember = FireVfxBuilder.ParticleMaterial("FireEmber", FireVfxBuilder.LoadOrCreateSoftCircle(), Color.white, additive: true);
             var marker = MarkerMaterial("FireIcon", IconPath);
