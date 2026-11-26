@@ -11,8 +11,9 @@ namespace FireDemo.Rope
     /// Хто тримає і за яку точку — вирішує сервер (NetworkVariable). Позицію руки кожна машина бере
     /// з <see cref="RopeGrabber"/> гравця, тож симуляція мотузки, як і раніше, локальна.
     /// Усі мотузки сцени — у <see cref="All"/> (щоб <see cref="RopeGrabber"/> знайшов їх без пошуку по сцені).
+    /// Сервер тікає (<see cref="GameTicker"/>) лише поки мотузку тримають.
     /// </summary>
-    public sealed class RopeHandle : NetworkBehaviour
+    public sealed class RopeHandle : NetworkBehaviour, IFixedTickable
     {
         static readonly List<RopeHandle> s_all = new();
 
@@ -58,6 +59,7 @@ namespace FireDemo.Rope
         {
             s_all.Remove(this);
             if (IsServer) GameEvents.RoundReset -= ForceRelease;
+            this.Ticker()?.Remove(this);
         }
 
         public override void OnDestroy()
@@ -91,6 +93,7 @@ namespace FireDemo.Rope
 
             _grabber.Value = new NetworkObjectReference(grabber.NetworkObject);
             _point.Value = (short)index;
+            this.Ticker()?.Add(this);
             Debug.Log($"[Rope] Player {grabber.OwnerClientId} grabbed {_displayName} at point {index}");
             return true;
         }
@@ -109,9 +112,13 @@ namespace FireDemo.Rope
             _grabber.Value = default;
         }
 
-        void FixedUpdate()
+        public void FixedTick(float dt)
         {
-            if (!IsSpawned || !IsServer || _point.Value < 0) return;
+            if (!IsSpawned || !IsServer || _point.Value < 0)
+            {
+                this.Ticker()?.Remove(this);
+                return;
+            }
             var sim = _runner != null ? _runner.Simulation : null;
             // Мотузки вже немає (від'єднали, вилка вискочила) або гравець зник.
             if (sim == null || !sim.IsInitialized || Grabber == null)

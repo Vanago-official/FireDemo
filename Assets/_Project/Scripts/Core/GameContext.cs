@@ -22,10 +22,14 @@ namespace FireDemo.Core
         [Tooltip("Налаштування гравця (чутливість, FOV тощо). Може бути порожнім — тоді значення з конфігів.")]
         [SerializeField] SettingsService _settings;
 
+        [Tooltip("Центральний тік для численних об'єктів (на цьому ж GameObject).")]
+        [SerializeField] GameTicker _ticker;
+
         public Camera MainCamera => _mainCamera;
         public Transform[] SpawnPoints => _spawnPoints;
         public GameStateController GameState => _gameState;
         public SettingsService Settings => _settings;
+        public GameTicker Ticker => _ticker;
 
         /// <summary>Локальний гравець (лише на його машині). null, поки не заспавнився.</summary>
         public ILocalPlayerInfo LocalPlayer { get; set; }

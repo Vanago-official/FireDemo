@@ -1,3 +1,4 @@
+using FireDemo.Core;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -7,10 +8,10 @@ namespace FireDemo.Interaction
     /// Фізичне тіло, яке можна схопити ЛКМ з порожніми руками (ящики, уламки, предмети з руки — щоб піднести другу).
     /// Хапається в точці, куди дивишся, і висить на пружині від руки (<see cref="InteractionRules.GrabForce"/>):
     /// сила прикладається в точці захоплення, тож тіло гойдається, а важке відстає й волочиться.
-    /// Усе рахує сервер.
+    /// Усе рахує сервер; тікає (<see cref="GameTicker"/>) лише поки несуть.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
-    public sealed class CarryableBody : NetworkBehaviour, IGrabbable
+    public sealed class CarryableBody : NetworkBehaviour, IGrabbable, IFixedTickable
     {
         public const ulong NoCarrier = ulong.MaxValue;
 
@@ -40,6 +41,7 @@ namespace FireDemo.Interaction
         public override void OnNetworkDespawn()
         {
             if (IsServer) _carrier.Value = NoCarrier;
+            this.Ticker()?.Remove(this);
         }
 
         /// <summary>[Server] Схопити в точці прицілу. Відстань від очей фіксується на момент захоплення.</summary>
@@ -55,6 +57,8 @@ namespace FireDemo.Interaction
             _hasLastTarget = false;
             UpdateAim(clientId, aimOrigin, direction);
             _body.WakeUp();
+            // Тікає лише поки несуть.
+            this.Ticker()?.Add(this);
             return true;
         }
 
@@ -122,9 +126,13 @@ namespace FireDemo.Interaction
             _carrier.Value = NoCarrier;
         }
 
-        void FixedUpdate()
+        public void FixedTick(float dt)
         {
-            if (!IsSpawned || !IsServer || !IsCarried) return;
+            if (!IsSpawned || !IsServer || !IsCarried)
+            {
+                this.Ticker()?.Remove(this);
+                return;
+            }
 
             // Немає оновлень прицілу (гравець вийшов, мережа «лягла») — відпускаємо.
             if (NetworkManager.ServerTime.Time - _lastAimTime > _config.CarryTimeout)
@@ -135,7 +143,6 @@ namespace FireDemo.Interaction
 
             if (_body.isKinematic) return;
 
-            float dt = Time.fixedDeltaTime;
             var target = _aimOrigin + _aimDirection * _holdDistance;
             // Швидкість руки (приціл приходить ривками ~20 Гц — згладжуємо), щоб згасання не гальмувало на бігу.
             if (_hasLastTarget) _targetVelocity = Vector3.Lerp(_targetVelocity, (target - _lastTarget) / dt, 0.25f);

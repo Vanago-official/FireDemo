@@ -1,4 +1,5 @@
 using FireDemo.Axe;
+using FireDemo.Core;
 using UnityEngine;
 
 namespace FireDemo.Building
@@ -7,8 +8,9 @@ namespace FireDemo.Building
     /// Дошка завалу (разом з <see cref="Breakable"/> на мережевому об'єкті): до обвалу — у стелі, після — падає
     /// на своє місце в коридорі (кожна машина анімує сама за часом обвалу). Удар зараховується, лише коли
     /// <see cref="CeilingCollapse"/> дозволяє (лежить і, в коопі, балку тримають).
+    /// Тікає (<see cref="GameTicker"/>), лише поки падає: будить <see cref="CeilingCollapse"/> (спавн, обвал, скидання).
     /// </summary>
-    public sealed class RubbleBoard : MonoBehaviour, IHitGuard
+    public sealed class RubbleBoard : MonoBehaviour, IHitGuard, ILateTickable
     {
         [SerializeField] CeilingCollapse _owner;
         [Tooltip("Поза в стелі (світова) — до обвалу.")]
@@ -21,6 +23,7 @@ namespace FireDemo.Building
         [SerializeField, Min(0f)] float _delay;
 
         float _shown = -1f;
+        GameTicker _ticker;
         Bounds _ceilingBounds;
 
         /// <summary>Поза на підлозі після обвалу (світова).</summary>
@@ -66,12 +69,33 @@ namespace FireDemo.Building
 
         public bool AllowHit(Vector3 push) => _owner != null && _owner.AllowRubbleHit(transform.position);
 
-        void LateUpdate()
+        /// <summary>Почати анімацію до пози за поточним станом обвалу.</summary>
+        public void Wake(GameTicker ticker)
         {
-            if (_owner == null) return;
+            if (ticker == null) return;
+            _ticker = ticker;
+            ticker.Add(this);
+        }
+
+        void OnDisable() => _ticker?.Remove(this);
+        void OnDestroy() => _ticker?.Remove(this);
+
+        public void LateTick(float dt)
+        {
+            if (_owner == null)
+            {
+                _ticker.Remove(this);
+                return;
+            }
             float since = _owner.SinceCollapse;
             float p = since < 0f ? 0f : BuildingRules.FallProgress(since - _delay, _owner.FallSeconds);
-            if (Mathf.Approximately(p, _shown)) return;
+            // Спить у стелі (до обвалу) або коли вже лежить; поки чекає своєї черги в каскаді — тікає далі.
+            bool settled = since < 0f || since - _delay >= _owner.FallSeconds;
+            if (Mathf.Approximately(p, _shown))
+            {
+                if (settled) _ticker.Remove(this);
+                return;
+            }
             _shown = p;
             transform.SetPositionAndRotation(Vector3.LerpUnclamped(_ceilingPosition, _restPosition, p),
                 Quaternion.SlerpUnclamped(_ceilingRotation, _restRotation, Mathf.Clamp01(p)));

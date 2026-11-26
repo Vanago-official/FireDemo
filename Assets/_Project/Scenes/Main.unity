@@ -16009,6 +16009,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  ShowTopMostFoldoutHeaderGroup: 1
   _metal: 0
   _sound: 72
   _minImpactSpeed: 2.5
@@ -123745,6 +123746,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  ShowTopMostFoldoutHeaderGroup: 1
   _metal: 0
   _sound: 72
   _minImpactSpeed: 2.5
@@ -247827,6 +247829,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  ShowTopMostFoldoutHeaderGroup: 1
   _metal: 0
   _sound: 72
   _minImpactSpeed: 2.5
@@ -267459,6 +267462,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  ShowTopMostFoldoutHeaderGroup: 1
   _metal: 0
   _sound: 72
   _minImpactSpeed: 2.5
@@ -269473,6 +269477,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  ShowTopMostFoldoutHeaderGroup: 1
   _metal: 0
   _sound: 72
   _minImpactSpeed: 2.5
@@ -298245,6 +298250,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  ShowTopMostFoldoutHeaderGroup: 1
   _metal: 0
   _sound: 72
   _minImpactSpeed: 2.5
@@ -315098,6 +315104,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  ShowTopMostFoldoutHeaderGroup: 1
   _metal: 0
   _sound: 72
   _minImpactSpeed: 2.5
@@ -320554,6 +320561,7 @@ GameObject:
   - component: {fileID: 1186488107}
   - component: {fileID: 1186488108}
   - component: {fileID: 1186488109}
+  - component: {fileID: 1186488110}
   m_Layer: 0
   m_Name: '[Network]'
   m_TagString: Untagged
@@ -320595,6 +320603,7 @@ MonoBehaviour:
   - {fileID: 771125034}
   _gameState: {fileID: 712336266}
   _settings: {fileID: 1186488104}
+  _ticker: {fileID: 1186488110}
 --- !u!114 &1186488101
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -320817,6 +320826,18 @@ MonoBehaviour:
   _look: {fileID: 341059008}
   _renderer: {fileID: 11400000, guid: 76570160d873df86e9ac059e0634065e, type: 2}
   _fireEmitters: {fileID: 712336282}
+--- !u!114 &1186488110
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1186488098}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0be092ea0ced2e4088392afdea6e5c52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FireDemo::FireDemo.Core.GameTicker
 --- !u!1 &1186775455
 GameObject:
   m_ObjectHideFlags: 0
@@ -347340,7 +347361,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 52
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -382311,7 +382332,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 46
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -416558,6 +416579,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  ShowTopMostFoldoutHeaderGroup: 1
   _metal: 0
   _sound: 72
   _minImpactSpeed: 2.5
@@ -444553,6 +444575,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  ShowTopMostFoldoutHeaderGroup: 1
   _metal: 0
   _sound: 72
   _minImpactSpeed: 2.5
@@ -454096,6 +454119,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  ShowTopMostFoldoutHeaderGroup: 1
   _metal: 0
   _sound: 72
   _minImpactSpeed: 2.5
@@ -476425,6 +476449,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  ShowTopMostFoldoutHeaderGroup: 1
   _metal: 0
   _sound: 72
   _minImpactSpeed: 2.5
@@ -503349,6 +503374,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  ShowTopMostFoldoutHeaderGroup: 1
   _metal: 0
   _sound: 72
   _minImpactSpeed: 2.5
@@ -531619,6 +531645,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  ShowTopMostFoldoutHeaderGroup: 1
   _metal: 0
   _sound: 72
   _minImpactSpeed: 2.5
@@ -534386,6 +534413,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  ShowTopMostFoldoutHeaderGroup: 1
   _metal: 0
   _sound: 72
   _minImpactSpeed: 2.5
@@ -541050,6 +541078,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e583b96a563061b9d8900d9ed35dd2fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FireDemo::FireDemo.Audio.ImpactAudio
+  ShowTopMostFoldoutHeaderGroup: 1
   _metal: 0
   _sound: 72
   _minImpactSpeed: 2.5
@@ -544684,7 +544713,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 128
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1

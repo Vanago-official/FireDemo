@@ -8,8 +8,9 @@ namespace FireDemo.Interaction
     /// Стан — <see cref="ToggleInteractable"/> (змінює сервер), рух кожна машина рахує сама.
     /// Стулка — кінематичне тіло: штовхає предмети, а не проходить крізь них.
     /// Коли скло розбите (колайдер стулки вимкнений), вікно не відчиняється — у пролом можна вилізти.
+    /// Тікає (<see cref="GameTicker"/>) лише поки стулка їде.
     /// </summary>
-    public sealed class SlidingWindow : ToggleInteractable
+    public sealed class SlidingWindow : ToggleInteractable, IFixedTickable
     {
         [SerializeField] OpenableConfig _config;
         [Tooltip("Рухома (нижня) стулка; рухається вздовж локальної осі Y батька.")]
@@ -35,17 +36,30 @@ namespace FireDemo.Interaction
 
         protected override void OnStateChanged(bool isOn, bool instant)
         {
-            if (!instant) return;
+            if (!instant)
+            {
+                this.Ticker()?.Add(this);
+                return;
+            }
             _offset = SlidingWindowMotion.Target(isOn, _travel);
             Apply();
         }
 
-        void FixedUpdate()
+        public override void OnNetworkDespawn()
         {
-            if (_sash == null || _config == null) return;
+            base.OnNetworkDespawn();
+            this.Ticker()?.Remove(this);
+        }
+
+        public void FixedTick(float dt)
+        {
             float target = SlidingWindowMotion.Target(IsOn, _travel);
-            if (Mathf.Approximately(_offset, target)) return;
-            _offset = SlidingWindowMotion.Step(_offset, target, _config.WindowSlideSpeed, Time.fixedDeltaTime);
+            if (_sash == null || _config == null || Mathf.Approximately(_offset, target))
+            {
+                this.Ticker()?.Remove(this);
+                return;
+            }
+            _offset = SlidingWindowMotion.Step(_offset, target, _config.WindowSlideSpeed, dt);
             Apply();
         }
 

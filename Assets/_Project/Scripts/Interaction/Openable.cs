@@ -12,8 +12,10 @@ namespace FireDemo.Interaction
     /// Двері (pushAway) відчиняються від гравця — у той бік, куди він дивиться.
     /// Кут рахує сервер і шле клієнтам (NetworkVariable); клієнти згладжують.
     /// Стулка — кінематичне тіло: штовхає предмети й лишається перешкодою для вогню.
+    /// Тікає (<see cref="GameTicker"/>) лише поки стулка рухається чи її тримають: будять перемикання, захоплення,
+    /// удари, а на клієнті — новий кут із сервера.
     /// </summary>
-    public sealed class Openable : ToggleInteractable, IGrabbable, IShoveable
+    public sealed class Openable : ToggleInteractable, IGrabbable, IShoveable, ITickable, ILateTickable, IFixedTickable
     {
         public const ulong NoGrabber = ulong.MaxValue;
 
@@ -33,6 +35,7 @@ namespace FireDemo.Interaction
         readonly NetworkVariable<float> _netAngle = new();
         readonly NetworkVariable<ulong> _grabber = new(NoGrabber);
 
+        GameTicker _ticker;
         Quaternion _closedRotation;
         float _angle, _velocity;
         float _leafWidth = 1f;
@@ -72,9 +75,27 @@ namespace FireDemo.Interaction
 
         public override void OnNetworkSpawn()
         {
+            // До base: він уже викликає OnStateChanged → Wake.
+            _ticker = this.Ticker();
             base.OnNetworkSpawn();
             if (IsServer) GameEvents.RoundReset += ForceRelease;
-            else Apply(_netAngle.Value);
+            else
+            {
+                Apply(_netAngle.Value);
+                _netAngle.OnValueChanged += OnNetAngleChanged;
+            }
+            Wake();
+        }
+
+        void OnNetAngleChanged(float previous, float current) => Wake();
+
+        /// <summary>Почати тікати: сервер — пружина й звук, клієнт — згладжування й звук.</summary>
+        void Wake()
+        {
+            if (_ticker == null) return;
+            if (IsServer) _ticker.Add((IFixedTickable)this);
+            else _ticker.Add((ITickable)this);
+            _ticker.Add((ILateTickable)this);
         }
 
         public override void OnNetworkDespawn()
@@ -85,6 +106,11 @@ namespace FireDemo.Interaction
                 GameEvents.RoundReset -= ForceRelease;
                 _grabber.Value = NoGrabber;
             }
+            else _netAngle.OnValueChanged -= OnNetAngleChanged;
+            if (_ticker == null) return;
+            _ticker.Remove((ITickable)this);
+            _ticker.Remove((ILateTickable)this);
+            _ticker.Remove((IFixedTickable)this);
         }
 
         protected override void OnBeforeToggle(InteractionContext context, bool willBeOn)
@@ -99,28 +125,37 @@ namespace FireDemo.Interaction
 
         protected override void OnStateChanged(bool isOn, bool instant)
         {
+            Wake();
             if (!instant || !IsServer) return;
             _velocity = 0f;
             Apply(StateTarget);
             _netAngle.Value = _angle;
         }
 
-        void Update()
+        public void Tick(float dt)
         {
-            if (!IsSpawned || IsServer) return;
             // Клієнт: плавно до серверного кута.
             float target = _netAngle.Value;
-            if (Mathf.Abs(_angle - target) < 0.01f) return;
-            float t = 1f - Mathf.Exp(-_config.ClientSmoothing * Time.deltaTime);
+            if (!IsSpawned || IsServer || Mathf.Abs(_angle - target) < 0.01f)
+            {
+                _ticker.Remove((ITickable)this);
+                return;
+            }
+            float t = 1f - Mathf.Exp(-_config.ClientSmoothing * dt);
             Apply(Mathf.Lerp(_angle, target, t));
         }
 
-        void LateUpdate()
+        public void LateTick(float dt)
         {
             if (!IsSpawned || _config == null) return;
-            float dt = Time.deltaTime;
             float previous = _soundAngle;
             _soundAngle = _angle;
+            // Стоїть і нікуди не їде — звук спить до наступного Wake.
+            if (previous == _angle && !_ticker.Contains((IFixedTickable)this) && !_ticker.Contains((ITickable)this))
+            {
+                _ticker.Remove((ILateTickable)this);
+                return;
+            }
             if (dt <= 0f) return;
             float speed = Mathf.Abs(_angle - previous) / dt;
             var position = _hinge.position;
@@ -139,10 +174,13 @@ namespace FireDemo.Interaction
             }
         }
 
-        void FixedUpdate()
+        public void FixedTick(float dt)
         {
-            if (!IsSpawned || !IsServer) return;
-            float dt = Time.fixedDeltaTime;
+            if (!IsSpawned || !IsServer)
+            {
+                _ticker.Remove((IFixedTickable)this);
+                return;
+            }
             OpenableMotion.Limits(_openAngle, _pushAway, out float min, out float max);
 
             float target = StateTarget;
@@ -155,7 +193,15 @@ namespace FireDemo.Interaction
 
             if (Mathf.Abs(_angle - target) < 0.05f && Mathf.Abs(_velocity) < 0.5f)
             {
-                if (_angle == target) return;
+                // Спокій: стоїть на цілі — кут клієнтам, залишок швидкості в нуль, спимо до наступного Wake.
+                if (_angle == target)
+                {
+                    if (IsGrabbed) return;
+                    _velocity = 0f;
+                    if (_netAngle.Value != _angle) _netAngle.Value = _angle;
+                    _ticker.Remove((IFixedTickable)this);
+                    return;
+                }
                 _velocity = 0f;
                 Apply(target);
             }
@@ -217,6 +263,7 @@ namespace FireDemo.Interaction
             _holdDistance = Mathf.Max(_config.GrabMinDistance, best);
             _grabber.Value = clientId;
             UpdateAim(clientId, aimOrigin, direction);
+            Wake();
             return true;
         }
 
@@ -303,6 +350,7 @@ namespace FireDemo.Interaction
             // Додатний кут навколо +Y — та ж система, що й Quaternion.AngleAxis(angle, up).
             float deltaOmega = Vector3.Dot(Vector3.Cross(r, impulse), axis) / inertia * Mathf.Rad2Deg;
             _velocity = Mathf.Clamp(_velocity + deltaOmega, -_config.MaxSpeed, _config.MaxSpeed);
+            Wake();
         }
 
         /// <summary>[Server] Зіткнення стулки з тілом (від <see cref="OpenableContact"/>).</summary>

@@ -74,6 +74,7 @@ namespace FireDemo.Building
         public override void OnNetworkSpawn()
         {
             _collapsedAt.OnValueChanged += HandleCollapsedChanged;
+            WakeRubble();
             if (!IsServer) return;
             _collapsedAt.Value = -1.0;
             GameEvents.RoundReset += HandleRoundReset;
@@ -105,8 +106,17 @@ namespace FireDemo.Building
             return false;
         }
 
+        // Дошки анімують себе самі, але тікають лише після обвалу чи скидання.
+        void WakeRubble()
+        {
+            var ticker = this.Ticker();
+            foreach (var r in _rubble)
+                if (r != null) r.Wake(ticker);
+        }
+
         void HandleCollapsedChanged(double previous, double current)
         {
+            WakeRubble();
             _landed = false;
             if (current < 0.0 || previous >= 0.0) return;
             // Тріск балок і перший пил зі стелі — одразу; удар об підлогу — коли уламки ляжуть (LocalLanding).

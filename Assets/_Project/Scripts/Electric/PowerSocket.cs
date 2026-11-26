@@ -11,8 +11,9 @@ namespace FireDemo.Electric
     /// E на розетці з феном — вилка вискакує. Відійти далі за шнур або сховати фен в інвентар — вилка виймається.
     /// Шнур від розетки до фена — фізична мотузка (<see cref="RopeRunner"/>), кожна машина симулює сама:
     /// чіпляється за кути й меблі, зачеплений «коротшає».
+    /// Тікає (<see cref="GameTicker"/>) лише поки фен у розетці (будить зміна вилки).
     /// </summary>
-    public sealed class PowerSocket : NetworkBehaviour, IInteractable
+    public sealed class PowerSocket : NetworkBehaviour, IInteractable, ITickable, ILateTickable, IFixedTickable
     {
         const int CordPoints = 10;
 
@@ -29,6 +30,7 @@ namespace FireDemo.Electric
         readonly Vector3[] _points = new Vector3[CordPoints];
         RopeRunner _cordRope;
         HairDryer _ropeDryer;
+        GameTicker _ticker;
 
         /// <summary>Фен у розетці (на будь-якій машині), або null.</summary>
         public HairDryer Plugged =>
@@ -41,24 +43,50 @@ namespace FireDemo.Electric
             if (IsServer) GameEvents.RoundReset += Unplug;
             _cordRope = new RopeRunner(_rope, _cord != null ? _cord.widthMultiplier * 0.5f : 0.015f, _config.DryerCordStiffness);
             if (_handle != null) _handle.Bind(_cordRope);
+            _ticker = this.Ticker();
+            _plugged.OnValueChanged += OnPluggedChanged;
+            Wake();
         }
 
         public override void OnNetworkDespawn()
         {
             if (IsServer) GameEvents.RoundReset -= Unplug;
+            _plugged.OnValueChanged -= OnPluggedChanged;
+            if (_ticker != null)
+            {
+                _ticker.Remove((ITickable)this);
+                _ticker.Remove((ILateTickable)this);
+                _ticker.Remove((IFixedTickable)this);
+            }
             _cordRope?.Dispose();
             _cordRope = null;
         }
 
-        // Шнур симулює кожна машина.
-        void FixedUpdate()
+        void OnPluggedChanged(NetworkObjectReference previous, NetworkObjectReference current) => Wake();
+
+        /// <summary>Тікати, поки фен у розетці; після виймання — ще один тік, щоб сховати шнур.</summary>
+        void Wake()
         {
-            if (!IsSpawned || _cordRope == null) return;
+            if (_ticker == null) return;
+            _ticker.Add((IFixedTickable)this);
+            _ticker.Add((ILateTickable)this);
+            if (IsServer) _ticker.Add((ITickable)this);
+        }
+
+        // Шнур симулює кожна машина.
+        public void FixedTick(float dt)
+        {
+            if (!IsSpawned || _cordRope == null)
+            {
+                _ticker.Remove((IFixedTickable)this);
+                return;
+            }
             var dryer = Plugged;
             if (dryer == null)
             {
                 _ropeDryer = null;
                 _cordRope.Clear();
+                _ticker.Remove((IFixedTickable)this);
                 return;
             }
             if (_ropeDryer != dryer)
@@ -66,7 +94,7 @@ namespace FireDemo.Electric
                 _ropeDryer = dryer;
                 _cordRope.SetIgnore(transform, dryer.transform);
             }
-            _cordRope.Step(_plugPoint.position, dryer.CordAnchor, _config.DryerCordLength, Time.fixedDeltaTime);
+            _cordRope.Step(_plugPoint.position, dryer.CordAnchor, _config.DryerCordLength, dt);
         }
 
         // ---------- IInteractable ----------
@@ -100,9 +128,13 @@ namespace FireDemo.Electric
 
         // ================= Сервер =================
 
-        void Update()
+        public void Tick(float dt)
         {
-            if (!IsSpawned || !IsServer || _plugged.Value.Equals(default(NetworkObjectReference))) return;
+            if (!IsSpawned || !IsServer || _plugged.Value.Equals(default(NetworkObjectReference)))
+            {
+                _ticker.Remove((ITickable)this);
+                return;
+            }
             var dryer = Plugged;
             if (dryer == null)
             {
@@ -138,12 +170,15 @@ namespace FireDemo.Electric
 
         // ================= Усі машини =================
 
-        void LateUpdate()
+        public void LateTick(float dt)
         {
-            if (_cord == null) return;
             var dryer = IsSpawned ? Plugged : null;
-            if (_cord.enabled != (dryer != null)) _cord.enabled = dryer != null;
-            if (dryer == null) return;
+            if (_cord != null && _cord.enabled != (dryer != null)) _cord.enabled = dryer != null;
+            if (_cord == null || dryer == null)
+            {
+                _ticker.Remove((ILateTickable)this);
+                return;
+            }
             if (_cordRope != null && _cordRope.Draw(_cord, _plugPoint.position, dryer.CordAnchor)) return;
             CableMath.Fill(_plugPoint.position, dryer.CordAnchor, _config.DryerCordLength, _points);
             _cordRope?.DrawPoints(_cord, _points, CordPoints);
