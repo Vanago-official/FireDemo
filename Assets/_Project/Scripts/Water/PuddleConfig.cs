@@ -53,7 +53,7 @@ namespace FireDemo.Water
 
         [Header("Підсковзнутися: вхід у калюжу / піну")]
         [Tooltip("Шанс підсковзнутися, ступивши в калюжу чи піну на ходу (перевірка один раз на вхід; знову — після виходу).")]
-        [Range(0f, 1f)] public float SlipEntryChance = 0.75f;
+        [Range(0f, 1f)] public float SlipEntryChance = 0.1f;
         [Tooltip("Ковзає на вході той, хто йде швидше за це, м/с (хода — так, стояти на місці — ні).")]
         [Min(0f)] public float SlipEntryMinSpeed = 2f;
         [Tooltip("Ривок: множник до горизонтальної швидкості в мить підсковзування.")]

@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using FireDemo.Core;
+using FireDemo.Health;
 using FireDemo.Interaction;
 using Unity.Netcode;
 using UnityEngine;
@@ -10,6 +12,8 @@ namespace FireDemo.Building
     /// над діркою — напівпрозорі «примари» слотів. Гравець з дошкою (<see cref="Plank"/>) у руках тисне E —
     /// дошка зникає з рук і лягає в наступний слот (сервер), по ній можна ходити. Скидання раунду прибирає дошки.
     /// Стан — кількість покладених дошок (NetworkVariable); вигляд кожна машина ставить сама.
+    /// Порожній слот — не підлога: хто «стоїть» у ямі нижче рівня підлоги (на балці під нею, на уламках) довше
+    /// за <see cref="BuildingConfig.HoleLingerSeconds"/>, зривається вниз (сервер).
     /// </summary>
     public sealed class PlankBridge : NetworkBehaviour, IInteractable
     {
@@ -19,8 +23,16 @@ namespace FireDemo.Building
         [SerializeField] Collider[] _placedColliders = new Collider[0];
         [Tooltip("«Примари» слотів (напівпрозорі контури).")]
         [SerializeField] Renderer[] _ghosts = new Renderer[0];
+        [Tooltip("Налаштування будинку (яма). Порожньо — значення за замовчуванням.")]
+        [SerializeField] BuildingConfig _config;
 
         readonly NetworkVariable<byte> _count = new();
+        readonly List<PlayerHealth> _players = new();
+        // [Server] Відколи гравець «стоїть у ямі».
+        readonly Dictionary<ulong, float> _inHoleSince = new();
+        BuildingConfig _defaultConfig;
+
+        BuildingConfig Config => _config != null ? _config : _defaultConfig ??= ScriptableObject.CreateInstance<BuildingConfig>();
 
         int SlotCount => _placed.Length;
 
@@ -44,7 +56,57 @@ namespace FireDemo.Building
             if (IsServer) GameEvents.RoundReset -= HandleRoundReset;
         }
 
-        void HandleRoundReset() => _count.Value = 0;
+        void HandleRoundReset()
+        {
+            _count.Value = 0;
+            _inHoleSince.Clear();
+        }
+
+        void Update()
+        {
+            if (IsSpawned && IsServer) GuardHole();
+        }
+
+        // [Server] Хто затримався в ямі нижче підлоги — зривається вниз, трохи вбік (щоб не лишитись на вузькій балці).
+        void GuardHole()
+        {
+            var config = Config;
+            float now = Time.time;
+            BuildingNet.Players(NetworkManager, _players);
+            foreach (var p in _players)
+            {
+                ulong id = p.OwnerClientId;
+                if (p.IsDown || !InOpenSlot(p.transform.position, config, out var slot))
+                {
+                    _inHoleSince.Remove(id);
+                    continue;
+                }
+                if (!_inHoleSince.TryGetValue(id, out float since))
+                {
+                    _inHoleSince[id] = now;
+                    continue;
+                }
+                if (now - since < config.HoleLingerSeconds) continue;
+                _inHoleSince.Remove(id);
+                var side = slot.right * (Random.value < 0.5f ? -0.6f : 0.6f);
+                p.Knock((Vector3.down + side).normalized * config.HoleFallImpulse, config.HoleFallSeconds);
+                Debug.Log($"[Building] Player {id} stood in the plank hole — falls through");
+            }
+        }
+
+        bool InOpenSlot(Vector3 feet, BuildingConfig config, out Transform slot)
+        {
+            for (int i = _count.Value; i < _placed.Length; i++)
+            {
+                slot = _placed[i] != null ? _placed[i].transform : null;
+                if (slot == null) continue;
+                float top = slot.TransformPoint(new Vector3(0f, 0.5f, 0f)).y;
+                if (BuildingRules.InOpenHole(slot.InverseTransformPoint(feet), feet.y, top, config.HoleFloorTolerance, config.HoleDepth))
+                    return true;
+            }
+            slot = null;
+            return false;
+        }
 
         bool LocalHoldsPlank()
         {

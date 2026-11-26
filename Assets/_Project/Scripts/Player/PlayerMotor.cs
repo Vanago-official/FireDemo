@@ -191,8 +191,15 @@ namespace FireDemo.Player
         }
 
         /// <summary>Скинути інерцію (телепорт, вихід із фізичного стану).</summary>
+        /// <summary>
+        /// Забути приземлення. Поки тілом керує фізика (нокдаун), мотор не крокує, і без цього останнє
+        /// приземлення «висіло» б щокадру — шкода від падіння знімалась би знову й знову.
+        /// </summary>
+        public void ClearLanding() => LandingSpeed = 0f;
+
         public void ResetVelocity()
         {
+            LandingSpeed = 0f;
             _horizontal = Vector3.zero;
             _external = Vector3.zero;
             _airTime = 0f;

@@ -38,6 +38,10 @@ namespace FireDemo.Player
         float _remotePitch;
         // [Owner] Нормалі стін, у які вперлися за останній Move.
         readonly System.Collections.Generic.List<Vector3> _wallNormals = new();
+        // [Owner] Телепорт, що чекає, поки тіло знову стане «ходячим» (у ragdoll тіло повернуло б гравця назад).
+        bool _hasPendingTeleport;
+        Vector3 _pendingPosition;
+        float _pendingYaw;
 
         public Transform Head => _head;
 
@@ -106,9 +110,19 @@ namespace FireDemo.Player
         void TeleportRpc(Vector3 position, float yaw) => TeleportLocal(position, yaw);
 
         /// <summary>[Owner] Перемістити свого гравця (спавн, відновлення біля швидкої).</summary>
+        /// <remarks>Якщо тіло зараз у ragdoll чи «на плечі», телепорт відкладається до повернення в режим ходьби:
+        /// інакше Rigidbody наступного FixedUpdate поверне гравця туди, де він упав.</remarks>
         public void TeleportLocal(Vector3 position, float yaw)
         {
             if (!IsOwner) return;
+            if (_physicsBody != null && _physicsBody.Mode != BodyMode.Walking)
+            {
+                _hasPendingTeleport = true;
+                _pendingPosition = position;
+                _pendingYaw = yaw;
+                return;
+            }
+            _hasPendingTeleport = false;
             if (_physicsBody != null) _physicsBody.CancelGetUp();
             bool wasEnabled = _characterController.enabled;
             _characterController.enabled = false;
@@ -140,10 +154,15 @@ namespace FireDemo.Player
                     context.GameState.RequestStartRoundRpc();
             }
 
+            // Відкладений телепорт: тіло вже в режимі ходьби (можливо, ще підводиться — підйом скасується).
+            if (_hasPendingTeleport && (_physicsBody == null || _physicsBody.Mode == BodyMode.Walking))
+                TeleportLocal(_pendingPosition, _pendingYaw);
+
             // Нокдаун / несуть на плечі — тілом керує PlayerPhysicsBody.
             bool walking = _physicsBody == null || _physicsBody.IsWalking;
             if (!walking)
             {
+                _motor.ClearLanding();
                 _wasWalking = false;
                 return;
             }

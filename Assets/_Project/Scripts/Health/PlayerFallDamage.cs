@@ -7,6 +7,8 @@ namespace FireDemo.Health
     /// <summary>
     /// Шкода від падіння й ударів тілом у нокдауні. Рух owner-authoritative, тож швидкість приземлення знає лише
     /// власник — він шле її серверу, а сервер рахує шкоду. На префабі гравця.
+    /// Удари одного падіння (приземлення, потім тіло в нокдауні б'ється об підлогу) рахуються як один:
+    /// у межах <see cref="HealthConfig.FallComboWindow"/> шкода — лише понад найсильніший удар.
     /// </summary>
     public sealed class PlayerFallDamage : NetworkBehaviour
     {
@@ -17,7 +19,9 @@ namespace FireDemo.Health
         [SerializeField] PlayerFeedback _feedback;
 
         float _lastSent = float.NegativeInfinity;
-        float _lastApplied = float.NegativeInfinity;
+        // [Server] Найсильніший удар поточного падіння і доки воно триває.
+        float _comboPeak;
+        float _comboUntil = float.NegativeInfinity;
 
         public override void OnNetworkSpawn()
         {
@@ -50,9 +54,12 @@ namespace FireDemo.Health
         void FallRpc(float speed)
         {
             if (!IsServer || _health == null || _health.IsDown) return;
-            if (Time.time - _lastApplied < _config.FallCooldown) return;
-            _lastApplied = Time.time;
-            float damage = FallRules.Damage(speed, _config);
+            float now = Time.time;
+            float previousPeak = now < _comboUntil ? _comboPeak : 0f;
+            // Кожен удар продовжує падіння (тіло котиться), пік — найсильніший.
+            _comboUntil = now + _config.FallComboWindow;
+            _comboPeak = Mathf.Max(previousPeak, speed);
+            float damage = FallRules.ComboDamage(speed, previousPeak, _config);
             if (damage <= 0f) return;
             bool knock = FallRules.Knocks(speed, _config) && _health.CanAct;
             Debug.Log($"[Health] Player {OwnerClientId} hit the ground at {speed:0.0} m/s: -{damage:0} HP{(knock ? ", knocked" : string.Empty)}");

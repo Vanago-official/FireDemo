@@ -21,6 +21,37 @@ namespace FireDemo.Building
         [SerializeField, Min(0f)] float _delay;
 
         float _shown = -1f;
+        Bounds _ceilingBounds;
+
+        /// <summary>Поза на підлозі після обвалу (світова).</summary>
+        public Vector3 RestPosition => _restPosition;
+
+        /// <summary>Межі дошки в стелі (світові) — з них <see cref="CeilingCollapse"/> бачить, що на дошки стали згори.</summary>
+        public Bounds CeilingBounds => _ceilingBounds;
+
+        /// <summary>Половина товщини дошки (уздовж коридору), м.</summary>
+        public float HalfDepth { get; private set; } = 0.14f;
+
+        void Awake()
+        {
+            // У сцені дошка стоїть у стелі (поза до обвалу) — межі беремо звідти.
+            var box = GetComponentInChildren<BoxCollider>();
+            if (box == null)
+            {
+                _ceilingBounds = new Bounds(_ceilingPosition, Vector3.one * 0.3f);
+                return;
+            }
+            var t = box.transform;
+            var local = new Bounds(box.center, box.size);
+            _ceilingBounds = new Bounds(t.TransformPoint(local.center), Vector3.zero);
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = local.center + Vector3.Scale(local.extents,
+                    new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                _ceilingBounds.Encapsulate(t.TransformPoint(corner));
+            }
+            HalfDepth = Mathf.Min(_ceilingBounds.extents.x, _ceilingBounds.extents.z);
+        }
 
         public void Setup(CeilingCollapse owner, Vector3 ceilingPosition, Quaternion ceilingRotation,
             Vector3 restPosition, Quaternion restRotation, float delay)

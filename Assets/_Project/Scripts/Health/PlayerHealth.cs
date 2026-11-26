@@ -38,9 +38,6 @@ namespace FireDemo.Health
 
         // Власник
         GameContext _context;
-        bool _hasPendingTeleport;
-        Vector3 _pendingPosition;
-        float _pendingYaw;
 
         public PlayerCondition Condition => _condition.Value;
 
@@ -87,14 +84,6 @@ namespace FireDemo.Health
             if (!IsSpawned) return;
 
             if (IsServer && _machine.Tick(Time.deltaTime)) Publish();
-
-            // Відновлення біля швидкої: телепорт, коли стан уже не «на плечі»
-            // (RPC може прийти раніше за NetworkVariable).
-            if (IsOwner && _hasPendingTeleport && !IsDown)
-            {
-                _hasPendingTeleport = false;
-                _controller.TeleportLocal(_pendingPosition, _pendingYaw);
-            }
         }
 
         void LateUpdate()
@@ -127,10 +116,13 @@ namespace FireDemo.Health
             return true;
         }
 
-        /// <summary>[Server] Збити з ніг: фізичний стан на <paramref name="seconds"/>, поштовх, далі оглушення.</summary>
+        /// <summary>
+        /// [Server] Збити з ніг: фізичний стан на <paramref name="seconds"/>, поштовх, далі оглушення.
+        /// Щойно піднятого не збиває (<see cref="InGrace"/>) — інакше після перемотки гравець падав би знову.
+        /// </summary>
         public void Knock(Vector3 impulse, float seconds)
         {
-            if (!IsServer || !_machine.Knock(seconds)) return;
+            if (!IsServer || InGrace || !_machine.Knock(seconds)) return;
             _carrier.DropCarried();
             Publish();
             _physicsBody.SendImpulse(impulse);
@@ -185,14 +177,14 @@ namespace FireDemo.Health
             Publish();
         }
 
-        /// <summary>[Server] Швидка: повне здоров'я, гравець стоїть у вказаній точці.</summary>
+        /// <summary>[Server] Швидка або чекпойнт: повне здоров'я, гравець стоїть у вказаній точці.</summary>
         public void ReviveAt(Vector3 position, float yaw)
         {
             if (!IsServer) return;
             ReviveState();
             ReviveRpc(position, yaw);
             Revived?.Invoke(this, position);
-            Debug.Log($"[Health] Player {OwnerClientId} revived at ambulance");
+            Debug.Log($"[Health] Player {OwnerClientId} revived at {position}");
         }
 
         void OnDowned()
@@ -226,13 +218,9 @@ namespace FireDemo.Health
             _condition.Value = _machine.Condition;
         }
 
+        // RPC може прийти раніше за зміну стану (тіло ще в ragdoll) — PlayerController сам відкладе телепорт.
         [Rpc(SendTo.Owner)]
-        void ReviveRpc(Vector3 position, float yaw)
-        {
-            _pendingPosition = position;
-            _pendingYaw = yaw;
-            _hasPendingTeleport = true;
-        }
+        void ReviveRpc(Vector3 position, float yaw) => _controller.TeleportLocal(position, yaw);
 
         // ================= Усі машини =================
 

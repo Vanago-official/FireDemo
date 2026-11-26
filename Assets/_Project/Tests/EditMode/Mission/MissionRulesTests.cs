@@ -136,5 +136,94 @@ namespace FireDemo.Tests.EditMode.Mission
             foreach (MissionLine line in System.Enum.GetValues(typeof(MissionLine)))
                 Assert.IsFalse(string.IsNullOrEmpty(MissionRules.Line(line).Text), line.ToString());
         }
+    
+
+        // ---------- Чекпойнти спуску ----------
+
+        [Test]
+        public void LeftBuildingEarly_StreetBeforeLastSegment()
+        {
+            Assert.IsTrue(MissionRules.LeftBuildingEarly(0, 4));
+            Assert.IsTrue(MissionRules.LeftBuildingEarly(0, 1));
+            Assert.IsFalse(MissionRules.LeftBuildingEarly(0, 0), "останній відрізок — вулиця і є ціль");
+            Assert.IsFalse(MissionRules.LeftBuildingEarly(2, 4), "впав усередині будинку — це не вихід");
+        }
+
+        [Test]
+        public void LowestDestroyed_FindsLowestBit()
+        {
+            Assert.AreEqual(-1, MissionRules.LowestDestroyed(0, Roof));
+            Assert.AreEqual(6, MissionRules.LowestDestroyed(1 << 6, Roof));
+            Assert.AreEqual(4, MissionRules.LowestDestroyed((1 << 6) | (1 << 5) | (1 << 4), Roof));
+        }
+
+        [Test]
+        public void IsSafeFloor_InsideAndBelowDestroyed()
+        {
+            Assert.IsFalse(MissionRules.IsSafeFloor(0, -1), "вулиця — не чекпойнт");
+            Assert.IsTrue(MissionRules.IsSafeFloor(Roof, -1));
+            Assert.IsTrue(MissionRules.IsSafeFloor(3, 4));
+            Assert.IsFalse(MissionRules.IsSafeFloor(4, 4), "у поверх уже летить ракета");
+            Assert.IsFalse(MissionRules.IsSafeFloor(5, 4));
+        }
+
+        [Test]
+        public void IsCheckpointFloor_NotAboveSegmentStart()
+        {
+            int from = MissionRules.FromFloor(2, Roof);
+            Assert.IsTrue(MissionRules.IsCheckpointFloor(from, from));
+            Assert.IsTrue(MissionRules.IsCheckpointFloor(1, from));
+            Assert.IsFalse(MissionRules.IsCheckpointFloor(from + 1, from), "вище старту — знесено");
+            Assert.IsFalse(MissionRules.IsCheckpointFloor(0, from), "вулиця — пропуск усього спуску");
+        }
+
+        [Test]
+        public void Segments_DestroyedFloorIsNextSegmentStartPlusOne()
+        {
+            // Після відрізка s знесено поверх ціль+1 — це старт відрізка s; чекпойнт наступного — не вище цілі.
+            for (int s = 0; s < MissionRules.SegmentCount(Roof) - 1; s++)
+            {
+                int target = MissionRules.TargetFloor(s, Roof);
+                Assert.AreEqual(target, MissionRules.FromFloor(s + 1, Roof));
+                Assert.IsFalse(MissionRules.IsCheckpointFloor(target + 1, MissionRules.FromFloor(s + 1, Roof)));
+            }
+        }
+
+        // ---------- Збереження ----------
+
+        [Test]
+        public void ShouldSaveFloor_OnlyNewHigherFloor()
+        {
+            Assert.IsFalse(MissionRules.ShouldSaveFloor(0, -1), "вулиця — не збереження");
+            Assert.IsTrue(MissionRules.ShouldSaveFloor(1, -1));
+            Assert.IsTrue(MissionRules.ShouldSaveFloor(3, 2));
+            Assert.IsFalse(MissionRules.ShouldSaveFloor(2, 2), "той самий поверх — не вдруге");
+            Assert.IsFalse(MissionRules.ShouldSaveFloor(2, 3), "спустився — не перезаписує");
+        }
+
+        [Test]
+        public void InFloors_InsideBuildingAndRange()
+        {
+            Assert.IsTrue(MissionRules.InFloors(3, 3, Roof));
+            Assert.IsFalse(MissionRules.InFloors(2, 3, Roof));
+            Assert.IsFalse(MissionRules.InFloors(0, 0, Roof), "вулиця — ніколи");
+        }
+
+        [Test]
+        public void SaveLabel_FloorAndRoof()
+        {
+            Assert.AreEqual("Збережено · 3 поверх", MissionRules.SaveLabel(3, Roof));
+            Assert.AreEqual("Збережено · дах", MissionRules.SaveLabel(Roof, Roof));
+        }
+
+        [Test]
+        public void SaveToastAlpha_FadesInHoldsFadesOut()
+        {
+            Assert.AreEqual(0f, MissionRules.SaveToastAlpha(-1, 2.5f));
+            Assert.AreEqual(0.5f, MissionRules.SaveToastAlpha(0.125, 2.5f), 1e-4f);
+            Assert.AreEqual(1f, MissionRules.SaveToastAlpha(1.2, 2.5f));
+            Assert.Less(MissionRules.SaveToastAlpha(2.3, 2.5f), 1f);
+            Assert.AreEqual(0f, MissionRules.SaveToastAlpha(2.5, 2.5f));
+        }
     }
 }

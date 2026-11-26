@@ -68,5 +68,26 @@ namespace FireDemo.Tests.Building
             Assert.IsTrue(BuildingRules.MustDropOnBeam(true, 0));
             Assert.IsTrue(BuildingRules.MustDropOnBeam(false, 1));
         }
+
+        [Test]
+        public void InOpenHole_BelowFloorInsideSlot()
+        {
+            const float top = 10.885f, tol = 0.2f, depth = 1.2f;
+            var inside = new Vector3(0.1f, 0f, -0.3f);
+            Assert.IsTrue(BuildingRules.InOpenHole(inside, 10.54f, top, tol, depth), "на уламках у ямі");
+            Assert.IsTrue(BuildingRules.InOpenHole(inside, 10.35f, top, tol, depth), "на просілій балці");
+            Assert.IsFalse(BuildingRules.InOpenHole(inside, 10.8f, top, tol, depth), "балка коопу на рівні підлоги");
+            Assert.IsFalse(BuildingRules.InOpenHole(inside, 9f, top, tol, depth), "уже падає на поверх нижче");
+            Assert.IsFalse(BuildingRules.InOpenHole(new Vector3(0.6f, 0f, 0f), 10.5f, top, tol, depth), "поза слотом");
+        }
+
+        [Test]
+        public void FitSpan_CoversIntactBoardsOnly()
+        {
+            Assert.IsTrue(BuildingRules.FitSpan(new[] { 0.6f, 1.0f }, 0.14f, 0.05f, -0.9f, 0.9f, out float min, out float max));
+            Assert.AreEqual(0.41f, min, 1e-4f);
+            Assert.AreEqual(0.9f, max, 1e-4f, "обрізано до початкової заглушки");
+            Assert.IsFalse(BuildingRules.FitSpan(new float[0], 0.14f, 0.05f, -0.9f, 0.9f, out _, out _));
+        }
     }
 }

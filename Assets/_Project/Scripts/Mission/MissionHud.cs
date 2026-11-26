@@ -7,7 +7,8 @@ namespace FireDemo.Mission
 {
     /// <summary>
     /// UI місії: лічильник урятованих (текст цілі не показується), таймер спуску, екран GAME OVER, «перемотка плівки»
-    /// (сепія, смуги, тремтіння, таймкод назад) і екран «Дякую за гру!». Лише показує стан <see cref="MissionDirector"/>.
+    /// (сепія, смуги, тремтіння, таймкод назад), плашка «Збережено» і екран «Дякую за гру!».
+    /// Лише показує стан <see cref="MissionDirector"/>.
     /// </summary>
     public sealed class MissionHud : MonoBehaviour
     {
@@ -43,6 +44,7 @@ namespace FireDemo.Mission
         [SerializeField] Text _thanksSummary;
         [SerializeField] Button _menuButton;
         [SerializeField] Button _againButton;
+        bool _thanksShown;
 
 
         void Awake()
@@ -88,17 +90,24 @@ namespace FireDemo.Mission
             UpdateGameOver(phase, progress);
             UpdateRewind(phase, progress);
             UpdateStrikeRed(playing);
+            UpdateSaveToast(playing && stage != MissionStage.GameOver);
 
             // ---- Фінал ----
             bool thanks = playing && stage == MissionStage.Ending && _director.EndingElapsed >= _director.ThanksAt;
             SetActive(_thanksRoot, thanks);
+            if (_context != null) _context.ModalScreenOpen = thanks;
+            // Хост почав знову — фінальний екран зник посеред гри: курсор назад у гру, а не в паузу.
+            if (_thanksShown && !thanks && playing) CursorLock.Lock();
+            _thanksShown = thanks;
             if (thanks)
             {
                 if (_thanksSummary != null)
                 {
                     string cats = _director.IsCoop ? "Котів урятовано: 2" : "Кота врятовано";
                     string people = MissionRules.RescuedLine(_director.Rescued, _director.NpcTotal);
-                    _thanksSummary.text = string.IsNullOrEmpty(people) ? cats : $"{cats}\n{people}";
+                    string summary = string.IsNullOrEmpty(people) ? cats : $"{cats}\n{people}";
+                    if (!_director.IsHost) summary += "\n\nХост може почати гру знову";
+                    _thanksSummary.text = summary;
                 }
                 if (_againButton != null) SetActive(_againButton.gameObject, _director.IsHost);
                 // Курсор потрібен для кнопок — тримаємо розблокованим, поки екран показано (будь-хто міг заблокувати знову).
@@ -137,6 +146,84 @@ namespace FireDemo.Mission
             }
             _strikeRed.color = new Color(0.9f, 0.04f, 0.02f, alpha);
             if (_strikeRed.enabled != alpha > 0.001f) _strikeRed.enabled = alpha > 0.001f;
+        }
+
+        // Плашка «Збережено» в правому нижньому куті: темна підкладка, ромбик-«диск», що крутиться, і підпис.
+        // Створюється сама (без префаба), як і червоний спалах.
+        RectTransform _saveToast;
+        CanvasGroup _saveGroup;
+        RectTransform _saveIcon;
+        Text _saveLabel;
+        int _saveLabelFloor = int.MinValue;
+
+        void UpdateSaveToast(bool visible)
+        {
+            var config = _director != null ? _director.Config : null;
+            float alpha = visible && config != null ? MissionRules.SaveToastAlpha(_director.SaveAge, config.SaveToastSeconds) : 0f;
+            if (_saveToast == null)
+            {
+                if (alpha <= 0f || !CreateSaveToast()) return;
+            }
+            _saveGroup.alpha = alpha;
+            bool on = alpha > 0.001f;
+            if (_saveToast.gameObject.activeSelf != on) _saveToast.gameObject.SetActive(on);
+            if (!on) return;
+            int floor = _director.SavedFloor;
+            if (floor != _saveLabelFloor)
+            {
+                _saveLabelFloor = floor;
+                _saveLabel.text = MissionRules.SaveLabel(floor, _director.RoofFloor);
+            }
+            // «Диск» крутиться, поки плашку видно; з'являючись — трохи виїжджає справа.
+            _saveIcon.localRotation = Quaternion.Euler(0f, 0f, -Time.unscaledTime * 240f);
+            _saveToast.anchoredPosition = new Vector2(-24f + 40f * (1f - Mathf.Clamp01(alpha * 2f)), 24f);
+        }
+
+        bool CreateSaveToast()
+        {
+            var canvas = GetComponentInParent<Canvas>();
+            if (canvas == null) return false;
+            var font = _timer != null && _timer.font != null ? _timer.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+            var root = new GameObject("SaveToast", typeof(RectTransform), typeof(CanvasGroup), typeof(Image));
+            _saveToast = (RectTransform)root.transform;
+            _saveToast.SetParent(canvas.transform, false);
+            _saveToast.anchorMin = _saveToast.anchorMax = _saveToast.pivot = new Vector2(1f, 0f);
+            _saveToast.sizeDelta = new Vector2(300f, 52f);
+            _saveToast.SetAsLastSibling();
+            _saveGroup = root.GetComponent<CanvasGroup>();
+            _saveGroup.blocksRaycasts = false;
+            _saveGroup.interactable = false;
+            var bg = root.GetComponent<Image>();
+            bg.color = new Color(0.05f, 0.05f, 0.06f, 0.72f);
+            bg.raycastTarget = false;
+
+            var icon = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+            _saveIcon = (RectTransform)icon.transform;
+            _saveIcon.SetParent(_saveToast, false);
+            _saveIcon.anchorMin = _saveIcon.anchorMax = new Vector2(0f, 0.5f);
+            _saveIcon.anchoredPosition = new Vector2(28f, 0f);
+            _saveIcon.sizeDelta = new Vector2(20f, 20f);
+            var iconImage = icon.GetComponent<Image>();
+            iconImage.color = new Color(1f, 0.72f, 0.2f, 1f);
+            iconImage.raycastTarget = false;
+
+            var label = new GameObject("Label", typeof(RectTransform), typeof(Text));
+            var lt = (RectTransform)label.transform;
+            lt.SetParent(_saveToast, false);
+            lt.anchorMin = Vector2.zero;
+            lt.anchorMax = Vector2.one;
+            lt.offsetMin = new Vector2(52f, 0f);
+            lt.offsetMax = new Vector2(-12f, 0f);
+            _saveLabel = label.GetComponent<Text>();
+            _saveLabel.font = font;
+            _saveLabel.fontSize = 22;
+            _saveLabel.fontStyle = FontStyle.Bold;
+            _saveLabel.alignment = TextAnchor.MiddleLeft;
+            _saveLabel.color = Color.white;
+            _saveLabel.raycastTarget = false;
+            _saveLabelFloor = int.MinValue;
+            return true;
         }
 
         void UpdateGameOver(GameOverPhase phase, float progress)
@@ -200,6 +287,11 @@ namespace FireDemo.Mission
                 int frames = Mathf.FloorToInt(Time.time * 25f) % 25;
                 _rewindTimecode.text = $"<< ПЕРЕМОТКА   00:{Mathf.FloorToInt(t):00}:{frames:00}";
             }
+        }
+
+        void OnDisable()
+        {
+            if (_context != null) _context.ModalScreenOpen = false;
         }
 
         static void SetActive(GameObject go, bool active)

@@ -50,6 +50,21 @@ namespace FireDemo.Building
         [Min(1f)] public float BeamHoldReach = 3.2f;
         [Tooltip("На скільки балка піднімається, коли її тримають, м.")]
         [Min(0f)] public float BeamLift = 0.25f;
+        [Tooltip("Запас заглушки завалу за крайніми цілими дошками вздовж коридору, м (заглушка стискається до них).")]
+        [Min(0f)] public float BlockerPadding = 0.05f;
+        [Tooltip("Обвал і тоді, коли гравець став на дошки в стелі згори (з поверху вище): по них не пройти, м над дошками.")]
+        [Min(0.5f)] public float CeilingStandHeight = 2f;
+
+        [Header("Яма під дошки")]
+        [Tooltip("Ноги нижче верху слота на стільки (м) — гравець «стоїть у ямі» (на балці, уламках), а не на підлозі.")]
+        [Min(0.05f)] public float HoleFloorTolerance = 0.2f;
+        [Tooltip("Глибина зони ями під верхом слота, м: нижче — вже падіння на поверх нижче.")]
+        [Min(0.3f)] public float HoleDepth = 1.2f;
+        [Tooltip("Скільки можна «стояти в ямі», перш ніж зірватися вниз, с (падіння крізь неї коротше).")]
+        [Min(0.05f)] public float HoleLingerSeconds = 0.4f;
+        [Tooltip("Поштовх униз і вбік, коли гравець зривається в яму, Н·с.")]
+        [Min(0f)] public float HoleFallImpulse = 4f;
+        [Min(0f)] public float HoleFallSeconds = 1.2f;
 
         [Header("Дошки")]
         [Tooltip("Ударів сокирою на замкнені двері.")]

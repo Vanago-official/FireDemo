@@ -14,6 +14,11 @@ namespace FireDemo.Mission
     /// Не встигли — ракета влучає в поверх з гравцем, GAME OVER, перемотка плівки й повтор відрізка з чекпойнта.
     /// Сервер змінює стан (NetworkVariable), кожна машина сама рахує вигляд: музику, таймер, камеру поразки, екрани.
     /// Раунд за таймером не закінчується — лише фіналом (або поразкою від Health, коли всі лежать).
+    /// Чекпойнт відрізка — остання безпечна точка кожного гравця (на ногах, на землі, у будинку, нижче знесеного),
+    /// тож перемотка ніколи не ставить гравця в повітря чи на знесений поверх. Гравець, що випав з будинку раніше
+    /// часу, відрізок не зараховує — його повертають на чекпойнт. За раз зараховується лише один відрізок.
+    /// Збереження: на кожному новому поверсі (етап поверхів) і на кожному відрізку спуску. Усі лягли — встають на
+    /// останньому збереженні (світ не відкочується). Плашку «Збережено» кожна машина показує сама з <c>_savedAt</c>.
     /// </summary>
     [DefaultExecutionOrder(220)]
     public sealed class MissionDirector : NetworkBehaviour, IMissionState, ICinematicState
@@ -51,12 +56,20 @@ namespace FireDemo.Mission
         // Поразка через те, що всі лежать (не ракета): без удару ракети й перемотки.
         readonly NetworkVariable<bool> _knockout = new();
         readonly NetworkVariable<double> _endingTime = new(-1);
+        // Останнє збереження: поверх і серверний час (для плашки «Збережено»).
+        readonly NetworkVariable<sbyte> _savedFloor = new(-1);
+        readonly NetworkVariable<double> _savedAt = new(-1);
 
         // ---------- Сервер ----------
         double _roundStart = -1, _impactTime = -1;
         readonly List<MissionCat> _cats = new();
         readonly Dictionary<ulong, int> _enteredMask = new();
-        readonly Dictionary<ulong, (Vector3 position, float yaw)> _checkpoint = new();
+        readonly Dictionary<ulong, CheckpointSpot> _checkpoint = new();
+        readonly Dictionary<ulong, CheckpointSpot> _checkpointScratch = new();
+        // [Server] Остання безпечна точка кожного гравця — з неї береться чекпойнт відрізка.
+        readonly Dictionary<ulong, CheckpointSpot> _safeSpots = new();
+        // [Server] Коли гравця востаннє повертали на чекпойнт (щоб не слати повернення щокадру, поки він летить).
+        readonly Dictionary<ulong, double> _returnedAt = new();
         readonly List<ulong> _catHolders = new();
         readonly List<(double time, MissionLine line)> _voiceQueue = new();
         int _pendingRemoveFloor = -1;
@@ -67,6 +80,9 @@ namespace FireDemo.Mission
         double _pendingRemoveTime;
         // Поразка без чекпойнта (усі лягли до спуску з котом): після екрана — рестарт раунду, а не перемотка.
         bool _restartAfterGameOver;
+        // [Server] Найвищий поверх, збережений на етапі поверхів, і куди повернутися після поразки.
+        int _floorsSaved = -1;
+        MissionStage _resumeStage = MissionStage.Escape;
 
         // ---------- Кожна машина ----------
         GameOverPhase _localPhase = GameOverPhase.None;
@@ -128,6 +144,12 @@ namespace FireDemo.Mission
 
         /// <summary>Коли показати «Дякую за гру» (від початку фіналу), с.</summary>
         public float ThanksAt => (_cutscenes != null ? _cutscenes.DurationOf(_endingCutscene) : 0f) + (_config != null ? _config.ThanksDelay : 1f);
+
+        /// <summary>Поверх останнього збереження (−1 — ще не було).</summary>
+        public int SavedFloor => _savedFloor.Value;
+
+        /// <summary>Скільки секунд тому гру збережено (−1 — не було).</summary>
+        public double SaveAge => _savedAt.Value >= 0 ? Now - _savedAt.Value : -1;
 
         /// <summary>Поразка, бо всі гравці лежать (а не ракета): лише екран GAME OVER.</summary>
         public bool IsKnockout => _stage.Value == MissionStage.GameOver && _knockout.Value;
@@ -213,11 +235,17 @@ namespace FireDemo.Mission
             _impactTime = -1;
             _enteredMask.Clear();
             _checkpoint.Clear();
+            _safeSpots.Clear();
+            _returnedAt.Clear();
             _catHolders.Clear();
             _voiceQueue.Clear();
             _pendingRemoveFloor = -1;
             _hasRemovedRegion = false;
             _restartAfterGameOver = false;
+            _floorsSaved = -1;
+            _resumeStage = MissionStage.Escape;
+            _savedFloor.Value = -1;
+            _savedAt.Value = -1;
             _maxFloor.Value = 0;
             _rescued.Value = 0;
             _powerCut.Value = false;
@@ -266,6 +294,7 @@ namespace FireDemo.Mission
             if (_context == null || _context.GameState == null || _context.GameState.State != GameState.Playing) return;
             double now = Now;
             TrackFloors();
+            if (_stage.Value == MissionStage.Floors || _stage.Value == MissionStage.Escape) TrackSafeSpots();
             DispatchVoices(now);
             if (_pendingRemoveFloor >= 0 && now >= _pendingRemoveTime)
             {
@@ -292,6 +321,7 @@ namespace FireDemo.Mission
                     break;
 
                 case MissionStage.Floors:
+                    TrySaveFloor(now);
                     foreach (var cat in _cats)
                     {
                         if (cat != null && cat.Item.IsHeld)
@@ -330,6 +360,29 @@ namespace FireDemo.Mission
             }
         }
 
+        /// <summary>[Server] Запам'ятати безпечну точку кожного гравця, що стоїть на ногах на землі в цілому будинку.</summary>
+        void TrackSafeSpots()
+        {
+            int lowestDestroyed = MissionRules.LowestDestroyed(_destroyedMask.Value, RoofFloor);
+            foreach (var client in NetworkManager.ConnectedClientsList)
+            {
+                var player = client.PlayerObject;
+                if (player == null) continue;
+                if (!player.TryGetComponent<PlayerHealth>(out var health) || health.Condition != PlayerCondition.Normal) continue;
+                var t = player.transform;
+                int floor = FloorOf(t.position);
+                if (!MissionRules.IsSafeFloor(floor, lowestDestroyed) || !IsGrounded(t)) continue;
+                _safeSpots[client.ClientId] = new CheckpointSpot(t.position + Vector3.up * 0.1f, t.eulerAngles.y, floor);
+            }
+        }
+
+        bool IsGrounded(Transform player)
+        {
+            float probe = _config.CheckpointGroundProbe;
+            return PhysicsQueries.RaycastIgnoring(player, player.position + Vector3.up * 0.3f, Vector3.down, 0.3f + probe, out var hit)
+                && hit.normal.y > 0.6f;
+        }
+
         int FloorOf(Vector3 position) =>
             MissionRules.FloorAt(position, _footprint, _config.FloorHeight, RoofFloor, _config.FloorMargin);
 
@@ -337,7 +390,7 @@ namespace FireDemo.Mission
         {
             _stage.Value = MissionStage.Escape;
             _segment.Value = 0;
-            RecordCheckpoint();
+            RecordEscapeCheckpoint(0, now);
             _deadline.Value = now + _config.FirstSegmentLead + MissionRules.SegmentTime(_config.SegmentTimes, 0);
             Say(MissionLine.CatFound, now);
             // Про ракети оператор каже один раз — на кожному поверсі вже не повторює.
@@ -353,22 +406,30 @@ namespace FireDemo.Mission
                 if (CatsAtAmbulance()) StartEnding(now);
                 return;
             }
-            int highest = HighestFloor(out bool anyAlive);
-            if (!anyAlive) return;
+            // Ракета за попередній відрізок ще летить — наступний рахуємо після влучання (не більше відрізка за раз).
+            if (_pendingRemoveFloor >= 0) return;
             int target = MissionRules.TargetFloor(_segment.Value, RoofFloor);
+            ReturnEarlyLeavers(now, target);
+            int highest = HighestFloor(target, out bool anyAlive);
+            if (!anyAlive) return;
             switch (MissionRules.Evaluate(highest, target, now, _deadline.Value))
             {
                 case SegmentResult.Reached:
                     SegmentReached(now, target);
                     break;
                 case SegmentResult.Failed:
+                    _resumeStage = MissionStage.Escape;
+                    _restartAfterGameOver = false;
                     StartGameOver(now, Mathf.Clamp(highest, 1, RoofFloor), knockout: false);
                     break;
             }
         }
 
-        /// <summary>[Server] Найвищий поверх серед гравців, що стоять на ногах, і котів.</summary>
-        int HighestFloor(out bool anyAlive)
+        /// <summary>
+        /// [Server] Найвищий поверх серед гравців, що стоять на ногах, і котів. Гравці, що випали з будинку раніше
+        /// часу, не рахуються (їх повертають на чекпойнт): інакше «вулиця» зараховувала б усі відрізки разом.
+        /// </summary>
+        int HighestFloor(int target, out bool anyAlive)
         {
             int highest = 0;
             anyAlive = false;
@@ -377,14 +438,32 @@ namespace FireDemo.Mission
                 var player = client.PlayerObject;
                 if (player == null) continue;
                 if (player.TryGetComponent<PlayerHealth>(out var health) && health.IsDown) continue;
+                int floor = FloorOf(player.transform.position);
+                if (MissionRules.LeftBuildingEarly(floor, target)) continue;
                 anyAlive = true;
-                highest = Mathf.Max(highest, FloorOf(player.transform.position));
+                highest = Mathf.Max(highest, floor);
             }
             foreach (var cat in _cats)
             {
                 if (cat != null) highest = Mathf.Max(highest, FloorOf(cat.transform.position));
             }
             return highest;
+        }
+
+        /// <summary>[Server] Хто на ногах опинився поза будинком раніше часу — назад на свій чекпойнт.</summary>
+        void ReturnEarlyLeavers(double now, int target)
+        {
+            foreach (var client in NetworkManager.ConnectedClientsList)
+            {
+                var player = client.PlayerObject;
+                if (player == null || !player.TryGetComponent<PlayerHealth>(out var health) || health.IsDown) continue;
+                if (!MissionRules.LeftBuildingEarly(FloorOf(player.transform.position), target)) continue;
+                if (_returnedAt.TryGetValue(client.ClientId, out double at) && now - at < _config.ReturnCooldown) continue;
+                if (!_checkpoint.TryGetValue(client.ClientId, out var cp)) continue;
+                _returnedAt[client.ClientId] = now;
+                health.ReviveAt(cp.Position, cp.Yaw);
+                Debug.Log($"[Mission] Player {client.ClientId} left the building early — back to checkpoint (floor {cp.Floor})");
+            }
         }
 
         void SegmentReached(double now, int target)
@@ -400,7 +479,7 @@ namespace FireDemo.Mission
             _segment.Value = (sbyte)next;
             if (next < MissionRules.SegmentCount(RoofFloor))
             {
-                RecordCheckpoint();
+                RecordEscapeCheckpoint(next, now);
                 _deadline.Value = now + MissionRules.SegmentTime(_config.SegmentTimes, next);
             }
             else
@@ -425,7 +504,9 @@ namespace FireDemo.Mission
                 case MissionStage.Ending:
                     return true;
             }
-            _restartAfterGameOver = _stage.Value != MissionStage.Escape || _checkpoint.Count == 0;
+            bool resumable = _stage.Value == MissionStage.Escape || _stage.Value == MissionStage.Floors;
+            _restartAfterGameOver = !resumable || _checkpoint.Count == 0;
+            _resumeStage = _stage.Value;
             StartGameOver(Now, -1, knockout: true);
             return true;
         }
@@ -452,7 +533,18 @@ namespace FireDemo.Mission
             {
                 var player = client.PlayerObject;
                 if (player == null || !_checkpoint.TryGetValue(client.ClientId, out var cp)) continue;
-                if (player.TryGetComponent<PlayerHealth>(out var health)) health.ReviveAt(cp.position, cp.yaw);
+                if (player.TryGetComponent<PlayerHealth>(out var health)) health.ReviveAt(cp.Position, cp.Yaw);
+            }
+            _returnedAt.Clear();
+            _failTime.Value = -1;
+            _failFloor.Value = -1;
+            _knockout.Value = false;
+            if (_resumeStage == MissionStage.Floors)
+            {
+                _stage.Value = MissionStage.Floors;
+                _deadline.Value = double.PositiveInfinity;
+                Debug.Log($"[Mission] Back to save on floor {_floorsSaved}");
+                return;
             }
             for (int i = 0; i < _cats.Count && i < _catHolders.Count; i++)
             {
@@ -461,23 +553,81 @@ namespace FireDemo.Mission
                 if (client.PlayerObject != null && client.PlayerObject.TryGetComponent<PlayerInteractor>(out var interactor))
                     interactor.ServerGiveToHands(cat.Item);
             }
-            _failTime.Value = -1;
-            _failFloor.Value = -1;
-            _knockout.Value = false;
             _stage.Value = MissionStage.Escape;
             _deadline.Value = now + MissionRules.SegmentTime(_config.SegmentTimes, Mathf.Max(0, _segment.Value));
             Debug.Log($"[Mission] Rewind — retry segment {_segment.Value}");
         }
 
-        void RecordCheckpoint()
+        /// <summary>[Server] Збереження на новому поверсі (етап поверхів): щойно хтось стоїть на ньому на ногах.</summary>
+        void TrySaveFloor(double now)
         {
-            _checkpoint.Clear();
+            int floor = _maxFloor.Value;
+            if (!MissionRules.ShouldSaveFloor(floor, _floorsSaved)) return;
+            bool anyOnFloor = false;
+            foreach (var spot in _safeSpots.Values)
+                anyOnFloor |= spot.Floor >= floor;
+            if (!anyOnFloor) return;
+            _floorsSaved = floor;
+            RecordCheckpoint(floor, RoofFloor);
+            _catHolders.Clear();
+            MarkSaved(floor, now);
+        }
+
+        /// <summary>[Server] Збереження відрізка спуску: не вище його старту, коти — тим, хто їх несе.</summary>
+        void RecordEscapeCheckpoint(int segment, double now)
+        {
+            int from = MissionRules.FromFloor(segment, RoofFloor);
+            RecordCheckpoint(1, from);
+            RecordCatHolders();
+            MarkSaved(from, now);
+        }
+
+        void MarkSaved(int floor, double now)
+        {
+            _savedFloor.Value = (sbyte)floor;
+            _savedAt.Value = now;
+            Debug.Log($"[Mission] Saved on floor {floor}");
+        }
+
+        /// <summary>
+        /// [Server] Чекпойнт: для кожного гравця — його безпечна точка на поверхах [<paramref name="minFloor"/>,
+        /// <paramref name="maxFloor"/>]; інакше попередній чекпойнт (якщо ще годиться); інакше поруч із товаришем.
+        /// Позицію гравця «як є» (лежить, падає, на знесеному поверсі) не беремо — звідти перемотка вбивала знову.
+        /// </summary>
+        void RecordCheckpoint(int minFloor, int maxFloor)
+        {
+            _checkpointScratch.Clear();
             foreach (var client in NetworkManager.ConnectedClientsList)
             {
-                var player = client.PlayerObject;
-                if (player == null) continue;
-                _checkpoint[client.ClientId] = (player.transform.position + Vector3.up * 0.1f, player.transform.eulerAngles.y);
+                ulong id = client.ClientId;
+                if (_safeSpots.TryGetValue(id, out var spot) && MissionRules.InFloors(spot.Floor, minFloor, maxFloor))
+                    _checkpointScratch[id] = spot;
+                else if (_checkpoint.TryGetValue(id, out var old) && MissionRules.InFloors(old.Floor, minFloor, maxFloor))
+                    _checkpointScratch[id] = old;
             }
+            foreach (var client in NetworkManager.ConnectedClientsList)
+            {
+                ulong id = client.ClientId;
+                if (_checkpointScratch.ContainsKey(id)) continue;
+                if (TryAnySpot(out var mate))
+                {
+                    // Трохи позаду товариша, щоб не з'явитися в ньому.
+                    var back = Quaternion.Euler(0f, mate.Yaw, 0f) * Vector3.back * 0.8f;
+                    _checkpointScratch[id] = new CheckpointSpot(mate.Position + back, mate.Yaw, mate.Floor);
+                }
+                else if (client.PlayerObject != null)
+                {
+                    var t = client.PlayerObject.transform;
+                    _checkpointScratch[id] = new CheckpointSpot(t.position + Vector3.up * 0.1f, t.eulerAngles.y, FloorOf(t.position));
+                    Debug.LogWarning($"[Mission] No safe checkpoint for player {id}, using current position");
+                }
+            }
+            _checkpoint.Clear();
+            foreach (var pair in _checkpointScratch) _checkpoint[pair.Key] = pair.Value;
+        }
+
+        void RecordCatHolders()
+        {
             _catHolders.Clear();
             foreach (var cat in _cats)
             {
@@ -489,6 +639,17 @@ namespace FireDemo.Mission
                 }
                 _catHolders.Add(holder);
             }
+        }
+
+        bool TryAnySpot(out CheckpointSpot spot)
+        {
+            foreach (var pair in _checkpointScratch)
+            {
+                spot = pair.Value;
+                return true;
+            }
+            spot = default;
+            return false;
         }
 
         ulong NearestClient(Vector3 position)
@@ -590,13 +751,14 @@ namespace FireDemo.Mission
             _context?.Subtitles?.Show(voice.Speaker, voice.Text, voice.Seconds);
         }
 
-        /// <summary>Хост з екрана «Дякую за гру» починає заново: результати → лобі.</summary>
+        /// <summary>Хост з екрана «Дякую за гру» починає заново: одразу новий раунд (без зупинки в лобі).</summary>
         [Rpc(SendTo.Server)]
         public void RequestRestartRpc(RpcParams rpcParams = default)
         {
             if (rpcParams.Receive.SenderClientId != NetworkManager.ServerClientId) return;
             if (_stage.Value != MissionStage.Ending || _context == null || _context.GameState == null) return;
-            _context.GameState.EndRound(RoundOutcome.Victory);
+            Debug.Log("[Mission] Host restarts from the ending screen");
+            _context.GameState.RestartRound();
         }
 
         // =============================== Кожна машина ===============================

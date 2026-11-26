@@ -13,6 +13,8 @@ namespace FireDemo.Building
     /// (рубати сокирою по одній); поки ціла хоч одна — прохід закритий колайдером-заглушкою.
     /// Кооп: над завалом просіла <see cref="SaggingBeam"/> — дошки рубаються, лише поки хтось її тримає.
     /// Стан — час обвалу (серверний); падіння уламків кожна машина анімує сама (<see cref="RubbleBoard"/>).
+    /// Заглушка стискається до цілих дошок, щоб до кожної можна було підійти впритул. Хто став на дошки в стелі
+    /// згори (з ями поверхом вище) — теж обвалює стелю: інакше по них ходили б через яму.
     /// </summary>
     public sealed class CeilingCollapse : NetworkBehaviour
     {
@@ -41,6 +43,26 @@ namespace FireDemo.Building
         bool _knocked;
         bool _landed;
         float _nextDeniedHint;
+        // Заглушка: початкові розміри й скільки цілих дошок було при останньому припасуванні.
+        BoxCollider _blockerBox;
+        Vector3 _blockerCenter, _blockerSize;
+        int _blockerFitFor = -1;
+        readonly List<float> _intactSpan = new();
+        RubbleBoard[] _rubble = new RubbleBoard[0];
+
+        void Awake()
+        {
+            _blockerBox = _blocker as BoxCollider;
+            if (_blockerBox != null)
+            {
+                _blockerCenter = _blockerBox.center;
+                _blockerSize = _blockerBox.size;
+            }
+            var rubble = new List<RubbleBoard>();
+            foreach (var b in _boards)
+                if (b != null && b.TryGetComponent<RubbleBoard>(out var r)) rubble.Add(r);
+            _rubble = rubble.ToArray();
+        }
 
         public bool Collapsed => _collapsedAt.Value >= 0.0;
         public float FallSeconds => _config != null ? _config.CollapseFallSeconds : 1.1f;
@@ -67,6 +89,20 @@ namespace FireDemo.Building
         {
             _collapsedAt.Value = -1.0;
             _knocked = false;
+        }
+
+        /// <summary>[Server] Гравець стоїть на дошках у стелі (згори, з ями поверхом вище).</summary>
+        bool StandsOnCeiling(Vector3 feet)
+        {
+            float height = _config != null ? _config.CeilingStandHeight : 2f;
+            foreach (var r in _rubble)
+            {
+                if (r == null) continue;
+                var b = r.CeilingBounds;
+                if (feet.x < b.min.x || feet.x > b.max.x || feet.z < b.min.z || feet.z > b.max.z) continue;
+                if (feet.y >= b.min.y - 0.1f && feet.y <= b.max.y + height) return true;
+            }
+            return false;
         }
 
         void HandleCollapsedChanged(double previous, double current)
@@ -116,15 +152,46 @@ namespace FireDemo.Building
         void UpdateBlocker()
         {
             if (_blocker == null) return;
-            bool block = Collapsed && SinceCollapse >= FallSeconds * 0.8f && AnyIntact();
+            int intact = IntactCount();
+            bool block = Collapsed && SinceCollapse >= FallSeconds * 0.8f && intact > 0;
+            if (block && intact != _blockerFitFor) FitBlocker(intact);
             if (_blocker.enabled != block) _blocker.enabled = block;
         }
 
-        bool AnyIntact()
+        int IntactCount()
         {
+            int count = 0;
             foreach (var b in _boards)
-                if (b != null && !b.IsBroken) return true;
-            return false;
+                if (b != null && !b.IsBroken) count++;
+            return count;
+        }
+
+        /// <summary>
+        /// Заглушка — лише вздовж цілих дошок (локальна z заглушки — вісь коридору): зрубав ближні — можна підійти
+        /// до наступних. Раніше вона займала всю купу до кінця, і дальні дошки були поза досяжністю сокири.
+        /// </summary>
+        void FitBlocker(int intact)
+        {
+            _blockerFitFor = intact;
+            if (_blockerBox == null) return;
+            _intactSpan.Clear();
+            float halfDepth = 0.14f;
+            foreach (var r in _rubble)
+            {
+                if (r == null || !r.TryGetComponent<Breakable>(out var b) || b.IsBroken) continue;
+                _intactSpan.Add(_blockerBox.transform.InverseTransformPoint(r.RestPosition).z);
+                halfDepth = r.HalfDepth;
+            }
+            float limitMin = _blockerCenter.z - _blockerSize.z * 0.5f, limitMax = _blockerCenter.z + _blockerSize.z * 0.5f;
+            float padding = _config != null ? _config.BlockerPadding : 0.05f;
+            if (!BuildingRules.FitSpan(_intactSpan, halfDepth, padding, limitMin, limitMax, out float min, out float max))
+            {
+                _blockerBox.center = _blockerCenter;
+                _blockerBox.size = _blockerSize;
+                return;
+            }
+            _blockerBox.center = new Vector3(_blockerCenter.x, _blockerCenter.y, (min + max) * 0.5f);
+            _blockerBox.size = new Vector3(_blockerSize.x, _blockerSize.y, Mathf.Max(0.05f, max - min));
         }
 
         // [Server]
@@ -134,7 +201,8 @@ namespace FireDemo.Building
             BuildingNet.Players(NetworkManager, _players);
             foreach (var p in _players)
             {
-                if (!BuildingRules.InBox(_triggerMin.position, _triggerMax.position, p.transform.position + Vector3.up * 0.5f)) continue;
+                bool inCorridor = BuildingRules.InBox(_triggerMin.position, _triggerMax.position, p.transform.position + Vector3.up * 0.5f);
+                if (!inCorridor && !StandsOnCeiling(p.transform.position)) continue;
                 Collapse(p.OwnerClientId);
                 return;
             }

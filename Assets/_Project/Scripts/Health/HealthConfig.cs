@@ -27,6 +27,8 @@ namespace FireDemo.Health
         [Min(1f)] public float FallMaxReportedSpeed = 40f;
         [Tooltip("Не частіше одного удару за стільки секунд (тіло підстрибує).")]
         [Min(0f)] public float FallCooldown = 0.4f;
+        [Tooltip("Удари, між якими менше цього, — одне падіння: шкода за найсильнішим ударом, а не сумою, с.")]
+        [Min(0f)] public float FallComboWindow = 1.5f;
 
         [Header("Захист костюма від вогню (шкала 0..1)")]
         [Tooltip("Наскільки за секунду падає захист, коли поруч вогонь (1 / 0.2 = 5 с у вогні).")]

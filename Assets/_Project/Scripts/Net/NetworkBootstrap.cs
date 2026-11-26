@@ -2,6 +2,7 @@ using FireDemo.Core;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace FireDemo.Net
 {
@@ -9,6 +10,8 @@ namespace FireDemo.Net
     /// Запуск LAN-сесії: Host / Join за IP / Leave. Налаштовує транспорт і
     /// перевіряє підключення (ліміт гравців, точка спавну) на сервері.
     /// Лежить на одному GameObject з <see cref="NetworkManager"/>.
+    /// Сесія скінчилась (вихід у меню, хост пропав) — сцена перезавантажується: світ після гри
+    /// (знесені поверхи, калюжі, уламки) не повертається сам, а нова гра в ньому багувала б.
     /// </summary>
     [RequireComponent(typeof(NetworkManager), typeof(UnityTransport))]
     public sealed class NetworkBootstrap : MonoBehaviour
@@ -18,6 +21,10 @@ namespace FireDemo.Net
 
         NetworkManager _networkManager;
         UnityTransport _transport;
+        bool _wasListening;
+
+        // Статус переживає перезавантаження сцени (напр. «Disconnected: Server is full»).
+        static string s_statusAfterReload;
 
         public LanConfig Config => _config;
 
@@ -36,6 +43,33 @@ namespace FireDemo.Net
             _transport = GetComponent<UnityTransport>();
             _networkManager.NetworkConfig.ConnectionApproval = true;
             _networkManager.ConnectionApprovalCallback = ApproveConnection;
+            if (s_statusAfterReload != null)
+            {
+                Status = s_statusAfterReload;
+                s_statusAfterReload = null;
+            }
+        }
+
+        void Update()
+        {
+            if (_networkManager.IsListening)
+            {
+                _wasListening = true;
+                return;
+            }
+            if (!_wasListening || _networkManager.ShutdownInProgress) return;
+            _wasListening = false;
+            ReloadWorld();
+        }
+
+        /// <summary>Чиста сцена після сесії. NetworkManager живе в DontDestroyOnLoad — знищуємо, щоб не стало двох.</summary>
+        void ReloadWorld()
+        {
+            Debug.Log("[Net] Session ended — reloading scene");
+            s_statusAfterReload = Status;
+            string scene = SceneManager.GetActiveScene().name;
+            Destroy(gameObject);
+            SceneManager.LoadScene(scene);
         }
 
         void OnEnable()

@@ -78,7 +78,9 @@ namespace FireDemo.UI
         void Update()
         {
             bool running = _bootstrap.IsRunning;
-            bool paused = running && !CursorLock.IsLocked;
+            // Вільний курсор на фінальному екрані — не пауза: інакше панель паузи лягає поверх його кнопок.
+            bool modal = _context != null && _context.ModalScreenOpen;
+            bool paused = running && !CursorLock.IsLocked && !modal;
 
             // Повернулися в гру (Esc у паузі) — сторінка налаштувань паузи закривається.
             if (running && !paused && _settingsFromPause) CloseSettings();

@@ -48,6 +48,21 @@ namespace FireDemo.Mission
         }
     }
 
+    /// <summary>Точка чекпойнта гравця: де стоїть, куди дивиться, на якому поверсі.</summary>
+    public readonly struct CheckpointSpot
+    {
+        public readonly Vector3 Position;
+        public readonly float Yaw;
+        public readonly int Floor;
+
+        public CheckpointSpot(Vector3 position, float yaw, int floor)
+        {
+            Position = position;
+            Yaw = yaw;
+            Floor = floor;
+        }
+    }
+
     /// <summary>Чиста логіка місії: поверх за висотою, відрізки спуску, фази поразки, тексти цілей.</summary>
     public static class MissionRules
     {
@@ -101,6 +116,63 @@ namespace FireDemo.Mission
         {
             if (highestFloor <= targetFloor) return SegmentResult.Reached;
             return now >= deadline ? SegmentResult.Failed : SegmentResult.Pending;
+        }
+
+        /// <summary>
+        /// Гравець опинився поза будинком (випав, вистрибнув), хоча відрізок ще веде на поверх вище вулиці.
+        /// Такий гравець не зараховує відрізок — його повертають на чекпойнт.
+        /// </summary>
+        public static bool LeftBuildingEarly(int floor, int targetFloor) => floor == 0 && targetFloor > 0;
+
+        /// <summary>Найнижчий поверх, позначений у масці знесених (−1 — нічого не знесено).</summary>
+        public static int LowestDestroyed(int destroyedMask, int roofFloor)
+        {
+            if (destroyedMask == 0) return -1;
+            for (int floor = 0; floor <= roofFloor; floor++)
+            {
+                if ((destroyedMask & (1 << floor)) != 0) return floor;
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// Чи можна запам'ятати тут безпечну точку: усередині будинку і нижче знесеного
+        /// (враховуючи поверх, у який ракета ще летить).
+        /// </summary>
+        public static bool IsSafeFloor(int floor, int lowestDestroyed) =>
+            floor >= 1 && (lowestDestroyed < 0 || floor < lowestDestroyed);
+
+        /// <summary>
+        /// Чи годиться точка на поверсі <paramref name="floor"/> як чекпойнт відрізка, що починається з
+        /// <paramref name="fromFloor"/>: у будинку й не вище старту (вищі поверхи вже знесені або знесе ракета).
+        /// </summary>
+        public static bool IsCheckpointFloor(int floor, int fromFloor) => InFloors(floor, 1, fromFloor);
+
+        /// <summary>Поверх у межах [<paramref name="min"/>, <paramref name="max"/>] і всередині будинку.</summary>
+        public static bool InFloors(int floor, int min, int max) => floor >= 1 && floor >= min && floor <= max;
+
+        /// <summary>
+        /// Чи зберігати гру на поверсі <paramref name="maxFloor"/> (найвищому досягнутому): новий поверх будинку,
+        /// вищий за останній збережений.
+        /// </summary>
+        public static bool ShouldSaveFloor(int maxFloor, int savedFloor) => maxFloor >= 1 && maxFloor > savedFloor;
+
+        /// <summary>Підпис плашки збереження.</summary>
+        public static string SaveLabel(int floor, int roofFloor) =>
+            floor >= roofFloor ? "Збережено · дах" : $"Збережено · {Mathf.Max(1, floor)} поверх";
+
+        /// <summary>
+        /// Прозорість плашки збереження за віком <paramref name="age"/> с при тривалості <paramref name="duration"/>:
+        /// швидка поява, тримається, плавно згасає. 0 — не показувати.
+        /// </summary>
+        public static float SaveToastAlpha(double age, float duration)
+        {
+            if (age < 0 || age >= duration || duration <= 0f) return 0f;
+            float fadeIn = Mathf.Min(0.25f, duration * 0.2f), fadeOut = Mathf.Min(0.6f, duration * 0.3f);
+            float t = (float)age;
+            if (t < fadeIn) return t / fadeIn;
+            if (t > duration - fadeOut) return (duration - t) / fadeOut;
+            return 1f;
         }
 
         // ---------- Поразка ----------

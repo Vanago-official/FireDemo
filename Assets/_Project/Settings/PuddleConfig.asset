@@ -27,7 +27,7 @@ MonoBehaviour:
   SlipLift: 2.5
   SlipKnockSeconds: 1.2
   SlipTickInterval: 0.1
-  SlipEntryChance: 0.75
+  SlipEntryChance: 0.1
   SlipEntryMinSpeed: 2
   SlipBoostMultiplier: 2
   SlipBoostAdd: 4

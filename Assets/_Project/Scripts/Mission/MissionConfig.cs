@@ -55,6 +55,12 @@ namespace FireDemo.Mission
         [Tooltip("Поразка, бо всі лежать: екран GAME OVER (без ракети й перемотки), с — потім чекпойнт або рестарт.")]
         [Min(0.5f)] public float KnockoutScreen = 4f;
 
+        [Header("Чекпойнти спуску")]
+        [Tooltip("Безпечна точка гравця — лише коли під ногами є земля не далі за цю відстань, м.")]
+        [Min(0.1f)] public float CheckpointGroundProbe = 0.6f;
+        [Tooltip("Гравця, що випав з будинку раніше часу, повертаємо на чекпойнт не частіше, ніж раз на стільки секунд.")]
+        [Min(0.5f)] public float ReturnCooldown = 2f;
+
         [Header("Фінал")]
         [Tooltip("Кіт вважається у швидкій у цьому радіусі від точки швидкої, м.")]
         [Min(0.5f)] public float AmbulanceRadius = 3f;
@@ -62,6 +68,10 @@ namespace FireDemo.Mission
         [Min(0f)] public float AllClearVoiceDelay = 2.5f;
         [Tooltip("Екран «Дякую за гру» — через стільки секунд після кінця фінальної катсцени.")]
         [Min(0f)] public float ThanksDelay = 1f;
+
+        [Header("Збереження")]
+        [Tooltip("Скільки показувати плашку «Збережено», с (разом із появою й згасанням).")]
+        [Min(0.5f)] public float SaveToastSeconds = 2.5f;
 
         [Header("Кіт")]
         [Tooltip("Як часто нявкає кіт у руках, с (діапазон).")]

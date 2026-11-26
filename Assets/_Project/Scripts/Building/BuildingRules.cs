@@ -15,6 +15,37 @@ namespace FireDemo.Building
         }
 
         /// <summary>
+        /// Чи гравець «стоїть у ямі»: ноги над порожнім слотом (<paramref name="slotLocal"/> — у локальних координатах
+        /// одиничного куба слота) нижче за підлогу на <paramref name="tolerance"/>, але не глибше <paramref name="depth"/>.
+        /// На рівні підлоги (балка коопу, покладена дошка) — ні.
+        /// </summary>
+        public static bool InOpenHole(Vector3 slotLocal, float feetY, float slotTop, float tolerance, float depth) =>
+            Mathf.Abs(slotLocal.x) <= 0.5f && Mathf.Abs(slotLocal.z) <= 0.5f
+            && feetY < slotTop - tolerance && feetY > slotTop - depth;
+
+        /// <summary>
+        /// Відрізок [min, max] уздовж коридору, що накриває цілі дошки (позиції <paramref name="positions"/>
+        /// з половиною товщини <paramref name="halfDepth"/> і запасом), обрізаний до [<paramref name="limitMin"/>,
+        /// <paramref name="limitMax"/>]. false — цілих дошок немає.
+        /// </summary>
+        public static bool FitSpan(System.Collections.Generic.IReadOnlyList<float> positions, float halfDepth, float padding,
+            float limitMin, float limitMax, out float min, out float max)
+        {
+            min = float.MaxValue;
+            max = float.MinValue;
+            for (int i = 0; i < positions.Count; i++)
+            {
+                min = Mathf.Min(min, positions[i] - halfDepth - padding);
+                max = Mathf.Max(max, positions[i] + halfDepth + padding);
+            }
+            if (positions.Count == 0) return false;
+            min = Mathf.Clamp(min, limitMin, limitMax);
+            max = Mathf.Clamp(max, limitMin, limitMax);
+            if (max < min) max = min;
+            return true;
+        }
+
+        /// <summary>
         /// Кооп-варіант поверхів: зі стану місії, якщо він є; інакше — гравців більше одного.
         /// </summary>
         public static bool IsCoop(bool? missionCoop, int connectedPlayers) => missionCoop ?? connectedPlayers > 1;

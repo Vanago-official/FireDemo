@@ -68,6 +68,12 @@ namespace FireDemo.Core
         /// <summary>Субтитри реплік. null — немає.</summary>
         public ISubtitles Subtitles { get; set; }
 
+        /// <summary>
+        /// Відкрито екран поверх гри з власними кнопками (фінал): курсор вільний, але це не пауза —
+        /// меню паузи не показується.
+        /// </summary>
+        public bool ModalScreenOpen { get; set; }
+
         /// <summary>Кілька джерел катсцен як одне.</summary>
         sealed class CinematicSet : ICinematicState
         {
