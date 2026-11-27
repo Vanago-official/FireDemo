@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FireDemo.Core;
 using FireDemo.Avatar;
 using FireDemo.Intro;
 using UnityEditor;
@@ -208,23 +209,44 @@ namespace FireDemo.EditorTools
         {
             var cutscene = new GameObject("Cutscene").transform;
             cutscene.SetParent(group, false);
-            var p = impact != null ? impact.position : new Vector3(FacadeX, 1.8f, 0f);
-            void Shot(int i, Vector3 from, Vector3 to, Vector3 lookAt)
+            ApplyIntroShots(cutscene, impact != null ? impact.position : new Vector3(FacadeX, 1.8f, 0f));
+        }
+
+        /// <summary>
+        /// Кінокадри вступу відносно точки влучання <paramref name="p"/> (фасад, x ≈ 9). Камера лише над дорогою
+        /// (x ≈ −9…7), не в сусідніх будинках.
+        /// </summary>
+        internal static void ApplyIntroShots(Transform cutscene, Vector3 p)
+        {
+            // 0, повтор: «погляд хробака» з тротуару біля фасаду — шахед пікірує згори, погляд іде за ним у вікно;
+            // завалений горизонт вирівнюється, зум відкочується, коли вибух росте.
+            CinematicShotBuilder.Apply(cutscene, 0, new ShotSpec
             {
-                Point($"Shot{i}_From", from);
-                Point($"Shot{i}_To", to);
-                Point($"Shot{i}_LookAt", lookAt);
-            }
-            void Point(string name, Vector3 position)
+                Path = new[] { p + new Vector3(-9f, -1.1f, -14f), p + new Vector3(-8.5f, -1f, -12f), p + new Vector3(-8.8f, -0.6f, -10f) },
+                LookAt = p + new Vector3(-3f, 12f, 0f),
+                LookAtTo = p + new Vector3(0f, 0.8f, 0f),
+                FovFrom = 40f, FovTo = 52f, RollFrom = 7f, RollTo = 0f, Handheld = 0.4f,
+                Ease = CinematicEase.Out, LookEase = CinematicEase.Out,
+            });
+            // 1, загальний план: кран з висоти над вулицею вниз — дим над будинком, під'їжджають машини.
+            CinematicShotBuilder.Apply(cutscene, 1, new ShotSpec
             {
-                var t = new GameObject(name).transform;
-                t.SetParent(cutscene, false);
-                t.position = position;
-            }
-            // Повтор: низько з дороги, вздовж вулиці — видно, як шахед пікірує з-над дахів навпроти у фасад.
-            Shot(0, p + new Vector3(-16f, -0.2f, -27f), p + new Vector3(-15f, 0.2f, -23f), p + new Vector3(-8f, 7.2f, 0f));
-            Shot(1, p + new Vector3(-16f, 9f, -30f), p + new Vector3(-14f, 7f, -24f), p + new Vector3(-4f, 4f, 0f)); // x ≈ −5..−3 — над дорогою, не в сусідніх будинках
-            Shot(2, p + new Vector3(-15f, 0f, 14f), p + new Vector3(-14f, 0.2f, 9f), p + new Vector3(-1f, -0.6f, 0f));
+                Path = new[] { p + new Vector3(-17f, 20f, -38f), p + new Vector3(-18f, 12f, -26f), p + new Vector3(-17f, 5f, -16f) },
+                LookAt = p + new Vector3(-2f, 10f, 0f),
+                LookAtTo = p + new Vector3(-7f, 0.5f, 2f),
+                FovFrom = 55f, FovTo = 48f, RollFrom = -3f, RollTo = 0f,
+            });
+            // 2, пролом зблизька: «з рук» з-за пожежної машини (вона — край кадру ліворуч), люди вибігають з пролому;
+            // ліхтар і пожежна скринька на тротуарі — поза кадром.
+            CinematicShotBuilder.Apply(cutscene, 2, new ShotSpec
+            {
+                Path = new[] { p + new Vector3(-4.6f, -0.7f, -7.5f), p + new Vector3(-4.4f, -0.6f, -6f), p + new Vector3(-4.5f, -0.5f, -4.8f) },
+                LookAt = p + new Vector3(-0.5f, -0.3f, -1f),
+                LookAtTo = p + new Vector3(-1f, -0.3f, 1.5f),
+                FovFrom = 45f, FovTo = 42f, RollFrom = 2f, RollTo = -1f, Handheld = 0.8f,
+                Ease = CinematicEase.Linear,
+            });
+            CinematicShotBuilder.RemoveShotsFrom(cutscene, 3);
         }
 
         // ---------- Утиліти ----------

@@ -8,6 +8,8 @@ namespace FireDemo.Mission
     /// Локальний вигляд спуску під ракетами: після влучання знесено будинок від <see cref="MissionDirector.RemovedFrom"/>
     /// до даху — ховає все статичне й фізичне в обрисі будинку вище підлоги цього поверху (рендерери, колайдери,
     /// світло; вільні тіла — кінематичні) і пускає хмару пилу та марево. Новий раунд — усе вертає як було.
+    /// Поки щось знесено, головна камера без occlusion culling: запечені дані досі вважають сховані стіни
+    /// перешкодою, і крізь руїну зникали б будинки позаду (а з камерою «всередині» — майже все).
     /// Нічого не синхронізує: поверх і час дає мережевий стан місії; на кожній машині — однаково.
     /// </summary>
     [DefaultExecutionOrder(240)]
@@ -32,12 +34,19 @@ namespace FireDemo.Mission
         readonly List<(Light light, bool enabled)> _lights = new();
         readonly List<(Rigidbody body, bool kinematic)> _bodies = new();
         int _removedFrom = -1;
+        // Камера, якій ми вимкнули occlusion culling (null — не вимикали).
+        Camera _occlusionCamera;
 
         void LateUpdate()
         {
             if (_director == null || !_director.IsSpawned) return;
             int from = _director.RemovedFrom;
-            if (from == _removedFrom) return;
+            if (from != _removedFrom) Apply(from);
+            SyncOcclusion();
+        }
+
+        void Apply(int from)
+        {
             bool lower = from >= 0 && (_removedFrom < 0 || from < _removedFrom);
             Restore();
             _removedFrom = from;
@@ -46,7 +55,33 @@ namespace FireDemo.Mission
             if (lower) Burst(region);
         }
 
-        void OnDisable() => Restore();
+        void OnDisable()
+        {
+            Restore();
+            RestoreOcclusion();
+        }
+
+        /// <summary>Знесено — камера без occlusion culling; ні — як була. Камера може змінитися (новий гравець).</summary>
+        void SyncOcclusion()
+        {
+            if (_removedFrom < 0)
+            {
+                RestoreOcclusion();
+                return;
+            }
+            var camera = _director.Context != null ? _director.Context.MainCamera : null;
+            if (camera == null || camera == _occlusionCamera) return;
+            RestoreOcclusion();
+            if (!camera.useOcclusionCulling) return;
+            camera.useOcclusionCulling = false;
+            _occlusionCamera = camera;
+        }
+
+        void RestoreOcclusion()
+        {
+            if (_occlusionCamera != null) _occlusionCamera.useOcclusionCulling = true;
+            _occlusionCamera = null;
+        }
 
         void Remove(int from, out Bounds region)
         {

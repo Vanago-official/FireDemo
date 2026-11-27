@@ -15,8 +15,9 @@ namespace FireDemo.Mission
     /// Сервер змінює стан (NetworkVariable), кожна машина сама рахує вигляд: музику, таймер, камеру поразки, екрани.
     /// Раунд за таймером не закінчується — лише фіналом (або поразкою від Health, коли всі лежать).
     /// Чекпойнт відрізка — остання безпечна точка кожного гравця (на ногах, на землі, у будинку, нижче знесеного),
-    /// тож перемотка ніколи не ставить гравця в повітря чи на знесений поверх. Гравець, що випав з будинку раніше
-    /// часу, відрізок не зараховує — його повертають на чекпойнт. За раз зараховується лише один відрізок.
+    /// тож перемотка ніколи не ставить гравця в повітря чи на знесений поверх. З будинку можна вистрибнути у вікно:
+    /// гравця ніхто не повертає, шкоду дає падіння. Хто вижив на вулиці — «поверх 0»; відрізки все одно
+    /// зараховуються по одному (кожен — після своєї ракети).
     /// Збереження: на кожному новому поверсі (етап поверхів) і на кожному відрізку спуску. Усі лягли — встають на
     /// останньому збереженні (світ не відкочується). Плашку «Збережено» кожна машина показує сама з <c>_savedAt</c>.
     /// </summary>
@@ -68,8 +69,6 @@ namespace FireDemo.Mission
         readonly Dictionary<ulong, CheckpointSpot> _checkpointScratch = new();
         // [Server] Остання безпечна точка кожного гравця — з неї береться чекпойнт відрізка.
         readonly Dictionary<ulong, CheckpointSpot> _safeSpots = new();
-        // [Server] Коли гравця востаннє повертали на чекпойнт (щоб не слати повернення щокадру, поки він летить).
-        readonly Dictionary<ulong, double> _returnedAt = new();
         readonly List<ulong> _catHolders = new();
         readonly List<(double time, MissionLine line)> _voiceQueue = new();
         int _pendingRemoveFloor = -1;
@@ -236,7 +235,6 @@ namespace FireDemo.Mission
             _enteredMask.Clear();
             _checkpoint.Clear();
             _safeSpots.Clear();
-            _returnedAt.Clear();
             _catHolders.Clear();
             _voiceQueue.Clear();
             _pendingRemoveFloor = -1;
@@ -409,8 +407,7 @@ namespace FireDemo.Mission
             // Ракета за попередній відрізок ще летить — наступний рахуємо після влучання (не більше відрізка за раз).
             if (_pendingRemoveFloor >= 0) return;
             int target = MissionRules.TargetFloor(_segment.Value, RoofFloor);
-            ReturnEarlyLeavers(now, target);
-            int highest = HighestFloor(target, out bool anyAlive);
+            int highest = HighestFloor(out bool anyAlive);
             if (!anyAlive) return;
             switch (MissionRules.Evaluate(highest, target, now, _deadline.Value))
             {
@@ -426,10 +423,10 @@ namespace FireDemo.Mission
         }
 
         /// <summary>
-        /// [Server] Найвищий поверх серед гравців, що стоять на ногах, і котів. Гравці, що випали з будинку раніше
-        /// часу, не рахуються (їх повертають на чекпойнт): інакше «вулиця» зараховувала б усі відрізки разом.
+        /// [Server] Найвищий поверх серед гравців, що стоять на ногах, і котів. Хто вистрибнув і вижив — на вулиці
+        /// (поверх 0): у коопі відрізок усе одно чекає найвищого. Більше одного відрізка за раз не зараховується.
         /// </summary>
-        int HighestFloor(int target, out bool anyAlive)
+        int HighestFloor(out bool anyAlive)
         {
             int highest = 0;
             anyAlive = false;
@@ -439,7 +436,6 @@ namespace FireDemo.Mission
                 if (player == null) continue;
                 if (player.TryGetComponent<PlayerHealth>(out var health) && health.IsDown) continue;
                 int floor = FloorOf(player.transform.position);
-                if (MissionRules.LeftBuildingEarly(floor, target)) continue;
                 anyAlive = true;
                 highest = Mathf.Max(highest, floor);
             }
@@ -448,22 +444,6 @@ namespace FireDemo.Mission
                 if (cat != null) highest = Mathf.Max(highest, FloorOf(cat.transform.position));
             }
             return highest;
-        }
-
-        /// <summary>[Server] Хто на ногах опинився поза будинком раніше часу — назад на свій чекпойнт.</summary>
-        void ReturnEarlyLeavers(double now, int target)
-        {
-            foreach (var client in NetworkManager.ConnectedClientsList)
-            {
-                var player = client.PlayerObject;
-                if (player == null || !player.TryGetComponent<PlayerHealth>(out var health) || health.IsDown) continue;
-                if (!MissionRules.LeftBuildingEarly(FloorOf(player.transform.position), target)) continue;
-                if (_returnedAt.TryGetValue(client.ClientId, out double at) && now - at < _config.ReturnCooldown) continue;
-                if (!_checkpoint.TryGetValue(client.ClientId, out var cp)) continue;
-                _returnedAt[client.ClientId] = now;
-                health.ReviveAt(cp.Position, cp.Yaw);
-                Debug.Log($"[Mission] Player {client.ClientId} left the building early — back to checkpoint (floor {cp.Floor})");
-            }
         }
 
         void SegmentReached(double now, int target)
@@ -535,7 +515,6 @@ namespace FireDemo.Mission
                 if (player == null || !_checkpoint.TryGetValue(client.ClientId, out var cp)) continue;
                 if (player.TryGetComponent<PlayerHealth>(out var health)) health.ReviveAt(cp.Position, cp.Yaw);
             }
-            _returnedAt.Clear();
             _failTime.Value = -1;
             _failFloor.Value = -1;
             _knockout.Value = false;
@@ -851,7 +830,7 @@ namespace FireDemo.Mission
             if (_stage.Value == MissionStage.GameOver && _failTime.Value >= 0 && !_knockout.Value)
             {
                 floor = _failFloor.Value;
-                impactTime = _failTime.Value + _config.GameOverStrike * 0.75;
+                impactTime = _failTime.Value + _config.GameOverStrike * StrikeImpactShare;
             }
             else if (_strikeFloor.Value >= 0 && _strikeTime.Value >= 0)
             {
@@ -863,24 +842,49 @@ namespace FireDemo.Mission
             float lead = Mathf.Max(_config.StrikeDelay, _config.StrikeFlight);
             if (now < impactTime - lead || now > impactTime + _config.StrikeBlastDuration + 1.5) return false;
             target = StrikePoint(floor);
-            // Круто згори з боку вулиці (пологіше — летіла б крізь будинок навпроти; перевірено Raycast для всіх поверхів).
-            from = target + new Vector3(-25f, 80f, floor % 2 == 0 ? 15f : -15f);
+            from = StrikeFrom(target, floor);
             return true;
         }
 
+        /// <summary>Частка катсцени поразки до влучання ракети.</summary>
+        const float StrikeImpactShare = 0.75f;
+
+        /// <summary>
+        /// Звідки летить ракета: круто згори з боку вулиці (пологіше — летіла б крізь будинок навпроти; перевірено
+        /// Raycast для всіх поверхів).
+        /// </summary>
+        static Vector3 StrikeFrom(Vector3 target, int floor) => target + new Vector3(-25f, 80f, floor % 2 == 0 ? 15f : -15f);
+
         // ---------- Камера поразки ----------
 
+        // Вулиця між фасадами (x): камера поразки не заходить у будинки навпроти.
+        static readonly Vector2 StreetX = new(-9f, 6f);
+        readonly CameraFovOffset _strikeFov = new();
+
+        /// <summary>Кінокамера поразки (<see cref="StrikeCameraRules"/>): кожна машина сама з мережевого часу.</summary>
         void LateUpdate()
         {
-            if (!OwnsCamera || _context == null || _context.MainCamera == null) return;
+            var camera = _context != null ? _context.MainCamera : null;
+            if (!OwnsCamera || camera == null)
+            {
+                _strikeFov.Clear();
+                return;
+            }
             int floor = Mathf.Max(1, _failFloor.Value);
             var target = StrikePoint(floor);
-            var eye = target + new Vector3(-17f, 3.5f, -12f);
-            var t = _context.MainCamera.transform;
-            LocalGameOverPhase(out float progress);
-            // Легкий наїзд камери.
-            var position = Vector3.Lerp(eye, eye + (target - eye) * 0.15f, MissionRules.EaseInOut(progress));
-            t.SetPositionAndRotation(position, Quaternion.LookRotation(target - position, Vector3.up));
+            var from = StrikeFrom(target, floor);
+            float time = StrikeCameraRules.CameraTime(GameOverElapsed, _config.GameOverStrike, _config.GameOverScreen, _config.GameOverRewind);
+            var pose = StrikeCameraRules.Evaluate(target, from, time, _config.GameOverStrike * StrikeImpactShare, _config.StrikeFlight, StreetX);
+            var forward = pose.Look - pose.Eye;
+            var rotation = forward.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(forward, Vector3.up) : camera.transform.rotation;
+            camera.transform.SetPositionAndRotation(pose.Eye, rotation * Quaternion.Euler(0f, 0f, pose.Roll));
+            _strikeFov.SetAbsolute(camera, pose.Fov);
+        }
+
+        public override void OnDestroy()
+        {
+            _strikeFov.Clear();
+            base.OnDestroy();
         }
 
         // ---------- ICinematicState ----------

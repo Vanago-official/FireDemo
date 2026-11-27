@@ -141,15 +141,6 @@ namespace FireDemo.Tests.EditMode.Mission
         // ---------- Чекпойнти спуску ----------
 
         [Test]
-        public void LeftBuildingEarly_StreetBeforeLastSegment()
-        {
-            Assert.IsTrue(MissionRules.LeftBuildingEarly(0, 4));
-            Assert.IsTrue(MissionRules.LeftBuildingEarly(0, 1));
-            Assert.IsFalse(MissionRules.LeftBuildingEarly(0, 0), "останній відрізок — вулиця і є ціль");
-            Assert.IsFalse(MissionRules.LeftBuildingEarly(2, 4), "впав усередині будинку — це не вихід");
-        }
-
-        [Test]
         public void LowestDestroyed_FindsLowestBit()
         {
             Assert.AreEqual(-1, MissionRules.LowestDestroyed(0, Roof));

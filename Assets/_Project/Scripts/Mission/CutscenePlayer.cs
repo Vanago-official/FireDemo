@@ -9,7 +9,8 @@ namespace FireDemo.Mission
     /// <summary>
     /// Програвач коротких катсцен посеред гри (<see cref="ICutscenePlayer"/>): обвал стелі, Ansul, фінал.
     /// Сервер пише id і серверний час старту; кожна машина сама рахує кадр і веде камеру сцени
-    /// по точках <see cref="CutsceneDef"/> (From → To, погляд на LookAt), потім повертає камеру в голову гравця.
+    /// по точках <see cref="CutsceneDef"/> (<see cref="CinematicShot"/>: крива From → Via → To, панорама погляду,
+    /// FOV і нахил із <see cref="ShotLens"/>), потім повертає камеру (і FOV) у голову гравця.
     /// Кіношні смуги — у UI місії.
     /// </summary>
     [DefaultExecutionOrder(210)]
@@ -35,11 +36,11 @@ namespace FireDemo.Mission
         bool _hasPose;
         float _bars;
 
-        /// <summary>Кешовані точки кадрів однієї катсцени.</summary>
+        /// <summary>Кешовані кадри однієї катсцени.</summary>
         sealed class Shots
         {
             public CutsceneDef Def;
-            public Transform[] From, To, LookAt;
+            public CinematicShot[] Items;
         }
 
         // Стан на цій машині (рахується в Update).
@@ -47,6 +48,9 @@ namespace FireDemo.Mission
         int _shot = -1;
         float _shotProgress;
         float _returnProgress = -1f;
+        readonly CameraFovOffset _fov = new();
+        // Зсув FOV в останньому кадрі — з нього плавно назад до гравця.
+        float _lastFovOffset;
 
         public bool IsPlaying => _current != null;
         public string CurrentId => _current != null ? _current.Def.Id : null;
@@ -62,13 +66,8 @@ namespace FireDemo.Mission
             {
                 if (def == null || string.IsNullOrEmpty(def.Id) || _byId.ContainsKey(def.Id)) continue;
                 int count = def.ShotDurations != null ? def.ShotDurations.Length : 0;
-                var shots = new Shots { Def = def, From = new Transform[count], To = new Transform[count], LookAt = new Transform[count] };
-                for (int i = 0; i < count; i++)
-                {
-                    shots.From[i] = def.transform.Find($"Shot{i}_From");
-                    shots.To[i] = def.transform.Find($"Shot{i}_To");
-                    shots.LookAt[i] = def.transform.Find($"Shot{i}_LookAt");
-                }
+                var shots = new Shots { Def = def, Items = new CinematicShot[count] };
+                for (int i = 0; i < count; i++) shots.Items[i] = CinematicShot.Find(def.transform, i);
                 _byId[def.Id] = shots;
             }
         }
@@ -93,6 +92,7 @@ namespace FireDemo.Mission
                 _context.RemoveCinematic(this);
             }
             _current = null;
+            _fov.Clear();
             if (IsServer) GameEvents.RoundReset -= HandleRoundReset;
         }
 
@@ -145,36 +145,40 @@ namespace FireDemo.Mission
         {
             UpdateBars();
             var camera = _context != null ? _context.MainCamera : null;
-            if (camera == null || _current == null || !_current.Def.LockControls) return;
+            if (camera == null || _current == null || !_current.Def.LockControls)
+            {
+                _fov.Clear();
+                return;
+            }
             var t = camera.transform;
             if (_shot >= 0)
             {
-                _lastPose = Evaluate(_current, _shot, MissionRules.EaseInOut(_shotProgress), t);
+                var shot = _current.Items[_shot];
+                if (shot == null)
+                {
+                    _lastPose = new Pose(t.position, t.rotation);
+                    _fov.Set(camera, 0f);
+                }
+                else
+                {
+                    _lastPose = shot.Evaluate(_shotProgress, Time.time, out float fov);
+                    if (fov > 0f) _fov.SetAbsolute(camera, fov);
+                    else _fov.Set(camera, 0f);
+                }
+                _lastFovOffset = _fov.Applied;
                 _hasPose = true;
                 t.SetPositionAndRotation(_lastPose.position, _lastPose.rotation);
                 return;
             }
-            // Повернення: камера — дитина голови гравця; летимо з останнього кадру в голову.
+            // Повернення: камера — дитина голови гравця; летимо з останнього кадру в голову, FOV — до гравцевого.
             if (_returnProgress >= 0f && t.parent != null)
             {
                 float k = MissionRules.EaseInOut(_returnProgress);
                 var head = t.parent;
                 t.SetPositionAndRotation(Vector3.Lerp(_lastPose.position, head.position, k),
                     Quaternion.Slerp(_lastPose.rotation, head.rotation, k));
+                _fov.Set(camera, Mathf.Lerp(_lastFovOffset, 0f, k));
             }
-        }
-
-        static Pose Evaluate(Shots s, int i, float k, Transform fallback)
-        {
-            var from = s.From[i];
-            if (from == null) return new Pose(fallback.position, fallback.rotation);
-            var to = s.To[i] != null ? s.To[i] : from;
-            var position = Vector3.Lerp(from.position, to.position, k);
-            var lookAt = s.LookAt[i];
-            var rotation = lookAt != null && (lookAt.position - position).sqrMagnitude > 1e-4f
-                ? Quaternion.LookRotation(lookAt.position - position, Vector3.up)
-                : Quaternion.Slerp(from.rotation, to.rotation, k);
-            return new Pose(position, rotation);
         }
 
         void UpdateBars()

@@ -22,11 +22,11 @@ namespace FireDemo.EditorTools
         const string ConfigPath = Root + "/Settings/MissionConfig.asset";
         const string PrefabFolder = Root + "/Prefabs/Mission";
         const string CatPrefabPath = PrefabFolder + "/Cat.prefab";
-        const string EndingCutscene = "ending";
+        public const string EndingCutscene = "ending";
 
         // ======================= Рівень =======================
 
-        /// <summary>Фінальна катсцена: проліт над вулицею до швидкої, потім крупно — кіт і бригада.</summary>
+        /// <summary>Фінальна катсцена: кран над вулицею від руїни до швидкої, герої знизу, кран угору й геть.</summary>
         [LevelBuildStep(500)]
         static void BuildLevel(LevelBuildContext ctx)
         {
@@ -40,24 +40,47 @@ namespace FireDemo.EditorTools
             var def = new GameObject(EndingCutscene).AddComponent<CutsceneDef>();
             def.transform.SetParent(cutscenes, false);
             def.Id = EndingCutscene;
-            def.ShotDurations = new[] { 5f, 4.5f };
             def.LockControls = true;
-            // Кадр 0: високий проліт над вулицею, будинок у диму на тлі.
-            Point(def.transform, "Shot0_From", focus + new Vector3(-22f, 24f, -32f));
-            Point(def.transform, "Shot0_To", focus + new Vector3(-14f, 12f, -14f));
-            Point(def.transform, "Shot0_LookAt", focus + new Vector3(4f, 4f, 2f));
-            // Кадр 1: крупно біля швидкої — повільний наїзд.
-            Point(def.transform, "Shot1_From", focus + new Vector3(-6f, 2.6f, -6f));
-            Point(def.transform, "Shot1_To", focus + new Vector3(-3.5f, 2f, -3.5f));
-            Point(def.transform, "Shot1_LookAt", focus + new Vector3(0f, 1.1f, 0f));
+            ApplyEndingShots(def, focus);
         }
 
-        static Transform Point(Transform parent, string name, Vector3 position)
+        /// <summary>
+        /// Кадри фіналу відносно точки швидкої <paramref name="focus"/>. Камера лише над вулицею (між фасадами
+        /// x −11…9) — у будинках навпроти occlusion culling ховав усе.
+        /// </summary>
+        internal static void ApplyEndingShots(CutsceneDef def, Vector3 focus)
         {
-            var t = new GameObject(name).transform;
-            t.SetParent(parent, false);
-            t.position = position;
-            return t;
+            var root = def.transform;
+            def.ShotDurations = new[] { 5f, 4f, 4.5f };
+            // 0: кран — високо з півдня над вулицею вниз до швидкої; погляд з руїни (дим, пил) панорамою на швидку.
+            CinematicShotBuilder.Apply(root, 0, new ShotSpec
+            {
+                Path = new[] { focus + new Vector3(-3.5f, 24f, -48f), focus + new Vector3(-6.5f, 15f, -30f), focus + new Vector3(-5.5f, 6f, -12f) },
+                LookAt = focus + new Vector3(16f, 8f, -10f),
+                LookAtTo = focus + new Vector3(0f, 1.5f, 0f),
+                FovFrom = 55f, FovTo = 45f, RollFrom = 0f, RollTo = -2f,
+            });
+            // 1: герої знизу — камера біля землі з тротуару (конуси на дорозі не заступають) повільно йде вбік
+            // (паралакс), трохи «з рук».
+            CinematicShotBuilder.Apply(root, 1, new ShotSpec
+            {
+                Path = new[] { focus + new Vector3(2.7f, 0.55f, -4.3f), focus + new Vector3(3.1f, 0.6f, -3f), focus + new Vector3(3.2f, 0.65f, -1.7f) },
+                LookAt = focus + new Vector3(0f, 1.6f, 0f),
+                LookAtTo = focus + new Vector3(0f, 1.9f, 1f),
+                FovFrom = 40f, FovTo = 36f, RollFrom = 3f, RollTo = 1f, Handheld = 0.5f,
+                Ease = CinematicEase.Linear,
+            });
+            // 2: кран угору й геть — швидка меншає, у кадр входить руїна й вулиця; ширше в кінці.
+            CinematicShotBuilder.Apply(root, 2, new ShotSpec
+            {
+                Path = new[] { focus + new Vector3(2.5f, 1.5f, -4.5f), focus + new Vector3(-1f, 8f, -12f), focus + new Vector3(-6.5f, 20f, -24f) },
+                LookAt = focus + new Vector3(0f, 1.2f, 0f),
+                LookAtTo = focus + new Vector3(10f, 3f, -8f),
+                FovFrom = 45f, FovTo = 60f, RollFrom = -2f, RollTo = 0f,
+                Ease = CinematicEase.InOut, LookEase = CinematicEase.In,
+            });
+            CinematicShotBuilder.RemoveShotsFrom(root, def.ShotDurations.Length);
+            EditorUtility.SetDirty(def);
         }
 
         // ======================= Сцена =======================

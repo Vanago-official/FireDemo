@@ -208,6 +208,9 @@ namespace FireDemo.EditorTools
             CombineLevel();
             // Рами вікон, дошки дверей тощо — один меш на (батько, матеріал): менше draw calls.
             PartMerger.Merge(_root, _meshes.Add);
+            // Злите на всю висоту будинку — по поверхах: спуск місії зносить будинок поверхами.
+            var tower = _root.Find("Tower");
+            if (tower != null) FloorSplitter.Split(tower, _config.FloorHeight, _meshes.Add);
             SaveMeshes();
 
             // Довгий туман — щоб фонові висотки читалися силуетами, як у перспективі вулиці.

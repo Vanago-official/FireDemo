@@ -108,7 +108,7 @@ namespace FireDemo.EditorTools
         }
 
         /// <summary>Усе, на що посилаються серіалізовані поля скриптів відкритих сцен і кореня: такі частини не чіпаємо.</summary>
-        static HashSet<Object> CollectReferencedObjects(Transform root)
+        internal static HashSet<Object> CollectReferencedObjects(Transform root)
         {
             var result = new HashSet<Object>();
             var behaviours = new List<MonoBehaviour>(root.GetComponentsInChildren<MonoBehaviour>(true));

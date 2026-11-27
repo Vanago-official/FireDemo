@@ -118,12 +118,6 @@ namespace FireDemo.Mission
             return now >= deadline ? SegmentResult.Failed : SegmentResult.Pending;
         }
 
-        /// <summary>
-        /// Гравець опинився поза будинком (випав, вистрибнув), хоча відрізок ще веде на поверх вище вулиці.
-        /// Такий гравець не зараховує відрізок — його повертають на чекпойнт.
-        /// </summary>
-        public static bool LeftBuildingEarly(int floor, int targetFloor) => floor == 0 && targetFloor > 0;
-
         /// <summary>Найнижчий поверх, позначений у масці знесених (−1 — нічого не знесено).</summary>
         public static int LowestDestroyed(int destroyedMask, int roofFloor)
         {
