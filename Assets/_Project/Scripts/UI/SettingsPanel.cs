@@ -21,6 +21,8 @@ namespace FireDemo.UI
         [SerializeField] Slider _water;
         [SerializeField] Text _waterValue;
         [SerializeField] Toggle _fullscreen;
+        [Tooltip("Лічильник смертей на HUD.")]
+        [SerializeField] Toggle _showDeaths;
 
         bool _refreshing;
 
@@ -45,6 +47,7 @@ namespace FireDemo.UI
             _fov.onValueChanged.AddListener(v => Change(s => s.Fov = v));
             _volume.onValueChanged.AddListener(v => Change(s => s.Volume = v));
             _fullscreen.onValueChanged.AddListener(v => Change(s => s.Fullscreen = v));
+            if (_showDeaths != null) _showDeaths.onValueChanged.AddListener(v => Change(s => s.ShowDeaths = v));
         }
 
         void OnEnable() => Refresh();
@@ -66,6 +69,7 @@ namespace FireDemo.UI
             _fov.SetValueWithoutNotify(s.Fov);
             _volume.SetValueWithoutNotify(s.Volume);
             _fullscreen.SetIsOnWithoutNotify(s.Fullscreen);
+            if (_showDeaths != null) _showDeaths.SetIsOnWithoutNotify(s.ShowDeaths);
             _sensitivityValue.text = s.Sensitivity.ToString("0.0") + "×";
             _fovValue.text = s.Fov.ToString("0") + "°";
             _volumeValue.text = Mathf.RoundToInt(s.Volume * 100f) + "%";

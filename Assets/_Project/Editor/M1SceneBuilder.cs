@@ -230,6 +230,9 @@ namespace FireDemo.EditorTools
                 SetRef(health, "_controller", controller);
                 SetRef(health, "_interactor", interactor);
                 SetRef(health, "_carrier", carrier);
+                // Чит-коди (HESOYAM, AEZAKMI, DVERIGEN): PlayerHealth і Breakable читають їх через IPlayerCheats.
+                var cheats = root.AddComponent<FireDemo.Cheats.PlayerCheats>();
+                SetRef(cheats, "_health", health);
                 var burningVfx = root.AddComponent<PlayerBurningVfx>();
                 SetRef(burningVfx, "_health", health);
                 SetRef(burningVfx, "_flamePrefab", AssetDatabase.LoadAssetAtPath<ParticleSystem>("Assets/_Project/VFX/FireFlame.prefab"));
@@ -627,6 +630,10 @@ namespace FireDemo.EditorTools
             var playerMessage = HudText(root, "PlayerMessage", 28, font, new Vector2(0.5f, 0.5f), new Vector2(0f, -150f),
                 new Vector2(1200f, 50f), TextAnchor.MiddleCenter);
 
+            // Лічильник смертей — лівий верхній кут (видно, якщо увімкнено в налаштуваннях).
+            var deaths = HudText(root, "DeathCounter", 26, font, new Vector2(0f, 1f), new Vector2(130f, -40f),
+                new Vector2(240f, 40f), TextAnchor.MiddleLeft);
+
             var resultsPanel = CreatePanel(root, "ResultsPanel", new Vector2(520f, 240f));
             var resultsText = CreateLabel(resultsPanel, "ResultsText", "", 34, font);
             resultsText.GetComponent<LayoutElement>().preferredHeight = 200f;
@@ -648,6 +655,7 @@ namespace FireDemo.EditorTools
             SetRef(hud, "_resultsText", resultsText);
             SetRef(hud, "_fire", fire);
             SetRef(hud, "_playerMessage", playerMessage);
+            SetRef(hud, "_deaths", deaths);
         }
 
         static Text HudText(Transform parent, string name, int size, Font font, Vector2 anchor, Vector2 position,

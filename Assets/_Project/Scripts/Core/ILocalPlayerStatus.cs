@@ -20,5 +20,8 @@ namespace FireDemo.Core
 
         /// <summary>Повідомлення по центру екрана ("You're down…"), або порожньо.</summary>
         string Message { get; }
+
+        /// <summary>Скільки разів гравець падав без сил за раунд (лічильник смертей).</summary>
+        int Deaths { get; }
     }
 }

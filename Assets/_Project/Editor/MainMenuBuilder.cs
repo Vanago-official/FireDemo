@@ -372,6 +372,7 @@ namespace FireDemo.EditorTools
             var (volume, volumeValue) = SliderRow(page, "Volume", "Гучність");
             var (water, waterValue) = SliderRow(page, "Water", "Вода на карті (хост)");
             var fullscreen = ToggleRow(page, "Fullscreen", "Повний екран");
+            var showDeaths = ToggleRow(page, "ShowDeaths", "Лічильник смертей");
             var graphics = MenuButton(page, "GraphicsButton", "Графіка…");
             var back = MenuButton(page, "BackButton", "Назад");
 
@@ -386,6 +387,7 @@ namespace FireDemo.EditorTools
             Set(panel, "_water", water);
             Set(panel, "_waterValue", waterValue);
             Set(panel, "_fullscreen", fullscreen);
+            Set(panel, "_showDeaths", showDeaths);
             return (page, graphics, back);
         }
 

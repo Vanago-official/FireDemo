@@ -27,6 +27,8 @@ namespace FireDemo.Health
         readonly NetworkVariable<bool> _burning = new();
         // Жар від вогню поруч (0..1) — для екранних ефектів власника; пишеться лише при помітній зміні.
         readonly NetworkVariable<float> _heat = new();
+        // Скільки разів гравець падав без сил (Downed) за раунд — для лічильника смертей на HUD.
+        readonly NetworkVariable<int> _deaths = new();
 
         /// <summary>[Server] Гравця підняли (повне здоров'я) у точці — HealthSystem гасить вогонь довкола.</summary>
         public static event System.Action<PlayerHealth, Vector3> Revived;
@@ -35,6 +37,8 @@ namespace FireDemo.Health
         float _graceUntil = float.NegativeInfinity;
         ConditionMachine _machine;
         readonly SuitHeat _suit = new();
+        // Чити гравця (безсмертя) — компонент на тому самому префабі, якщо є.
+        IPlayerCheats _cheats;
 
         // Власник
         GameContext _context;
@@ -50,6 +54,12 @@ namespace FireDemo.Health
         /// <summary>Гравець горить (на будь-якій машині): не гасне, доки не залізе у воду чи його не погасять.</summary>
         public bool IsBurning => _burning.Value;
 
+        /// <summary>Скільки разів гравець падав без сил за раунд.</summary>
+        public int Deaths => _deaths.Value;
+
+        /// <summary>[Server] Безсмертя (чит): не ранить, не збиває, не підпалює.</summary>
+        bool Immortal => _cheats != null && _cheats.Immortal;
+
         /// <summary>[Server] Може діяти сам.</summary>
         public bool CanAct => _machine != null ? _machine.CanAct : !IsDown && _condition.Value != PlayerCondition.Knocked;
 
@@ -57,6 +67,7 @@ namespace FireDemo.Health
         {
             _condition.OnValueChanged += HandleConditionChanged;
             ApplyBodyMode(_condition.Value);
+            TryGetComponent(out _cheats);
 
             if (IsServer)
             {
@@ -103,7 +114,7 @@ namespace FireDemo.Health
         /// <summary>[Server] Відняти здоров'я.</summary>
         public void ApplyDamage(float amount)
         {
-            if (!IsServer || InGrace) return;
+            if (!IsServer || InGrace || Immortal) return;
             if (_machine.Damage(amount)) OnDowned();
             Publish();
         }
@@ -122,7 +133,7 @@ namespace FireDemo.Health
         /// </summary>
         public void Knock(Vector3 impulse, float seconds)
         {
-            if (!IsServer || InGrace || !_machine.Knock(seconds)) return;
+            if (!IsServer || InGrace || Immortal || !_machine.Knock(seconds)) return;
             _carrier.DropCarried();
             Publish();
             _physicsBody.SendImpulse(impulse);
@@ -147,7 +158,7 @@ namespace FireDemo.Health
         /// <summary>[Server] Гравець займається.</summary>
         public void Ignite()
         {
-            if (!IsServer || _burning.Value || IsDown || InGrace) return;
+            if (!IsServer || _burning.Value || IsDown || InGrace || Immortal) return;
             _burning.Value = true;
             Debug.Log($"[Health] Player {OwnerClientId} is on fire");
         }
@@ -187,15 +198,38 @@ namespace FireDemo.Health
             Debug.Log($"[Health] Player {OwnerClientId} revived at {position}");
         }
 
+        /// <summary>
+        /// [Server] Чит HESOYAM: повне здоров'я і костюм, вогонь гасне; хто лежить чи оглушений — встає на місці.
+        /// </summary>
+        public void CheatRestore()
+        {
+            if (!IsServer) return;
+            if (_condition.Value != PlayerCondition.Normal)
+            {
+                ReviveAt(transform.position + Vector3.up * 0.3f, transform.eulerAngles.y);
+                return;
+            }
+            Extinguish("cheat");
+            _machine.Heal(MaxHealth);
+            _suit.Reset();
+            _protection.Value = 1f;
+            Publish();
+        }
+
         void OnDowned()
         {
+            _deaths.Value++;
             Extinguish("down");
             _interactor.ForceDropAll(evenKept: true);
             _carrier.DropCarried();
             Debug.Log($"[Health] Player {OwnerClientId} is down");
         }
 
-        void HandleRoundReset() => ReviveState();
+        void HandleRoundReset()
+        {
+            _deaths.Value = 0;
+            ReviveState();
+        }
 
         /// <summary>[Server] Щойно підняли — не ранять і не підпалюють (щоб не лягти знову посеред вогню).</summary>
         public bool InGrace => Time.time < _graceUntil;

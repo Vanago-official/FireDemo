@@ -36,6 +36,8 @@ namespace FireDemo.UI
         [Tooltip("Захист костюма від вогню.")]
         [SerializeField] HudBar _protection;
         [SerializeField] Text _playerMessage;
+        [Tooltip("Лічильник смертей (видно, якщо увімкнено в налаштуваннях).")]
+        [SerializeField] Text _deaths;
         [Header("Інвентар")]
         [SerializeField] GameObject _inventoryRoot;
         [Tooltip("Слоти по порядку (клавіші 1, 2, 3).")]
@@ -78,6 +80,12 @@ namespace FireDemo.UI
             else
             {
                 _playerMessage.text = string.Empty;
+            }
+            if (_deaths != null)
+            {
+                var settings = _context.Settings != null ? _context.Settings.Settings : null;
+                bool show = status != null && settings != null && settings.ShowDeaths;
+                _deaths.text = show ? $"Смертей: {status.Deaths}" : string.Empty;
             }
 
             UpdateGameState(gameState);

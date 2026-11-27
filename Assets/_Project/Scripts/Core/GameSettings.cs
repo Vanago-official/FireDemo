@@ -30,6 +30,7 @@ namespace FireDemo.Core
         const string VolumeKey = Prefix + "volume";
         const string FullscreenKey = Prefix + "fullscreen";
         const string WaterKey = Prefix + "maxwater";
+        const string ShowDeathsKey = Prefix + "showdeaths";
 
         float _sensitivity = DefaultSensitivity;
         float _fov = DefaultFov;
@@ -69,6 +70,9 @@ namespace FireDemo.Core
 
         public bool Fullscreen { get; set; } = true;
 
+        /// <summary>Показувати на HUD лічильник смертей (скільки разів гравець падав без сил). За замовчуванням — ні.</summary>
+        public bool ShowDeaths { get; set; }
+
         /// <summary>Розширені налаштування графіки й пресети.</summary>
         public GraphicsOptions Graphics { get; } = new();
 
@@ -80,6 +84,7 @@ namespace FireDemo.Core
             if (store.HasKey(VolumeKey)) Volume = Sanitize(store.GetFloat(VolumeKey), DefaultVolume);
             if (store.HasKey(FullscreenKey)) Fullscreen = store.GetFloat(FullscreenKey) > 0.5f;
             if (store.HasKey(WaterKey)) WaterLimit = Sanitize(store.GetFloat(WaterKey), DefaultWater);
+            if (store.HasKey(ShowDeathsKey)) ShowDeaths = store.GetFloat(ShowDeathsKey) > 0.5f;
             Graphics.Load(store);
         }
 
@@ -90,6 +95,7 @@ namespace FireDemo.Core
             store.SetFloat(VolumeKey, Volume);
             store.SetFloat(FullscreenKey, Fullscreen ? 1f : 0f);
             store.SetFloat(WaterKey, WaterLimit);
+            store.SetFloat(ShowDeathsKey, ShowDeaths ? 1f : 0f);
             Graphics.Save(store);
             store.Flush();
         }

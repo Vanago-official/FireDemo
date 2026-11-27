@@ -122,9 +122,10 @@ namespace FireDemo.Impact
 
             var impulse = ImpactRules.StrikeDirection(direction, _config.PunchLift) * _config.PunchImpulse;
             var breakable = hit.collider.GetComponentInParent<Breakable>();
-            if (breakable != null && !breakable.IsBroken && PunchRules.Breaks(_config.PunchImpulse, breakable.MinImpactImpulse))
+            if (breakable != null && !breakable.IsBroken &&
+                (PunchRules.Breaks(_config.PunchImpulse, breakable.MinImpactImpulse) || breakable.BreaksInOneHitFor(OwnerClientId)))
             {
-                bool broken = breakable.Hit(direction);
+                bool broken = breakable.Hit(direction, OwnerClientId);
                 Debug.Log($"[Impact] Player {OwnerClientId} punched {breakable.name}{(broken ? " — broken" : string.Empty)}");
                 if (broken) return;
             }

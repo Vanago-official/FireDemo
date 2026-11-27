@@ -85,12 +85,27 @@ namespace FireDemo.Axe
         }
 
         /// <summary>[Server] Удар. <paramref name="push"/> — напрямок удару (куди полетять уламки). true — саме цей удар зламав.</summary>
-        public bool Hit(Vector3 push = default)
+        public bool Hit(Vector3 push = default) => HitCore(push, oneHit: false);
+
+        /// <summary>
+        /// [Server] Удар гравця <paramref name="attacker"/>: з читом «злам з одного удару» (<see cref="IPlayerCheats"/>)
+        /// ламає одразу.
+        /// </summary>
+        public bool Hit(Vector3 push, ulong attacker) => HitCore(push, BreaksInOneHitFor(attacker));
+
+        /// <summary>[Server] Чи гравець <paramref name="attacker"/> ламає з одного удару (чит).</summary>
+        public bool BreaksInOneHitFor(ulong attacker)
+        {
+            if (!IsServer || NetworkManager == null || !NetworkManager.ConnectedClients.TryGetValue(attacker, out var client)) return false;
+            return client.PlayerObject != null && client.PlayerObject.TryGetComponent<IPlayerCheats>(out var cheats) && cheats.OneHitBreak;
+        }
+
+        bool HitCore(Vector3 push, bool oneHit)
         {
             if (!IsServer || IsBroken) return false;
             // Умова фічі (напр. завал рубається, лише коли хтось тримає балку).
             if (TryGetComponent<IHitGuard>(out var guard) && !guard.AllowHit(push)) return false;
-            _hits.Value = (byte)Mathf.Min(255, _hits.Value + 1);
+            _hits.Value = (byte)Mathf.Min(255, oneHit ? Mathf.Max(_hitsToBreak, _hits.Value + 1) : _hits.Value + 1);
             if (!IsBroken) return false;
             Debug.Log($"[Axe] {_displayName} broken ({name})");
             BreakRpc(DebrisPoint(), push);

@@ -160,7 +160,7 @@ namespace FireDemo.Axe
             {
                 var push = collider.ClosestPoint(from) - from;
                 var direction = push.sqrMagnitude > 1e-6f ? push.normalized : Vector3.zero;
-                bool broken = breakable.Hit(direction);
+                bool broken = breakable.Hit(direction, attacker);
                 if (!broken && pushPoint.HasValue)
                     ImpactPush.Apply(collider, ImpactRules.StrikeDirection(direction, _config.HitLift) * _config.HitImpulse,
                         pushPoint.Value, attacker);
