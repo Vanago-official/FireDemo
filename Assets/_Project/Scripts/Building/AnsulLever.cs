@@ -13,7 +13,7 @@ namespace FireDemo.Building
     /// Обірвані дроти на підлозі (<see cref="FallenWire"/>) роблять цю воду смертельною, поки струм не вимкнуть.
     /// Стан — час натиску (серверний); краплі, звук, положення важеля кожна машина рахує сама.
     /// </summary>
-    public sealed class AnsulLever : NetworkBehaviour, IInteractable
+    public sealed class AnsulLever : NetworkBehaviour, IInteractable, ICheckpointState
     {
         [SerializeField] BuildingConfig _config;
         [Tooltip("Поверх (для гасіння груп і подій місії).")]
@@ -80,6 +80,18 @@ namespace FireDemo.Building
         {
             _pulledAt.Value = -1.0;
             _extinguished = false;
+        }
+
+        // ---------- Чекпойнт (сервер) ----------
+
+        public object CaptureCheckpoint() => (_pulledAt.Value, _extinguished);
+
+        public void RestoreCheckpoint(object state, CheckpointContext context)
+        {
+            var (pulledAt, extinguished) = ((double, bool))state;
+            _pulledAt.Value = context.ShiftTime(pulledAt);
+            _extinguished = extinguished;
+            _tickTimer = 0f;
         }
 
         void HandlePulledChanged(double previous, double current)

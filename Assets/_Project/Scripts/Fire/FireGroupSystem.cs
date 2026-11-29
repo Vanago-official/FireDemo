@@ -17,7 +17,7 @@ namespace FireDemo.Fire
     /// [Усі машини] Вузли груп кожна машина знаходить сама (розкладка вогню однакова) — лічильник груп, що горять, для HUD.
     /// Лежить на <c>[Game]</c> поруч із <see cref="FireSystem"/>.
     /// </summary>
-    public sealed class FireGroupSystem : NetworkBehaviour
+    public sealed class FireGroupSystem : NetworkBehaviour, ICheckpointState
     {
         [SerializeField] FireSystem _fire;
         [Tooltip("Групи в порядку, однаковому на всіх машинах.")]
@@ -187,6 +187,28 @@ namespace FireDemo.Fire
             _ignitedThisRound = false;
             _fallbackAt = -1;
             ResetGroups();
+        }
+
+        // ---------- Чекпойнт (сервер) ----------
+
+        sealed record Checkpoint(FireGroupTracker.Snapshot[] Trackers, int[][] Lit, float[][] Intensity, bool[] Electrified, bool Ignited);
+
+        public object CaptureCheckpoint()
+        {
+            var trackers = new FireGroupTracker.Snapshot[_trackers.Length];
+            for (int g = 0; g < trackers.Length; g++) trackers[g] = _trackers[g].Capture();
+            return new Checkpoint(trackers, (int[][])_lit.Clone(), (float[][])_litIntensity.Clone(),
+                (bool[])_electrified.Clone(), _ignitedThisRound);
+        }
+
+        public void RestoreCheckpoint(object state, CheckpointContext context)
+        {
+            var s = (Checkpoint)state;
+            for (int g = 0; g < _trackers.Length; g++) _trackers[g].Restore(s.Trackers[g]);
+            _lit = (int[][])s.Lit.Clone();
+            _litIntensity = (float[][])s.Intensity.Clone();
+            _electrified = (bool[])s.Electrified.Clone();
+            _ignitedThisRound = s.Ignited;
         }
 
         void ResetGroups()

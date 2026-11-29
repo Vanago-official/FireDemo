@@ -12,7 +12,7 @@ namespace FireDemo.Building
     /// за <see cref="BuildingConfig.BeamHoldReach"/>, упав чи відпустив — балка знову тисне.
     /// Сама не рухається фізично: стан — хто тримає (NetworkVariable), підйом кожна машина малює сама.
     /// </summary>
-    public sealed class SaggingBeam : NetworkBehaviour, IGrabbable
+    public sealed class SaggingBeam : NetworkBehaviour, IGrabbable, ICheckpointRelease
     {
         const ulong NoHolder = ulong.MaxValue;
 
@@ -73,6 +73,8 @@ namespace FireDemo.Building
         {
             if (IsServer && _holder.Value != NoHolder) _holder.Value = NoHolder;
         }
+
+        public void ReleaseForCheckpoint() => ForceRelease();
 
         void Update()
         {

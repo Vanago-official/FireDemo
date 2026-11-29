@@ -13,7 +13,7 @@ namespace FireDemo.Axe
     /// спавнить <see cref="DebrisSystem"/> за подією <see cref="Broken"/>. Стан — лічильник ударів у NetworkVariable;
     /// скидання раунду відновлює.
     /// </summary>
-    public sealed class Breakable : NetworkBehaviour, FireDemo.Interaction.IOutlineTarget
+    public sealed class Breakable : NetworkBehaviour, FireDemo.Interaction.IOutlineTarget, ICheckpointState
     {
         [Tooltip("Назва для логів: boards, window.")]
         [SerializeField] string _displayName = "boards";
@@ -152,6 +152,12 @@ namespace FireDemo.Axe
             debris.Emit(_debrisCount);
             Destroy(debris.gameObject, debris.main.startLifetime.constantMax + 0.5f);
         }
+
+        // ---------- Чекпойнт (сервер) ----------
+
+        public object CaptureCheckpoint() => _hits.Value;
+
+        public void RestoreCheckpoint(object state, CheckpointContext context) => _hits.Value = (byte)state;
 
         void Repair()
         {

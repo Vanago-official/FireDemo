@@ -20,7 +20,7 @@ namespace FireDemo.Rescue
     /// Удари отримує як <see cref="IShoveable"/>: кулак і сокира штовхають через <c>ImpactPush</c> з нульовою швидкістю штовхача.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
-    public sealed class RescueNpc : NetworkBehaviour, IInteractable, IGrabbable, IShoveable
+    public sealed class RescueNpc : NetworkBehaviour, IInteractable, IGrabbable, IShoveable, ICheckpointState, ICheckpointRelease
     {
         const ulong NoClient = ulong.MaxValue;
 
@@ -145,6 +145,39 @@ namespace FireDemo.Rescue
             SetLimp(false);
             _body.position = _homePosition + Vector3.down * 50f;
             Debug.Log($"[Npc] {name} (floor {_floor}) removed with the floor");
+        }
+
+        // ---------- Чекпойнт (сервер) ----------
+
+        sealed record Checkpoint(RescueNpcBrain.Snapshot Brain, Vector3 Position, Quaternion Rotation, Vector3 Home,
+            ulong Focus, int PunchCount, bool Vanished, bool Removed, bool Hidden);
+
+        public void ReleaseForCheckpoint() => ForceRelease();
+
+        public object CaptureCheckpoint() => _brain == null ? null : new Checkpoint(_brain.Capture(), _body.position, _body.rotation,
+            _homePosition, _focus.Value, _punchCount, _vanished, _removed, _hidden.Value);
+
+        public void RestoreCheckpoint(object state, CheckpointContext context)
+        {
+            if (state is not Checkpoint s) return;
+            _brain.Restore(s.Brain);
+            _homePosition = s.Home;
+            _focus.Value = s.Focus;
+            _punchAt = -1f;
+            _punchCount = s.PunchCount;
+            _dodgeUntil = 0f;
+            _vanished = s.Vanished;
+            _removed = s.Removed;
+            _rescuedAt = Time.time;
+            _hidden.Value = s.Hidden;
+            SetLimp(false);
+            transform.SetPositionAndRotation(s.Position, s.Rotation);
+            if (TryGetComponent<NetworkTransform>(out var networkTransform))
+                networkTransform.Teleport(s.Position, s.Rotation, transform.localScale);
+            _body.position = s.Position;
+            _body.rotation = s.Rotation;
+            if (!s.Vanished && (s.Brain.State is NpcState.KnockedOut or NpcState.Rescued)) SetLimp(true);
+            Publish();
         }
 
         public void Interact(InteractionContext context)

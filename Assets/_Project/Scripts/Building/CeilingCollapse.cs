@@ -16,7 +16,7 @@ namespace FireDemo.Building
     /// Заглушка стискається до цілих дошок, щоб до кожної можна було підійти впритул. Хто став на дошки в стелі
     /// згори (з ями поверхом вище) — теж обвалює стелю: інакше по них ходили б через яму.
     /// </summary>
-    public sealed class CeilingCollapse : NetworkBehaviour
+    public sealed class CeilingCollapse : NetworkBehaviour, ICheckpointState
     {
         [SerializeField] BuildingConfig _config;
         [SerializeField, Min(1)] int _floor = 3;
@@ -90,6 +90,17 @@ namespace FireDemo.Building
         {
             _collapsedAt.Value = -1.0;
             _knocked = false;
+        }
+
+        // ---------- Чекпойнт (сервер) ----------
+
+        public object CaptureCheckpoint() => (_collapsedAt.Value, _knocked);
+
+        public void RestoreCheckpoint(object state, CheckpointContext context)
+        {
+            var (collapsedAt, knocked) = ((double, bool))state;
+            _collapsedAt.Value = context.ShiftTime(collapsedAt);
+            _knocked = knocked;
         }
 
         /// <summary>[Server] Гравець стоїть на дошках у стелі (згори, з ями поверхом вище).</summary>

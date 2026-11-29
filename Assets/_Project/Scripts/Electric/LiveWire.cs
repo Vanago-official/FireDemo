@@ -13,7 +13,7 @@ namespace FireDemo.Electric
     /// (<see cref="RopeRunner"/>, кожна машина симулює сама): чіпляється за кути й предмети, зачеплений «коротшає».
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
-    public sealed class LiveWire : NetworkBehaviour
+    public sealed class LiveWire : NetworkBehaviour, ICheckpointState
     {
         const int LinePoints = 12;
 
@@ -74,6 +74,18 @@ namespace FireDemo.Electric
         public void SetLive(bool live)
         {
             if (IsServer && _live.Value != live) _live.Value = live;
+        }
+
+        // ---------- Чекпойнт (сервер) ----------
+
+        public object CaptureCheckpoint() => (_anchor.Value, _configured.Value, _live.Value);
+
+        public void RestoreCheckpoint(object state, CheckpointContext context)
+        {
+            var (anchor, configured, live) = ((Vector3, bool, bool))state;
+            _anchor.Value = anchor;
+            _configured.Value = configured;
+            _live.Value = live;
         }
 
         void FixedUpdate()

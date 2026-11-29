@@ -23,7 +23,7 @@ namespace FireDemo.Water
     /// Піна — та сама рідина з іншим <see cref="FluidConfig"/> (<see cref="FluidKind.Foam"/>, на дочірньому
     /// об'єкті <c>[Game]/Foam</c>), зі своїм каналом повідомлень. Струм проводить лише вода (див. ElectricSystem).
     /// </summary>
-    public sealed class PuddleSystem : NetworkBehaviour
+    public sealed class PuddleSystem : NetworkBehaviour, ICheckpointState
     {
         [SerializeField] FluidKind _kind;
         [SerializeField] PuddleConfig _config;
@@ -386,6 +386,17 @@ namespace FireDemo.Water
         {
             _sim.Clear();
             _electrifiedIslands = new bool[0];
+        }
+
+        // ---------- Чекпойнт (сервер) ----------
+
+        public object CaptureCheckpoint() => _sim.Capture();
+
+        public void RestoreCheckpoint(object state, CheckpointContext context)
+        {
+            _sim.Restore((FluidSimulation.ParticleSnapshot[])state);
+            _electrifiedIslands = new bool[0];
+            _bodies.Clear();
         }
 
         // ================= Мережа: сервер =================

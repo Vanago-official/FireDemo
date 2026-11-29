@@ -18,7 +18,7 @@ namespace FireDemo.Hose
     /// гравців і відриває шланг, далі до кінця раунду б'є гейзер — калюжа, гасіння поруч, підкидання.
     /// Усю логіку рахує сервер; частинки кожна машина вмикає сама за станом.
     /// </summary>
-    public sealed class HoseConnector : NetworkBehaviour, IInteractable
+    public sealed class HoseConnector : NetworkBehaviour, IInteractable, ICheckpointState, ICheckpointRelease
     {
         [SerializeField] HoseConfig _config;
         [Tooltip("Назва для підказки: hydrant, fire truck.")]
@@ -282,6 +282,26 @@ namespace FireDemo.Hose
                 var health = client.PlayerObject.GetComponent<PlayerHealth>();
                 if (health != null && !health.IsDown) yield return health;
             }
+        }
+
+        // ---------- Чекпойнт (сервер) ----------
+
+        sealed record Checkpoint(bool Valve, bool Burst, ulong Hose);
+
+        public void ReleaseForCheckpoint() => DetachHose();
+
+        public object CaptureCheckpoint() =>
+            new Checkpoint(_valveOpen.Value, _burst.Value, Hose != null ? Hose.NetworkObjectId : ulong.MaxValue);
+
+        public void RestoreCheckpoint(object state, CheckpointContext context)
+        {
+            var s = (Checkpoint)state;
+            _valveOpen.Value = s.Valve;
+            _burst.Value = s.Burst;
+            var hose = context.Find<HoseTool>(s.Hose);
+            _hose.Value = hose != null ? new NetworkObjectReference(hose.NetworkObject) : default;
+            if (hose != null) hose.ConnectTo(this);
+            _nextKnock.Clear();
         }
 
         void HandleRoundReset()

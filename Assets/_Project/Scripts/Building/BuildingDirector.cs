@@ -15,7 +15,7 @@ namespace FireDemo.Building
     /// кооп — гідранти вибухають, щойно до них підключили рукав,
     /// і «соло»-дошки 4-го поверху прибираються (у коопі дошки лише за замкненими дверима).
     /// </summary>
-    public sealed class BuildingDirector : NetworkBehaviour
+    public sealed class BuildingDirector : NetworkBehaviour, ICheckpointState
     {
         [SerializeField] BuildingConfig _config;
         [Tooltip("Головний щиток будинку в провулку.")]
@@ -52,6 +52,16 @@ namespace FireDemo.Building
             _wasPowered = true;
             _powerCutRaised = false;
             _pruneAt = -1f;
+        }
+
+        // ---------- Чекпойнт (сервер) ----------
+
+        public object CaptureCheckpoint() => (_wasPowered, _powerCutRaised);
+
+        public void RestoreCheckpoint(object state, CheckpointContext context)
+        {
+            (_wasPowered, _powerCutRaised) = ((bool, bool))state;
+            _connectedSince.Clear();
         }
 
         void HandleRoundStarted()

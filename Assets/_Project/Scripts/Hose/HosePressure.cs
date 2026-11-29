@@ -30,6 +30,13 @@ namespace FireDemo.Hose
             Overpowered = false;
         }
 
+        /// <summary>Повернути збережений напір (чекпойнт).</summary>
+        public void Restore(float value, bool overpowered)
+        {
+            Value = Mathf.Clamp01(value);
+            Overpowered = overpowered;
+        }
+
         /// <summary>0..1 → байт для мережі.</summary>
         public static byte Encode(float value) => (byte)Mathf.RoundToInt(Mathf.Clamp01(value) * 255f);
 

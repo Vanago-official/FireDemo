@@ -17,7 +17,7 @@ namespace FireDemo.Hose
     /// </list>
     /// Хто кому допомагає — вирішує сервер.
     /// </summary>
-    public sealed class HoseUser : NetworkBehaviour, IInteractable, IHandsBlocker, IMovementConstraint,
+    public sealed class HoseUser : NetworkBehaviour, IInteractable, IHandsBlocker, IMovementConstraint, ICheckpointRelease,
         IMovementPush, ILookDisturbance, IRagdollForce
     {
         [SerializeField] HoseConfig _config;
@@ -202,6 +202,8 @@ namespace FireDemo.Hose
             _helping.Value = default;
             Debug.Log($"[Hose] Player {OwnerClientId} stopped helping");
         }
+
+        public void ReleaseForCheckpoint() => StopHelping();
 
         // Товариш досі тримає підключений шланг, поруч, а помічник на ногах і з порожніми руками.
         bool CanKeepHelping()

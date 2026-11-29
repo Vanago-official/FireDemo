@@ -16,7 +16,7 @@ namespace FireDemo.Extinguish
     /// Сервер рахує струмінь (охолодження вогню, краплі води чи піни з сопла, удар струмом) і заряд;
     /// клієнти малюють частинки за станом <c>_spraying</c> і напрямком прицілу.
     /// </summary>
-    public sealed class SprayTool : NetworkBehaviour, ITool
+    public sealed class SprayTool : NetworkBehaviour, ITool, ICheckpointState
     {
         [SerializeField] SprayConfig _config;
         [Tooltip("Частинки струменя біля сопла (World simulation space).")]
@@ -250,6 +250,21 @@ namespace FireDemo.Extinguish
             }
             floor = default;
             return false;
+        }
+
+        // ---------- Чекпойнт (сервер) ----------
+
+        public object CaptureCheckpoint() => (_state.Capacity, _state.Amount);
+
+        public void RestoreCheckpoint(object state, CheckpointContext context)
+        {
+            var (capacity, amount) = ((float, float))state;
+            _state = new SprayCharge(capacity, full: false);
+            _state.Refill(amount);
+            _primaryHeld = false;
+            _refilling = false;
+            _spraying.Value = false;
+            PublishCharge();
         }
 
         // ================= Тріскання =================

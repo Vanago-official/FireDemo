@@ -38,6 +38,7 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
 |---|---|---|
 | `GameContext` | Core | Камера, точки спавну, стан гри, `LocalPlayer` / `LocalStatus` для HUD. Лежить на `[Network]` разом з `NetworkManager` |
 | `GameEvents` | Core | `RoundStarted` (Lobby → Playing), `RoundReset` (повернення в лобі — світ у початковий стан). Лише на сервері |
+| `ICheckpointState` / `ICheckpointRelease` / `CheckpointContext` (+ `WorldCheckpoint`) | Core / Checkpoint | Відкат світу на чекпойнт: стан систем, пози й динамічні предмети. Знаходяться самі на заспавнених об'єктах. Лише на сервері |
 | `GameStateMachine` / `GameStateController` | Core | Lobby → Playing → Results → Lobby; таймер за серверним часом; `EndRound(outcome)` для фіч |
 | `PropSpawner` | Core | Сервер спавнить предмети в точках `PropPoints` і перестворює їх щораунду |
 | `NetworkBootstrap` | Net | Host / Join / Leave, транспорт, спавн гравців |
@@ -123,6 +124,7 @@ Player ──► Interaction ──► Tools (ITool, ToolHolder)
    (реєструється в `NetworkPrefabsList` автоматично), точка спавну — у `StreetLevelBuilder.BuildPropPoints`.
 4. Системі сцени — компонент на `[Game]` (додати в `M1SceneBuilder`). Стан на сервері, клієнтам — `NetworkVariable`/`NetworkList`/`Rpc`.
 5. Скидання раунду — підписка на `GameEvents.RoundReset` (і `RoundStarted` для стартових умов).
+   Відкат на чекпойнт — реалізуй `ICheckpointState` (стан) і, якщо тримаєш інші об'єкти, `ICheckpointRelease`.
 6. EditMode-тести на чисту логіку в `Tests/EditMode/<Фіча>/`.
 7. Запис у `docs/decisions.md`, оновлення `docs/GDD.md`.
 

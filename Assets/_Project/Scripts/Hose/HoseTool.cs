@@ -21,7 +21,7 @@ namespace FireDemo.Hose
     /// Рукав — фізична мотузка (<see cref="RopeRunner"/>), кожна машина симулює сама: чіпляється за кути,
     /// стовпи, ящики; зачеплений — «коротшає» (<see cref="TryGetLeash"/>).
     /// </summary>
-    public sealed class HoseTool : NetworkBehaviour, ITool, IToolGauge, IContinuousAimTool
+    public sealed class HoseTool : NetworkBehaviour, ITool, IToolGauge, IContinuousAimTool, ICheckpointState
     {
         const int PathPoints = 24;
 
@@ -65,6 +65,7 @@ namespace FireDemo.Hose
         // Усі машини: рукав.
         RopeRunner _hose;
         HoseConnector _ropeConnector;
+        Vector3[] _pendingRope;
 
         /// <summary>Куди підключений (на будь-якій машині), або null.</summary>
         public HoseConnector Connector =>
@@ -249,6 +250,11 @@ namespace FireDemo.Hose
                 _ropeConnector = connector;
                 _hose.SetIgnore(connector.transform, transform);
             }
+            if (_pendingRope != null)
+            {
+                _hose.Simulation.SetPoints(_pendingRope);
+                _pendingRope = null;
+            }
             _hose.Step(connector.Outlet, _tail.position, _config.HoseLength, dt);
         }
 
@@ -408,6 +414,30 @@ namespace FireDemo.Hose
             }
             return false;
         }
+
+        // ---------- Чекпойнт (сервер) ----------
+
+        sealed record Checkpoint(bool Nozzle, float Pressure, bool Overpowered, Vector3 Aim, Vector3[] Rope);
+
+        public object CaptureCheckpoint() => new Checkpoint(_nozzleOpen.Value, _pressure.Value, _pressure.Overpowered,
+            _aimDirection.Value, IsConnected && _hose != null ? _hose.Simulation.CopyPoints() : System.Array.Empty<Vector3>());
+
+        // Підключення повертає HoseConnector.
+        public void RestoreCheckpoint(object state, CheckpointContext context)
+        {
+            var s = (Checkpoint)state;
+            _nozzleOpen.Value = s.Nozzle;
+            _pressure.Restore(s.Pressure, s.Overpowered);
+            _pressureValue.Value = HosePressure.Encode(s.Pressure);
+            _overpowered.Value = s.Overpowered;
+            _aimDirection.Value = s.Aim;
+            _nextFling = 0f;
+            LayRopeRpc(s.Rope);
+        }
+
+        // Рукав кожна машина симулює сама — кладемо його, як лежав, а не прямою крізь стіни й перекриття.
+        [Rpc(SendTo.Everyone)]
+        void LayRopeRpc(Vector3[] points) => _pendingRope = points;
 
         void HandleRoundReset()
         {

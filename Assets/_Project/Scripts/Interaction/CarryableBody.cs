@@ -11,7 +11,7 @@ namespace FireDemo.Interaction
     /// Усе рахує сервер; тікає (<see cref="GameTicker"/>) лише поки несуть.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
-    public sealed class CarryableBody : NetworkBehaviour, IGrabbable, IFixedTickable
+    public sealed class CarryableBody : NetworkBehaviour, IGrabbable, IFixedTickable, ICheckpointRelease
     {
         public const ulong NoCarrier = ulong.MaxValue;
 
@@ -125,6 +125,8 @@ namespace FireDemo.Interaction
             if (!IsServer) return;
             _carrier.Value = NoCarrier;
         }
+
+        public void ReleaseForCheckpoint() => ForceRelease();
 
         public void FixedTick(float dt)
         {

@@ -21,7 +21,7 @@ namespace FireDemo.Extinguish
     /// поки повне відро несуть. Анімується створений у рантаймі pivot з візуальними дітьми; корінь не чіпаємо
     /// (його позу в руках задає PickupItem).
     /// </summary>
-    public sealed class BucketTool : NetworkBehaviour, ITool, FireDemo.Interaction.IHandGrip
+    public sealed class BucketTool : NetworkBehaviour, ITool, FireDemo.Interaction.IHandGrip, ICheckpointState
     {
         const int MaxPathPoints = 64;
         const int SplashParticles = 40;
@@ -101,6 +101,19 @@ namespace FireDemo.Extinguish
         public override void OnNetworkDespawn()
         {
             _content.OnValueChanged -= HandleContentChanged;
+        }
+
+        // ---------- Чекпойнт (сервер) ----------
+
+        public object CaptureCheckpoint() => _content.Value;
+
+        public void RestoreCheckpoint(object state, CheckpointContext context)
+        {
+            _content.Value = (BucketContent)state;
+            _primaryHeld = false;
+            _filling = BucketContent.Empty;
+            _fillDone = 0f;
+            _pendingSplashAt = float.PositiveInfinity;
         }
 
         // ---------- ITool (сервер) ----------

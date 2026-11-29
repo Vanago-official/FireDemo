@@ -81,6 +81,34 @@ namespace FireDemo.Fire
             _target = _nodes.Length;
         }
 
+        /// <summary>Стан для чекпойнта.</summary>
+        public readonly struct Snapshot
+        {
+            public readonly bool Active, Dead;
+            public readonly int LastBurning, Target;
+            public readonly float SinceLoss;
+
+            public Snapshot(FireGroupTracker t)
+            {
+                Active = t.Active;
+                Dead = t.Dead;
+                LastBurning = t._lastBurning;
+                Target = t._target;
+                SinceLoss = t._sinceLoss;
+            }
+        }
+
+        public Snapshot Capture() => new(this);
+
+        public void Restore(in Snapshot s)
+        {
+            Active = s.Active;
+            Dead = s.Dead;
+            _lastBurning = s.LastBurning;
+            _target = s.Target;
+            _sinceLoss = s.SinceLoss;
+        }
+
         /// <summary>Крок на <paramref name="dt"/> с. <paramref name="isBurning"/> — чи горить вузол зараз.</summary>
         public FireGroupAction Step(Func<int, bool> isBurning, float dt, float regrowDelay)
         {

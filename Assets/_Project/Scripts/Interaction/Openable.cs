@@ -15,7 +15,7 @@ namespace FireDemo.Interaction
     /// Тікає (<see cref="GameTicker"/>) лише поки стулка рухається чи її тримають: будять перемикання, захоплення,
     /// удари, а на клієнті — новий кут із сервера.
     /// </summary>
-    public sealed class Openable : ToggleInteractable, IGrabbable, IShoveable, ITickable, ILateTickable, IFixedTickable
+    public sealed class Openable : ToggleInteractable, IGrabbable, IShoveable, ITickable, ILateTickable, IFixedTickable, ICheckpointRelease
     {
         public const ulong NoGrabber = ulong.MaxValue;
 
@@ -236,6 +236,29 @@ namespace FireDemo.Interaction
 
         // Система зачиненого шарніра (стулка вздовж +X).
         Quaternion ClosedWorldRotation => (_hinge.parent != null ? _hinge.parent.rotation : Quaternion.identity) * _closedRotation;
+
+        // ---------- Чекпойнт (сервер) ----------
+
+        sealed record Checkpoint(object Base, sbyte Direction, float Angle);
+
+        public void ReleaseForCheckpoint() => ForceRelease();
+
+        public override object CaptureCheckpoint() => new Checkpoint(base.CaptureCheckpoint(), _direction.Value, _angle);
+
+        public override void RestoreCheckpoint(object state, CheckpointContext context)
+        {
+            var s = (Checkpoint)state;
+            _direction.Value = s.Direction;
+            base.RestoreCheckpoint(s.Base, context);
+            _velocity = 0f;
+            // Одразу на місце: MoveRotation штовхнув би предмети, що стоять на шляху стулки.
+            _angle = s.Angle;
+            _soundAngle = s.Angle;
+            _hinge.localRotation = _closedRotation * Quaternion.AngleAxis(s.Angle, Vector3.up);
+            if (_hingeBody != null) _hingeBody.rotation = _hinge.rotation;
+            _netAngle.Value = s.Angle;
+            Wake();
+        }
 
         // ================= IGrabbable (сервер) =================
 

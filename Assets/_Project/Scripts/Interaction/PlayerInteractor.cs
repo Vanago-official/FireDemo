@@ -16,7 +16,7 @@ namespace FireDemo.Interaction
     /// Руки (<see cref="HeldItem"/>) — предмет активного слота або те, що не лягає в інвентар (шланг).
     /// Решта предметів слотів почеплені на гравця схованими (<see cref="PickupItem.IsStowed"/>).
     /// </summary>
-    public sealed class PlayerInteractor : NetworkBehaviour, ILocalPlayerInfo
+    public sealed class PlayerInteractor : NetworkBehaviour, ILocalPlayerInfo, ICheckpointState, ICheckpointRelease
     {
         [SerializeField] InteractionConfig _config;
         [SerializeField] PlayerInputReader _input;
@@ -724,6 +724,46 @@ namespace FireDemo.Interaction
 
             // Звідти, де предмет зараз у руках (з урахуванням погляду), — без стрибка при кидку.
             item.Release(item.transform.position, item.transform.rotation, velocity);
+        }
+
+        // ---------- Чекпойнт (сервер) ----------
+
+        sealed record Checkpoint(InventoryState Inventory, ulong Held);
+
+        /// <summary>[Server] Усе з рук і слотів — у світ (далі предмети ставить на місця чекпойнт).</summary>
+        public void ReleaseForCheckpoint()
+        {
+            if (_serverCarrying != null) _serverCarrying.ForceRelease();
+            _serverCarrying = null;
+            DropHeld(Vector3.zero);
+            DropStowed();
+        }
+
+        public object CaptureCheckpoint()
+        {
+            PruneInventory();
+            var held = HeldItem;
+            return new Checkpoint(_inventory.Value, held != null ? held.NetworkObjectId : InventoryState.Empty);
+        }
+
+        public void RestoreCheckpoint(object state, CheckpointContext context)
+        {
+            var s = (Checkpoint)state;
+            var inventory = InventoryState.New;
+            inventory.Active = s.Inventory.Active;
+            var held = context.Find<PickupItem>(s.Held);
+            for (int i = 0; i < InventoryState.SlotCount; i++)
+            {
+                if (s.Inventory.IsEmpty(i)) continue;
+                var item = context.Find<PickupItem>(s.Inventory[i]);
+                if (item == null || !item.TryAttach(NetworkObject, _config.HoldOffset)) continue;
+                inventory[i] = item.NetworkObjectId;
+                if (item != held) item.SetStowed(true);
+            }
+            _inventory.Value = inventory;
+            if (held == null) return;
+            // Шланг і кіт — лише в руках, без слота.
+            if (held.IsHeld ? held.transform.parent == transform : held.TryAttach(NetworkObject, _config.HoldOffset)) TakeInHands(held);
         }
 
         void HandleRoundReset()

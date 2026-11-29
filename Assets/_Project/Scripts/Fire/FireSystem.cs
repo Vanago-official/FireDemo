@@ -17,7 +17,7 @@ namespace FireDemo.Fire
     /// «Вузол» у публічному API — клітинка, сталий предмет або фізичний предмет (індекси саме в такому порядку;
     /// індекси фізичних предметів — локальні для машини й чинні в межах кадру).
     /// </summary>
-    public sealed class FireSystem : NetworkBehaviour
+    public sealed class FireSystem : NetworkBehaviour, ICheckpointState
     {
         [SerializeField] FireConfig _config;
         [Tooltip("Зони території. Порядок важливий: пізніша перезаписує попередні; однаковий на всіх машинах.")]
@@ -591,6 +591,37 @@ namespace FireDemo.Fire
             _grid.Reset();
             System.Array.Clear(_ventHeat, 0, _ventHeat.Length);
             _tickTimer = 0f;
+            _dirty = true;
+        }
+
+        // ---------- Чекпойнт (сервер) ----------
+
+        sealed record Checkpoint(FireGrid.NodeSnapshot[] Nodes, bool[] Forced, float[] VentHeat,
+            Dictionary<ulong, FireGrid.NodeSnapshot> Bodies);
+
+        public object CaptureCheckpoint()
+        {
+            var nodes = new FireGrid.NodeSnapshot[FixedCount];
+            for (int i = 0; i < nodes.Length; i++) nodes[i] = _grid.CaptureNode(i);
+            var bodies = new Dictionary<ulong, FireGrid.NodeSnapshot>();
+            foreach (var body in _bodies)
+            {
+                if (body.Slot >= 0) bodies[body.NetworkObjectId] = _grid.CaptureNode(body.Slot);
+            }
+            return new Checkpoint(nodes, (bool[])_forcedElectrical.Clone(), (float[])_ventHeat.Clone(), bodies);
+        }
+
+        public void RestoreCheckpoint(object state, CheckpointContext context)
+        {
+            var s = (Checkpoint)state;
+            for (int i = 0; i < s.Nodes.Length; i++) _grid.RestoreNode(i, s.Nodes[i]);
+            foreach (var pair in s.Bodies)
+            {
+                var body = context.Find<FlammableBody>(pair.Key);
+                if (body != null && body.Slot >= 0) _grid.RestoreNode(body.Slot, pair.Value);
+            }
+            System.Array.Copy(s.Forced, _forcedElectrical, s.Forced.Length);
+            System.Array.Copy(s.VentHeat, _ventHeat, s.VentHeat.Length);
             _dirty = true;
         }
 

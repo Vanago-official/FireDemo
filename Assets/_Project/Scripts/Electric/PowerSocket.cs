@@ -13,7 +13,7 @@ namespace FireDemo.Electric
     /// чіпляється за кути й меблі, зачеплений «коротшає».
     /// Тікає (<see cref="GameTicker"/>) лише поки фен у розетці (будить зміна вилки).
     /// </summary>
-    public sealed class PowerSocket : NetworkBehaviour, IInteractable, ITickable, ILateTickable, IFixedTickable
+    public sealed class PowerSocket : NetworkBehaviour, IInteractable, ITickable, ILateTickable, IFixedTickable, ICheckpointState, ICheckpointRelease
     {
         const int CordPoints = 10;
 
@@ -166,6 +166,20 @@ namespace FireDemo.Electric
                 dryer.SetPlugged(false);
                 Debug.Log("[Electric] Hair dryer unplugged");
             }
+        }
+
+        // ---------- Чекпойнт (сервер) ----------
+
+        public void ReleaseForCheckpoint() => Unplug();
+
+        public object CaptureCheckpoint() => Plugged != null ? Plugged.NetworkObjectId : ulong.MaxValue;
+
+        public void RestoreCheckpoint(object state, CheckpointContext context)
+        {
+            var dryer = context.Find<HairDryer>((ulong)state);
+            if (dryer == null) return;
+            _plugged.Value = new NetworkObjectReference(dryer.NetworkObject);
+            dryer.SetPlugged(true);
         }
 
         // ================= Усі машини =================

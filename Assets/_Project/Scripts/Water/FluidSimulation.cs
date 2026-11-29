@@ -293,6 +293,53 @@ namespace FireDemo.Water
             BuildHash();
         }
 
+        /// <summary>Частинка для чекпойнта.</summary>
+        public readonly struct ParticleSnapshot
+        {
+            public readonly Vector3 Position, Velocity, Normal;
+            public readonly float Volume;
+            public readonly bool Airborne;
+
+            public ParticleSnapshot(Vector3 position, Vector3 velocity, Vector3 normal, float volume, bool airborne)
+            {
+                Position = position;
+                Velocity = velocity;
+                Normal = normal;
+                Volume = volume;
+                Airborne = airborne;
+            }
+        }
+
+        public ParticleSnapshot[] Capture()
+        {
+            var result = new ParticleSnapshot[_count];
+            for (int i = 0; i < _count; i++)
+                result[i] = new ParticleSnapshot(_position[i], _velocity[i], _normal[i], _volume[i], _airborne[i]);
+            return result;
+        }
+
+        /// <summary>Повернути знімок (замість поточної води; частинки — з новими id). Понад <see cref="Limit"/> — без найстаріших.</summary>
+        public void Restore(ParticleSnapshot[] snapshot)
+        {
+            Clear();
+            for (int k = Mathf.Max(0, snapshot.Length - Limit); k < snapshot.Length; k++)
+            {
+                var s = snapshot[k];
+                int i = _count++;
+                _position[i] = _previous[i] = _probed[i] = _cast[i] = _stepStart[i] = s.Position;
+                _velocity[i] = s.Velocity;
+                _normal[i] = s.Normal;
+                _volume[i] = s.Volume;
+                _airborne[i] = s.Airborne;
+                _electrified[i] = false;
+                _dead[i] = false;
+                _id[i] = _nextId++;
+                _island[i] = -1;
+                if (_nextId >= 0xFFFF) _nextId = 1;
+            }
+            RebuildIslands();
+        }
+
         // ================= Крок =================
 
         public void Step(float dt)

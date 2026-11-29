@@ -132,6 +132,26 @@ namespace FireDemo.Rope
             _quietSteps = 0;
         }
 
+        /// <summary>Копія точок (чекпойнт).</summary>
+        public Vector3[] CopyPoints()
+        {
+            var points = new Vector3[_count];
+            System.Array.Copy(_pos, points, _count);
+            return points;
+        }
+
+        /// <summary>Покласти мотузку точно по точках, нерухомо. Менше двох — скинути (<see cref="Clear"/>).</summary>
+        public void SetPoints(Vector3[] points)
+        {
+            if (points == null || points.Length < 2)
+            {
+                Clear();
+                return;
+            }
+            Reset(points[0], points[^1], 1f, points.Length);
+            for (int i = 0; i < points.Length; i++) _pos[i] = _prev[i] = _start[i] = points[i];
+        }
+
         /// <summary>
         /// Покласти мотузку від a до b прямою. Без провису: про підлогу симуляція тут не знає, а провис нижче
         /// за неї лишив би точки під підлогою назавжди. Провисне сама — гравітацією, з колізіями.

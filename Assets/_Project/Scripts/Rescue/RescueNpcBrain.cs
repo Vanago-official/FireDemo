@@ -68,6 +68,38 @@ namespace FireDemo.Rescue
             _knockTimer = 0f;
         }
 
+        /// <summary>Стан для чекпойнта.</summary>
+        public readonly struct Snapshot
+        {
+            public readonly NpcState State;
+            public readonly float Endurance, RefuseTimer, CalmTimer, PunchTimer, KnockTimer;
+            public readonly int Annoyance;
+
+            public Snapshot(RescueNpcBrain b)
+            {
+                State = b.State;
+                Endurance = b._endurance;
+                Annoyance = b._annoyance;
+                RefuseTimer = b._refuseTimer;
+                CalmTimer = b._calmTimer;
+                PunchTimer = b._punchTimer;
+                KnockTimer = b._knockTimer;
+            }
+        }
+
+        public Snapshot Capture() => new(this);
+
+        public void Restore(in Snapshot s)
+        {
+            State = s.State;
+            _endurance = s.Endurance;
+            _annoyance = s.Annoyance;
+            _refuseTimer = s.RefuseTimer;
+            _calmTimer = s.CalmTimer;
+            _punchTimer = s.PunchTimer;
+            _knockTimer = s.KnockTimer;
+        }
+
         /// <summary>Гравець вмовляє (E): відмова; набридло — бійка. true — кинувся битися.</summary>
         public bool Persuade()
         {

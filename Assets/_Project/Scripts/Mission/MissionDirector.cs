@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FireDemo.Checkpoint;
 using FireDemo.Core;
 using FireDemo.Fire;
 using FireDemo.Health;
@@ -19,10 +20,10 @@ namespace FireDemo.Mission
     /// гравця ніхто не повертає, шкоду дає падіння. Хто вижив на вулиці — «поверх 0»; відрізки все одно
     /// зараховуються по одному (кожен — після своєї ракети).
     /// Збереження: на кожному новому поверсі (етап поверхів) і на кожному відрізку спуску. Усі лягли — встають на
-    /// останньому збереженні (світ не відкочується). Плашку «Збережено» кожна машина показує сама з <c>_savedAt</c>.
+    /// останньому збереженні, світ відкочується (<see cref="WorldCheckpoint"/>). Плашку «Збережено» кожна машина показує сама з <c>_savedAt</c>.
     /// </summary>
     [DefaultExecutionOrder(220)]
-    public sealed class MissionDirector : NetworkBehaviour, IMissionState, ICinematicState
+    public sealed class MissionDirector : NetworkBehaviour, IMissionState, ICinematicState, ICheckpointState
     {
         [SerializeField] MissionConfig _config;
         [SerializeField] GameContext _context;
@@ -79,6 +80,9 @@ namespace FireDemo.Mission
         double _pendingRemoveTime;
         // Поразка без чекпойнта (усі лягли до спуску з котом): після екрана — рестарт раунду, а не перемотка.
         bool _restartAfterGameOver;
+        // [Server] Знімок світу на останньому збереженні; чи гравців уже поставлено на чекпойнт (кінець екрана поразки).
+        readonly WorldCheckpoint _world = new();
+        bool _revived;
         // [Server] Найвищий поверх, збережений на етапі поверхів, і куди повернутися після поразки.
         int _floorsSaved = -1;
         MissionStage _resumeStage = MissionStage.Escape;
@@ -233,6 +237,8 @@ namespace FireDemo.Mission
             _roundStart = -1;
             _impactTime = -1;
             _enteredMask.Clear();
+            _world.Reset();
+            _revived = false;
             _checkpoint.Clear();
             _safeSpots.Clear();
             _catHolders.Clear();
@@ -335,7 +341,13 @@ namespace FireDemo.Mission
                     break;
 
                 case MissionStage.GameOver:
-                    if (now - _failTime.Value < ServerGameOverDuration) break;
+                    double left = ServerGameOverDuration - (now - _failTime.Value);
+                    if (!_restartAfterGameOver && !_revived && left <= _config.CheckpointReviveLead)
+                    {
+                        _revived = true;
+                        RevivePlayers(onlyFar: false);
+                    }
+                    if (left > 0) break;
                     if (_restartAfterGameOver) _context.GameState.RestartRound();
                     else RestoreCheckpoint(now);
                     break;
@@ -493,6 +505,7 @@ namespace FireDemo.Mission
 
         void StartGameOver(double now, int floor, bool knockout)
         {
+            _revived = false;
             _knockout.Value = knockout;
             _stage.Value = MissionStage.GameOver;
             _failTime.Value = now;
@@ -506,15 +519,60 @@ namespace FireDemo.Mission
                 : $"[Mission] Too slow — missile hits floor {floor}, game over");
         }
 
-        /// <summary>[Server] Перемотка: гравці на свої місця на початку відрізка, коти — знову в руках, таймер заново.</summary>
-        void RestoreCheckpoint(double now)
+        // ---------- Чекпойнт (сервер) ----------
+
+        sealed record WorldState(byte MaxFloor, byte Rescued, bool PowerCut, bool Sprinklers, Dictionary<ulong, int> Entered);
+
+        public object CaptureCheckpoint() => new WorldState(_maxFloor.Value, _rescued.Value, _powerCut.Value, _sprinklers.Value,
+            new Dictionary<ulong, int>(_enteredMask));
+
+        public void RestoreCheckpoint(object state, CheckpointContext context)
+        {
+            var s = (WorldState)state;
+            _maxFloor.Value = s.MaxFloor;
+            _rescued.Value = s.Rescued;
+            _powerCut.Value = s.PowerCut;
+            _sprinklers.Value = s.Sprinklers;
+            _enteredMask.Clear();
+            foreach (var pair in s.Entered) _enteredMask[pair.Key] = pair.Value;
+        }
+
+        /// <summary>
+        /// [Server] Усі гравці — на свої чекпойнти (хто зайшов після збереження — поруч із товаришем).
+        /// <paramref name="onlyFar"/> — лише ті, хто лежить або не на місці.
+        /// </summary>
+        void RevivePlayers(bool onlyFar)
         {
             foreach (var client in NetworkManager.ConnectedClientsList)
             {
                 var player = client.PlayerObject;
-                if (player == null || !_checkpoint.TryGetValue(client.ClientId, out var cp)) continue;
-                if (player.TryGetComponent<PlayerHealth>(out var health)) health.ReviveAt(cp.Position, cp.Yaw);
+                if (player == null || !player.TryGetComponent<PlayerHealth>(out var health)) continue;
+                if (!_checkpoint.TryGetValue(client.ClientId, out var cp))
+                {
+                    if (!TryAnySpot(_checkpoint, out var mate)) continue;
+                    cp = BehindMate(mate);
+                    _checkpoint[client.ClientId] = cp;
+                }
+                float snap = _config.CheckpointSnapDistance;
+                if (onlyFar && !health.IsDown && (player.transform.position - cp.Position).sqrMagnitude < snap * snap) continue;
+                health.ReviveAt(cp.Position, cp.Yaw);
             }
+        }
+
+        // Трохи позаду товариша, щоб не з'явитися в ньому.
+        static CheckpointSpot BehindMate(CheckpointSpot mate) =>
+            new(mate.Position + Quaternion.Euler(0f, mate.Yaw, 0f) * Vector3.back * 0.8f, mate.Yaw, mate.Floor);
+
+        /// <summary>[Server] Перемотка: світ — як на збереженні, гравці на своїх місцях, коти — знову в руках, таймер заново.</summary>
+        void RestoreCheckpoint(double now)
+        {
+            RevivePlayers(onlyFar: true);
+            _world.Restore(NetworkManager);
+            // Знімок міг бути ще до влучання ракети: знесене лишається знесеним.
+            int removedFrom = RemovedFrom;
+            if (removedFrom >= 0) ClearRemoved(removedFrom);
+            _safeSpots.Clear();
+            foreach (var pair in _checkpoint) _safeSpots[pair.Key] = pair.Value;
             _failTime.Value = -1;
             _failFloor.Value = -1;
             _knockout.Value = false;
@@ -565,6 +623,7 @@ namespace FireDemo.Mission
         {
             _savedFloor.Value = (sbyte)floor;
             _savedAt.Value = now;
+            _world.Capture(NetworkManager);
             Debug.Log($"[Mission] Saved on floor {floor}");
         }
 
@@ -588,11 +647,9 @@ namespace FireDemo.Mission
             {
                 ulong id = client.ClientId;
                 if (_checkpointScratch.ContainsKey(id)) continue;
-                if (TryAnySpot(out var mate))
+                if (TryAnySpot(_checkpointScratch, out var mate))
                 {
-                    // Трохи позаду товариша, щоб не з'явитися в ньому.
-                    var back = Quaternion.Euler(0f, mate.Yaw, 0f) * Vector3.back * 0.8f;
-                    _checkpointScratch[id] = new CheckpointSpot(mate.Position + back, mate.Yaw, mate.Floor);
+                    _checkpointScratch[id] = BehindMate(mate);
                 }
                 else if (client.PlayerObject != null)
                 {
@@ -620,9 +677,9 @@ namespace FireDemo.Mission
             }
         }
 
-        bool TryAnySpot(out CheckpointSpot spot)
+        static bool TryAnySpot(Dictionary<ulong, CheckpointSpot> spots, out CheckpointSpot spot)
         {
-            foreach (var pair in _checkpointScratch)
+            foreach (var pair in spots)
             {
                 spot = pair.Value;
                 return true;

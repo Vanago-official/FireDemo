@@ -205,6 +205,40 @@ namespace FireDemo.Fire
             ResetState(i);
         }
 
+        /// <summary>Стан вузла для чекпойнта (без матеріалу, позиції й прапорця «вічний»).</summary>
+        public readonly struct NodeSnapshot
+        {
+            public readonly FireNodeState State;
+            public readonly float Fuel, Heat, Intensity, Wetness;
+            public readonly bool Electrical;
+
+            public NodeSnapshot(FireNodeState state, float fuel, float heat, float intensity, float wetness, bool electrical)
+            {
+                State = state;
+                Fuel = fuel;
+                Heat = heat;
+                Intensity = intensity;
+                Wetness = wetness;
+                Electrical = electrical;
+            }
+        }
+
+        public NodeSnapshot CaptureNode(int i) =>
+            new(_state[i], _fuel[i], _heat[i], _intensity[i], _wetness[i], _electrical[i]);
+
+        public void RestoreNode(int i, in NodeSnapshot s)
+        {
+            bool was = _state[i] == FireNodeState.Burning, now = s.State == FireNodeState.Burning;
+            if (was && !now) _burning.Remove(i);
+            else if (now && !was) _burning.Add(i);
+            _state[i] = s.State;
+            _fuel[i] = Mathf.Min(s.Fuel, _maxFuel[i]);
+            _heat[i] = s.Heat;
+            _intensity[i] = s.Intensity;
+            _wetness[i] = s.Wetness;
+            _electrical[i] = s.Electrical;
+        }
+
         /// <summary>Нова позиція рухомого вузла.</summary>
         public void SetPosition(int i, Vector3 position) => _positions[i] = position;
 

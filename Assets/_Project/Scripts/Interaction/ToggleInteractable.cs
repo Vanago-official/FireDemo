@@ -8,7 +8,7 @@ namespace FireDemo.Interaction
     /// База для об'єктів з двома станами (відчинено/зачинено, увімкнено/вимкнено).
     /// Стан — NetworkVariable, змінює лише сервер; вигляд кожен клієнт оновлює сам.
     /// </summary>
-    public abstract class ToggleInteractable : NetworkBehaviour, IInteractable
+    public abstract class ToggleInteractable : NetworkBehaviour, IInteractable, ICheckpointState
     {
         [Tooltip("Стан на початку раунду.")]
         [SerializeField] bool _initialState;
@@ -54,6 +54,12 @@ namespace FireDemo.Interaction
         }
 
         void ResetState() => _isOn.Value = _initialState;
+
+        // ---------- Чекпойнт (сервер) ----------
+
+        public virtual object CaptureCheckpoint() => _isOn.Value;
+
+        public virtual void RestoreCheckpoint(object state, CheckpointContext context) => SetState((bool)state);
 
         void HandleChanged(bool previous, bool current)
         {

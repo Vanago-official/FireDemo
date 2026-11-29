@@ -24,6 +24,9 @@ namespace FireDemo.Fire
 
         public Flammable Flammable => _flammable != null ? _flammable : _flammable = GetComponent<Flammable>();
 
+        /// <summary>[Server] Маса цілого предмета (згорілий легший).</summary>
+        public float BaseMass => _baseMass;
+
         /// <summary>[Server] Слот у сітці вогню (-1 — немає).</summary>
         internal int Slot { get; set; } = -1;
 

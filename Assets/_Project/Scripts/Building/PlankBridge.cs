@@ -15,7 +15,7 @@ namespace FireDemo.Building
     /// Порожній слот — не підлога: хто «стоїть» у ямі нижче рівня підлоги (на балці під нею, на уламках) довше
     /// за <see cref="BuildingConfig.HoleLingerSeconds"/>, зривається вниз (сервер).
     /// </summary>
-    public sealed class PlankBridge : NetworkBehaviour, IInteractable
+    public sealed class PlankBridge : NetworkBehaviour, IInteractable, ICheckpointState
     {
         [Tooltip("Покладені дошки слотів (вмикаються по черзі).")]
         [SerializeField] Renderer[] _placed = new Renderer[0];
@@ -59,6 +59,16 @@ namespace FireDemo.Building
         void HandleRoundReset()
         {
             _count.Value = 0;
+            _inHoleSince.Clear();
+        }
+
+        // ---------- Чекпойнт (сервер) ----------
+
+        public object CaptureCheckpoint() => _count.Value;
+
+        public void RestoreCheckpoint(object state, CheckpointContext context)
+        {
+            _count.Value = (byte)state;
             _inHoleSince.Clear();
         }
 

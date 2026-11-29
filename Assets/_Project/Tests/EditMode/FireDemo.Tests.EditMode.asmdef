@@ -3,6 +3,7 @@
   "rootNamespace": "FireDemo.Tests",
   "references": [
     "FireDemo",
+    "Unity.Netcode.Runtime",
     "FireDemo.Editor",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"

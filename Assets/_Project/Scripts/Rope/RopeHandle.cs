@@ -13,7 +13,7 @@ namespace FireDemo.Rope
     /// Усі мотузки сцени — у <see cref="All"/> (щоб <see cref="RopeGrabber"/> знайшов їх без пошуку по сцені).
     /// Сервер тікає (<see cref="GameTicker"/>) лише поки мотузку тримають.
     /// </summary>
-    public sealed class RopeHandle : NetworkBehaviour, IFixedTickable
+    public sealed class RopeHandle : NetworkBehaviour, IFixedTickable, ICheckpointRelease
     {
         static readonly List<RopeHandle> s_all = new();
 
@@ -48,6 +48,8 @@ namespace FireDemo.Rope
             _runner = runner;
             if (runner != null) runner.Handle = this;
         }
+
+        public void ReleaseForCheckpoint() => ForceRelease();
 
         public override void OnNetworkSpawn()
         {
